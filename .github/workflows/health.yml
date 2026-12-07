@@ -3,6 +3,11 @@ name: Health check
 on:
   # Started daily at 05:17 UTC by the Supabase scheduler through supabase/functions/sync-trigger.
   workflow_dispatch:
+    inputs:
+      links:
+        description: "Check the links of the public pages now (otherwise only on Mondays)"
+        type: boolean
+        default: false
 
 jobs:
   deck:
@@ -15,3 +20,28 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$base?id=00000000-0000-0000-0000-000000000000")
           echo "signed-out deck request returns HTTP $code (expect 401)"
           curl -s -m 30 "$base?health=1" | grep -q '"graph":"ok"'
+
+  links:
+    # Mondays (or by hand): every link on the public multilingual pages, internal and external. A broken
+    # link fails the run, so GitHub sends the usual failure email. LinkedIn blocks robots and is skipped.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mondays only, unless started by hand with links ticked
+        id: day
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ inputs.links }}" = "true" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Check links
+        if: steps.day.outputs.run == 'yes'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          fail: true
+          args: >-
+            --no-progress --max-concurrency 4 --timeout 30 --max-retries 2
+            --accept 200..=299,301,302,303,307,308,429
+            --exclude linkedin\.com --exclude-mail
+            https://hub.swissfoodresearch.ch/de/ https://hub.swissfoodresearch.ch/fr/ https://hub.swissfoodresearch.ch/en/
+            https://hub.swissfoodresearch.ch/de/services/ https://hub.swissfoodresearch.ch/fr/services/ https://hub.swissfoodresearch.ch/en/services/
+            https://hub.swissfoodresearch.ch/de/association/ https://hub.swissfoodresearch.ch/fr/association/ https://hub.swissfoodresearch.ch/en/association/
+            https://hub.swissfoodresearch.ch/de/membership/ https://hub.swissfoodresearch.ch/fr/membership/ https://hub.swissfoodresearch.ch/en/membership/
+            https://hub.swissfoodresearch.ch/de/members/ https://hub.swissfoodresearch.ch/de/team/ https://hub.swissfoodresearch.ch/fr/team/
+            https://hub.swissfoodresearch.ch/en/team/ https://hub.swissfoodresearch.ch/de/imprint/ https://hub.swissfoodresearch.ch/privacy/
