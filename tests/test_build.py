@@ -411,13 +411,14 @@ def test_language_pages_switch_and_alternates():
         assert "—" not in page
     de = b.home_page([], date(2026, 12, 7), lang="de")
     assert '>Über uns</a>' in de and '>Anmelden</button>' in de and "Unterstützt von" in de
-    assert 'href="../de/team/">Über uns</a>' in de and 'href="../de/imprint/">Impressum</a>' in de
+    assert 'href="../de/membership/">Über uns</a>' in de and 'href="../de/imprint/">Impressum</a>' in de
     # tab order: Events, Knowledge, Pulse, Services, About
     order = [de.index(f'>{x}</a>') for x in ("Events", "Knowledge", "Services", "Über uns")]
     assert order == sorted(order) and 'class="sub-tabs"' not in de
     # About pages carry the sub-tabs, the current one marked
     team = b.team_page("de")
-    assert '<a class="hub-tab is-on" href="../../de/team/">Über uns</a>' in team
+    assert '<a class="hub-tab is-on" href="../../de/membership/">Über uns</a>' in team
+    assert team.index('>Mitgliedschaft</a>') < team.index('aria-current="page">Team</a>')   # membership first
     assert '<a class="sub-tab is-on" href="../../de/team/" aria-current="page">Team</a>' in team
     assert '<a class="sub-tab" href="../../de/membership/">Mitgliedschaft</a>' in team
     assert '<a class="sub-tab is-on" href="../../fr/imprint/" aria-current="page">Mentions légales</a>' in b.imprint_page("fr")

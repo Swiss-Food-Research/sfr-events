@@ -301,7 +301,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         cls = "hub-tab is-on" if on else "hub-tab"
         cur = ' aria-current="page"' if on else ""
         return f'<a class="{cls}" href="{href}"{cur}>{label}</a>'
-    about = ("team", "membership", "imprint")      # one tab "About" with sub-tabs for these pages
+    about = ("membership", "team", "imprint")      # one tab "About" with sub-tabs for these pages
     tabs = (tab_link("events", f"{up}events/", tr("tab_events", lang))
             + tab_link("knowledge", f"{up}knowledge/", tr("tab_knowledge", lang)))
     pulse_tab = tab_link("pulse", f"{up}pulse/", tr("tab_pulse", lang))
@@ -309,13 +309,13 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     # before that only signed-in staff see it
     tabs += pulse_tab if pulse_audience() != "staff" else pulse_tab.replace('<a class="', '<a hidden data-staff-only class="', 1)
     tabs += tab_link("services", f"{lroot}services/", tr("tab_services", lang))
-    tabs += f'<a class="hub-tab{" is-on" if tab in about else ""}" href="{lroot}team/">{tr("tab_about", lang)}</a>'
+    tabs += f'<a class="hub-tab{" is-on" if tab in about else ""}" href="{lroot}membership/">{tr("tab_about", lang)}</a>'
     subtabs = ""
     if tab in about:
         subtabs = ('<nav class="sub-tabs" aria-label="' + tr("nav_about", lang) + '"><div class="wrap">'
                    + "".join(f'<a class="sub-tab{" is-on" if k == tab else ""}" href="{lroot}{k}/"'
                              + (' aria-current="page"' if k == tab else "") + f'>{tr(label, lang)}</a>'
-                             for k, label in (("team", "tab_team"), ("membership", "tab_membership"), ("imprint", "imprint")))
+                             for k, label in (("membership", "tab_membership"), ("team", "tab_team"), ("imprint", "imprint")))
                    + "</div></nav>")
     # Statistics: in every page but hidden; app.js shows it to signed-in staff only
     tabs += tab_link("stats", f"{up}stats/", tr("tab_stats", lang)).replace('<a class="', '<a hidden data-staff-only class="', 1)
@@ -394,7 +394,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     <img src="{up}assets/img/logo-sfr-white.svg" alt="{ORG}" height="48">
     <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Zürich<br>
       <a href="mailto:{CONTACT}">{CONTACT}</a></address>
-    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
+    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
   </div>
 </footer>
 <dialog id="signin" class="dialog" aria-labelledby="signin-title">
