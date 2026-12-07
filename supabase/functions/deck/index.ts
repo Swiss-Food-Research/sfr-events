@@ -7,7 +7,8 @@
 //   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
 //                              anyone for a public one -> { url, filename, kind } like a deck
 //   GET /deck?scan=assemblies  reads the members' assembly library on SharePoint (one folder per assembly,
-//                              named YYMMDD) into events.assembly and events.member_doc; at most once every
+//                              named YYMMDD; agenda, minutes and presentation only) into events.assembly and
+//                              events.member_doc; at most once every
 //                              5 minutes, answers counts only. Called by the scheduler twice an hour.
 //                              Library: events.doc_source (name 'assembly': drive id and folder).
 //
@@ -227,6 +228,8 @@ export function fileKind(name: string): string | null {
   return null;
 }
 
+/** Kinds the hub shows per assembly (Lucas, 7 December 2026): agenda, minutes, presentation. */
+const SHOWN = new Set(["agenda", "minutes", "slides"]);
 const PREFERRED = /signed|unterzeichnet|unterschrieben|final|definitiv|\bdef\b/i;
 /** Which of two files of one kind to show: signed or final first, then a PDF, then the newest. */
 const rank = (it: Item) => (PREFERRED.test(it.name) ? 2 : 0) + (/\.pdf$/i.test(it.name) ? 1 : 0);
@@ -262,8 +265,8 @@ async function scan(req: Request): Promise<Response> {
       for (const it of await children(drive, `${root}/${f.name}`)) {
         if (!it.file) continue;
         const kind = fileKind(it.name);
-        if (!kind || manualItems.has(it.id) || manualKinds.has(`${day} ${kind}`)) {
-          if (!kind) (note.ignored as string[]).push(`${f.name}/${it.name}`);
+        if (!kind || !SHOWN.has(kind) || manualItems.has(it.id) || manualKinds.has(`${day} ${kind}`)) {
+          if (!kind || !SHOWN.has(kind)) (note.ignored as string[]).push(`${f.name}/${it.name}${kind ? ` (${kind} not shown)` : ""}`);
           continue;
         }
         const cur = best.get(kind);

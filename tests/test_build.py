@@ -786,6 +786,7 @@ def test_association_config_complete():
     assert all("docs" not in a for a in ASSOC["assemblies"])   # documents come from SharePoint
     for kind in b.DOC_ORDER:
         assert b.tr("as_agenda" if kind == "agenda" else "doc_" + kind, "fr"), kind
+    assert b.DOC_ORDER == ("agenda", "minutes", "slides")
     dates = [a["date"] for a in ASSOC["assemblies"]]
     assert dates == sorted(dates, reverse=True)
 
@@ -794,6 +795,7 @@ from datetime import date as _d
 
 FOUND = {"dates": {_d(2026, 9, 7), _d(2025, 9, 8), _d(2027, 9, 6), _d(2024, 2, 1)},
          "docs": {_d(2026, 9, 7): [dict(key="ga-2026-minutes", kind="minutes", public=False),
+                                   dict(key="ga-2026-financial", kind="financial", public=False),
                                    dict(key="ga-2026-slides", kind="slides", public=False)],
                   _d(2024, 2, 1): [dict(key="ga-20240201-agenda", kind="agenda", public=True),
                                    dict(key="ga-20240201-minutes", kind="minutes", public=False)]}}
@@ -805,6 +807,7 @@ def test_association_page_in_three_languages():
     assert "291 Mitglieder aus Forschung" in de and 'aria-current="page">Verein</a>' in de
     assert 'data-doc="ga-2026-minutes"' in de and 'data-doc="annual-report-2022" data-public' in de
     # an assembly found only on SharePoint is listed with its documents; a future one is not yet
+    assert "ga-2026-financial" not in de   # only agenda, minutes and presentation are shown
     assert "1. Februar 2024" in de and 'data-doc="ga-20240201-agenda" data-public' in de and "2027" not in de.split("as-gas")[1][:4000].split("</ol>")[0]
     assert 'href="../../assets/files/association/statutes-de.pdf"' in de and "Ja 27, Nein 0, Enthaltungen 0" in de
     assert 'href="../team/#h-board"' in de and "association.js" in de and "One Planetary Health" in de

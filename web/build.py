@@ -999,15 +999,14 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
 
     assembly = ""
     if e.get("assembly_docs"):
-        names = {"agenda": "Agenda", "minutes": "Minutes", "slides": "Presentation", "financial": "Financial report",
-                 "auditors": "Auditors' report", "votes": "Voting results", "report": "Annual report"}
+        names = {"agenda": "Agenda", "minutes": "Minutes", "slides": "Presentation"}
         btns = "".join(
             f'<button type="button" class="as-doc{"" if x["public"] else " is-locked"}" data-doc="{esc(x["key"])}"'
             f'{" data-public" if x["public"] else ""}>{"" if x["public"] else LOCK}<span class="label">{names.get(x["kind"], x["kind"])}</span>'
-            f'{ARROW if x["public"] else ""}</button>' for x in e["assembly_docs"])
+            f'{ARROW if x["public"] else ""}</button>' for x in e["assembly_docs"] if x["kind"] in names)
         assembly = f"""<section class="block" id="assembly">
   <h2 class="h4">Members' assembly</h2>
-  <p class="muted">Minutes and financial papers are for members of {ORG}: sign in with your work email.
+  <p class="muted">Minutes and presentations are for members of {ORG}: sign in with your work email.
   <a href="{up}en/association/#assembly">How the assembly works</a>.</p>
   <p class="as-ga-docs">{btns}</p>
 </section>"""
@@ -1688,7 +1687,7 @@ IMPRINT = {
 
 
 ASSOCIATION_FILE = ROOT.parent / "config" / "association.json"
-DOC_ORDER = ("agenda", "minutes", "slides", "financial", "auditors", "votes", "report")
+DOC_ORDER = ("agenda", "minutes", "slides")   # shown per assembly (Lucas, 7 December 2026); other kinds stay off
 # Own events whose title names the members' assembly; the folder date on SharePoint links them
 GA_TITLE = re.compile(r"\b(general assembly|members'? assembly|generalversammlung|mitgliederversammlung|"
                       r"vereinsversammlung|assembl[ée]e g[ée]n[ée]rale|GA|GV)\b", re.I)
@@ -1701,12 +1700,12 @@ def load_assemblies(conn) -> dict:
         cur.execute("select assembly_date from events.assembly")
         dates = {r[0] for r in cur.fetchall()}
         cur.execute("""select assembly_date, key, kind, public from events.member_doc
-                       where assembly_date is not null and kind is not null""")
+                       where assembly_date is not null and kind = any(%s)""", (list(DOC_ORDER),))
         docs: dict[date, list[dict]] = {}
         for d, key, kind, public in cur.fetchall():
             docs.setdefault(d, []).append(dict(key=key, kind=kind, public=public))
     for lst in docs.values():
-        lst.sort(key=lambda x: (DOC_ORDER.index(x["kind"]) if x["kind"] in DOC_ORDER else 99, x["key"]))
+        lst.sort(key=lambda x: (DOC_ORDER.index(x["kind"]), x["key"]))
     return {"dates": dates | set(docs), "docs": docs}
 
 
@@ -1784,7 +1783,7 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
         rows = found["docs"].get(d, [])
         docs = [file_link(a["agenda"], T("as_agenda"))] if a.get("agenda") else []
         docs += [doc_link(x["key"], T("as_agenda" if x["kind"] == "agenda" else "doc_" + x["kind"]), public=x["public"])
-                 for x in rows if not (x["kind"] == "agenda" and a.get("agenda"))]
+                 for x in rows if x["kind"] in DOC_ORDER and not (x["kind"] == "agenda" and a.get("agenda"))]
         ev = linked.get(d)
         if ev and ev.get("slug"):
             docs.append(f'<a class="as-file" href="{up}events/{esc(ev["slug"])}/">{T("as_event")} <span aria-hidden="true">&rarr;</span></a>')
