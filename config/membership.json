@@ -1,5 +1,5 @@
 {
-  "_help": "Membership page (/de/membership/, /fr/membership/, /en/membership/; web/build.py membership_page). Every text has de, fr and en. Fees are annual amounts in CHF as on the application forms; keep them in step with the two PDFs in web/static/files/. Each benefit links to one service on the Services page (service: its id in data/services/structure.json). A push republishes the site in about 10 minutes.",
+  "_help": "Membership page (/de/membership/, /fr/membership/, /en/membership/; web/build.py membership_page). Every text has de, fr and en. Fees are annual amounts in CHF as on the application forms; keep them in step with the two PDFs in web/static/files/. Each benefit links to one service on the Services page (service: its id in data/services/structure.json) or to a hub page (page: members or pulse). A push republishes the site in about 10 minutes.",
   "title": {
     "de": "Werden Sie Teil des grössten Innovationsnetzwerks der Schweizer Agro-Food-Branche.",
     "fr": "Rejoignez le plus grand réseau d'innovation de la filière agroalimentaire suisse.",
@@ -26,12 +26,12 @@
   },
   "benefits": [
     {"icon": "collaboration-network", "service": "eco", "text": {"de": "Eintritt in das Schweizer Agro-Food-Innovationsökosystem", "fr": "Accès à l'écosystème suisse de l'innovation agroalimentaire", "en": "Entry to the Swiss agro-food innovation ecosystem"}},
-    {"icon": "microscope", "service": "equip", "text": {"de": "Zugang zu nationalen und internationalen Forschungsressourcen", "fr": "Accès aux ressources de recherche nationales et internationales", "en": "Access to national and international research resources"}},
+    {"icon": "microscope", "page": "members", "text": {"de": "Zugang zu nationalen und internationalen Forschungsressourcen", "fr": "Accès aux ressources de recherche nationales et internationales", "en": "Access to national and international research resources"}},
     {"icon": "gear-in-head", "service": "radicle", "text": {"de": "Know-how und Technologietransfer in der Agro-Food-Branche und angrenzenden Sektoren", "fr": "Savoir-faire et transfert de technologie dans l'agroalimentaire et les secteurs voisins", "en": "Know-how and technology transfer in agro-food and related sectors"}},
     {"icon": "coaching-conversation", "service": "coach", "text": {"de": "Persönliche 1:1-Gespräche mit unserem Team", "fr": "Entretiens 1:1 avec notre équipe", "en": "Dedicated 1:1 sessions with our team"}},
     {"icon": "coin-money-funding", "service": "funding", "text": {"de": "Unterstützung bei Forschungs- und Förderanträgen, etwa bei Innosuisse oder dem BLW", "fr": "Soutien pour les demandes de recherche et de financement, par exemple auprès d'Innosuisse ou de l'OFAG", "en": "Support for research and funding applications, for example to Innosuisse or the FOAG"}},
     {"icon": "light-bulb", "service": "maas", "text": {"de": "Ideenscouting, Projektbegleitung und die Entwicklung marktfähiger Produkte", "fr": "Repérage d'idées, accompagnement de projets et développement de produits commercialisables", "en": "Idea scouting, project support and the development of marketable products"}},
-    {"icon": "statistic-positive", "service": "news", "text": {"de": "Zugang zu Entwicklungen und Trends im nationalen und internationalen Foodsektor", "fr": "Accès aux évolutions et tendances du secteur alimentaire national et international", "en": "Access to developments and trends in the national and international food sector"}},
+    {"icon": "statistic-positive", "page": "pulse", "text": {"de": "Zugang zu Entwicklungen und Trends im nationalen und internationalen Foodsektor", "fr": "Accès aux évolutions et tendances du secteur alimentaire national et international", "en": "Access to developments and trends in the national and international food sector"}},
     {"icon": "group-people", "service": "ig", "text": {"de": "Themenspezifischer Austausch in den Innovationsgruppen", "fr": "Échanges thématiques dans les groupes d'innovation", "en": "Topic-specific exchange in the innovation groups"}},
     {"icon": "discount", "service": "events", "text": {"de": "Vergünstigungen bei Veranstaltungen und Sichtbarkeit auf unseren Plattformen", "fr": "Réductions lors des événements et visibilité sur nos plateformes", "en": "Event discounts and visibility on our platforms"}}
   ],

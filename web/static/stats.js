@@ -66,7 +66,7 @@
   var LANG = { de: "German", fr: "French", en: "English", "english-only": "English-only pages" };
   var MB = { "form-enterprise": "Application downloaded: companies", "form-institutes": "Application downloaded: research",
     "form-open": "Contact form opened", "form-tab": "Contact form in a new window", book: "Book a free 1:1", mail: "Email" };
-  function mbName(r) { return MB[r] || String(r || "").replace(/^benefit: /, "Benefit to service: "); }
+  function mbName(r) { return MB[r] || String(r || "").replace(/^benefit: (members|pulse)$/, "Benefit to page: $1").replace(/^benefit: /, "Benefit to service: "); }
   function switchName(r) {
     var m = /^(\w+)>(\w+)( only)?$/.exec(r || ""); if (!m) return r;
     return m[3] ? "English-only page, asked for " + (LANG[m[2]] || m[2]) : (LANG[m[1]] || m[1]) + " to " + (LANG[m[2]] || m[2]);

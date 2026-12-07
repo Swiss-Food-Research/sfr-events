@@ -730,7 +730,10 @@ def test_membership_benefits_link_to_services():
     import json
     m = json.loads(b.MEMBERSHIP_FILE.read_text())
     st = json.loads(Path("data/services/structure.json").read_text())
-    assert all(x.get("service") in st["services"] for x in m["benefits"])      # every benefit names a real service
+    # every benefit names a real service or a hub page
+    assert all(x.get("service") in st["services"] or x.get("page") in ("members", "pulse") for x in m["benefits"])
     de = b.membership_page("de")
     assert de.count('class="mb-benefit has-link"') == len(m["benefits"])
     assert 'href="../services/?s=coach#svc-detail" data-track="membership_click" data-ref="benefit: coach"' in de
+    assert 'href="../members/" data-track="membership_click" data-ref="benefit: members"' in de
+    assert 'href="../../pulse/" data-track="membership_click" data-ref="benefit: pulse"' in de

@@ -1504,10 +1504,14 @@ def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None
     intro = "".join(f"<p>{esc(x)}</p>" for x in loc(cfg["intro"], lang))
     def benefit(b: dict) -> str:
         inner = f'{comm_icon(b["icon"])}<span class="mb-btext">{esc(loc(b["text"], lang))}</span>'
-        if b.get("service"):   # opens that service on the Services page
-            inner = (f'<a href="../services/?s={esc(b["service"])}#svc-detail" data-track="membership_click" '
-                     f'data-ref="benefit: {esc(b["service"])}">{inner}<span class="mb-go" aria-hidden="true">&rarr;</span></a>')
-        return f'<li class="mb-benefit{" has-link" if b.get("service") else ""}">{inner}</li>'
+        # a service on the Services page, or one of the hub's pages (members list, Pulse)
+        pages = {"members": "../members/", "pulse": "../../pulse/"}
+        href = (f'../services/?s={b["service"]}#svc-detail' if b.get("service") else pages.get(b.get("page", "")))
+        ref = b.get("service") or b.get("page")
+        if href:
+            inner = (f'<a href="{esc(href)}" data-track="membership_click" data-ref="benefit: {esc(ref)}">'
+                     f'{inner}<span class="mb-go" aria-hidden="true">&rarr;</span></a>')
+        return f'<li class="mb-benefit{" has-link" if href else ""}">{inner}</li>'
     benefits = "".join(benefit(b) for b in cfg["benefits"])
 
     def fee_group(g: dict) -> str:
