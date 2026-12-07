@@ -926,3 +926,22 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
   .as-charter-lead { flex-direction: column; }
   .as-ga { grid-template-columns: 64px 1fr; }
 }
+
+/* team page: bio pop-up behind the photo */
+.tm-photo-btn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; line-height: 0;
+  transition: var(--transition-control); }
+.tm-photo-btn:hover .tm-photo, .tm-photo-btn:focus-visible .tm-photo { box-shadow: 0 0 0 4px var(--sfr-chip); }
+.tm-photo-btn:focus-visible { outline: 2px solid var(--sfr-blue-02); outline-offset: 4px; }
+.tm-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: var(--space-6); border: 0;
+  border-radius: var(--radius-lg); background: var(--surface-card); color: var(--text-body); box-shadow: var(--shadow-lg, 0 20px 60px rgba(0,0,0,.25)); }
+.tm-dialog::backdrop { background: rgba(10, 20, 40, .55); }
+.tm-dialog-head { display: flex; gap: var(--space-5); align-items: center; margin-bottom: var(--space-5); padding-right: var(--space-6); }
+.tm-photo-lg { width: 160px; height: 160px; }
+.tm-bio { margin: 0; line-height: 1.65; }
+.tm-dialog-close { position: absolute; top: var(--space-3); right: var(--space-3); width: 36px; height: 36px; border: 0;
+  border-radius: 50%; background: var(--sfr-ink-04, #eef1f6); font-size: 22px; line-height: 1; cursor: pointer; color: var(--text-heading); }
+.tm-dialog-close:hover { background: var(--sfr-chip); }
+@media (max-width: 560px) {
+  .tm-dialog-head { flex-direction: column; align-items: flex-start; }
+  .tm-photo-lg { width: 120px; height: 120px; }
+}

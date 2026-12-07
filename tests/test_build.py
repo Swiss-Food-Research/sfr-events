@@ -475,7 +475,7 @@ def test_team_page():
     for p in cfg["staff"]:
         if p.get("photo"):
             assert (b.ROOT / "static" / "img" / "team" / p["photo"]).exists() and f'img/team/{p["photo"]}' in page
-    assert '<span class="tm-photo tm-initials" aria-hidden="true">DA</span>' in page      # no photo yet
+    assert 'assets/img/team/denise-arpogaus.jpg' in page and "tm-initials" not in page.split("tm-grid")[1].split("</ul>")[0]
     assert "Betreut von" in page and "Steuerboard" in page
     units = [u for g in cfg["groups"] for u in (g.get("regions") or [g])]
     assert page.count('<details class="tm-steer">') == sum(1 for u in units if u["steering"])
@@ -890,3 +890,10 @@ def test_ceo_everywhere():
     for lang in ("de", "fr", "en"):
         assert "Managing Director" not in b.imprint_page(lang) and "Geschäftsführer" not in b.imprint_page(lang)
         assert "Geschäftsführer" not in b.association_page(lang)
+
+
+def test_team_bios_open_in_a_dialog():
+    for lang, word in (("de", "Kommunikationsdesign"), ("fr", "design de communication"), ("en", "communication design")):
+        page = b.team_page(lang)
+        assert page.count('class="tm-dialog"') == 9 and page.count('data-bio="bio-') == 9
+        assert 'id="bio-denise-arpogaus"' in page and word in page and "team.js" in page

@@ -1512,6 +1512,8 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
     T = lambda k: tr(k, lang)  # noqa: E731
     up = "../../"
 
+    dialogs: list[str] = []
+
     def person(p: dict) -> str:
         pic = (f'<img class="tm-photo" src="{up}assets/img/team/{esc(p["photo"])}" alt="" loading="lazy">'
                if p.get("photo") else f'<span class="tm-photo tm-initials" aria-hidden="true">{esc(initials(p["name"]))}</span>')
@@ -1522,9 +1524,21 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
         if p.get("linkedin"):
             links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener" data-track="team_click" '
                          f'data-ref="linkedin: {esc(p["name"])}">LinkedIn <span aria-hidden="true">&#8599;</span></a>')
+        link_line = f'<p class="tm-links">{" &middot; ".join(links)}</p>' if links else ""
+        if p.get("bio"):   # the photo opens the bio in a pop-up (team.js); without script the dialog stays closed
+            did = "bio-" + re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", p["name"]).encode("ascii", "ignore").decode().lower()).strip("-")
+            label = T("team_bio_open").replace("{name}", p["name"])
+            big = pic.replace('class="tm-photo', 'class="tm-photo tm-photo-lg').replace(' loading="lazy"', "")
+            dialogs.append(
+                f'<dialog class="tm-dialog" id="{did}" aria-labelledby="{did}-h">'
+                f'<button type="button" class="tm-dialog-close" data-close aria-label="{T("close")}">&times;</button>'
+                f'<div class="tm-dialog-head">{big}<div><h3 class="tm-name" id="{did}-h">{esc(p["name"])}</h3>'
+                f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>{link_line}</div></div>'
+                f'<p class="tm-bio">{esc(loc(p["bio"], lang))}</p></dialog>')
+            pic = (f'<button type="button" class="tm-photo-btn" data-bio="{did}" aria-haspopup="dialog" '
+                   f'aria-label="{esc(label)}" data-track="team_click" data-ref="bio: {esc(p["name"])}">{pic}</button>')
         return (f'<li class="tm-card">{pic}<div class="tm-body"><h3 class="tm-name">{esc(p["name"])}</h3>'
-                f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>'
-                + (f'<p class="tm-links">{" &middot; ".join(links)}</p>' if links else "") + "</div></li>")
+                f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>' + link_line + "</div></li>")
 
     def member(p: dict) -> str:
         badge = f' <span class="tm-badge">{T("team_president")}</span>' if p.get("president") else ""
@@ -1572,6 +1586,7 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
   <section aria-labelledby="h-office">
     <h2 id="h-office" class="section-head">{T('team_office')}</h2>
     <ul class="tm-grid">{"".join(person(p) for p in cfg["staff"])}</ul>
+    {"".join(dialogs)}
     <p class="tm-contact">{T('team_contact')}: <a href="mailto:{CONTACT}">{CONTACT}</a> &middot; Technoparkstrasse 1, 8005 Zürich</p>
   </section>
   <section aria-labelledby="h-board">
@@ -1584,7 +1599,8 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
     <ul class="tm-groups">{"".join(group(g) for g in cfg["groups"])}</ul>
   </section>
 </div>"""
-    return shell(f"{T('tab_team')} | {ORG}", body, 2, T("team_lead"), tab="team", lang=lang, page="team/")
+    return shell(f"{T('tab_team')} | {ORG}", body, 2, T("team_lead"), tab="team", lang=lang, page="team/",
+                 scripts=("team.js",) if dialogs else ())
 
 
 def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None = None) -> str:

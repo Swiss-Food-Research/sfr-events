@@ -134,6 +134,7 @@ UI: dict[str, dict[str, str]] = {
                          "en": "For each group: who looks after it at Swiss Food Research and who sits on its steering board."},
     "team_ig_lead": {"de": "Betreut von", "fr": "Suivi par", "en": "Looked after by"},
     "team_steering": {"de": "Steuerboard", "fr": "Steering board", "en": "Steering board"},
+    "team_bio_open": {"de": "Profil von {name} öffnen", "fr": "Ouvrir le profil de {name}", "en": "Open the profile of {name}"},
     "team_president": {"de": "Präsident", "fr": "Président", "en": "President"},
     "team_contact": {"de": "Allgemeiner Kontakt", "fr": "Contact général", "en": "General contact"},
     # membership page

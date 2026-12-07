@@ -1,5 +1,5 @@
 {
- "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (square, 480 px; null shows initials; portraits come from the SFR photo library, 02_Photo Library/01_Portraits). board: the association's board; only the president carries a photo. groups: each innovation group with the SFR staff who lead it (lead) and the label of its steering board on monday (monday); a group with regions (Future Proof Farming) lists them under regions, each with its own label. The steering boards themselves come from the monday board People, column Steering board, on every sync (web/steering.py, copy in data/steering.json); to change who sits on one, change monday. org_display rewrites organisation names from monday for the page. A push republishes the site in about 10 minutes.",
+ "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (square, 480 px; null shows initials; portraits come from the SFR photo library, 02_Photo Library/01_Portraits). board: the association's board; only the president carries a photo. groups: each innovation group with the SFR staff who lead it (lead) and the label of its steering board on monday (monday); a group with regions (Future Proof Farming) lists them under regions, each with its own label. The steering boards themselves come from the monday board People, column Steering board, on every sync (web/steering.py, copy in data/steering.json); to change who sits on one, change monday. org_display rewrites organisation names from monday for the page. A push republishes the site in about 10 minutes. Each staff member may have a bio in de, fr and en (shown in a pop-up when the photo is clicked).",
  "staff": [
   {
    "name": "Dr. Lucas Grob",
@@ -10,7 +10,12 @@
    },
    "email": "lucas.grob@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/lugrob",
-   "photo": "lucas-grob.jpg"
+   "photo": "lucas-grob.jpg",
+   "bio": {
+    "de": "Lucas, PhD in Lebensmittelverfahrenstechnik an der ETH Zürich, ist 2021 als Innovation Manager zu Swiss Food Research gestossen. Er liebt es, Ideen weiterzuentwickeln und den Wissenstransfer von der Wissenschaft zur Wirtschaft zu fördern. Lucas liegt eine dedizierte und begleitende Unterstützung von frühen Ideen und bahnbrechenden Projekten am Herzen, um wirkungsvolle Innovationen für eine nachhaltige Zukunft voranzutreiben.",
+    "fr": "Lucas est titulaire d'un doctorat de l'ETH en Food Processing. Les innovations sont omniprésentes pour lui: du développement de chocolat thermostable et de poudres microstructurées à la conception de procédés d'extraction de microplastiques. Transférer ses connaissances et développer des idées de la science à l'économie sont ses passions. Il voit l'importance du soutien dévoué et continu des idées précoces et des projets pionniers pour favoriser des innovations efficaces pour un avenir durable.",
+    "en": "Lucas holds a PhD in food process engineering from ETH Zurich. Innovations are omnipresent for him, from the development of thermostable chocolate and microstructured powders to the process design for the extraction of microplastics. He is passionate about transferring knowledge and developing ideas from science to business. Dedicated and continuous support of early-stage ideas and pioneering projects is key to driving effective innovations for a sustainable future."
+   }
   },
   {
    "name": "Marina Helm",
@@ -21,7 +26,12 @@
    },
    "email": "marina.helm@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/marina-helm-romaneschi/",
-   "photo": "marina-helm.jpg"
+   "photo": "marina-helm.jpg",
+   "bio": {
+    "de": "Durch ihre Tätigkeiten in internationalen Konzernen, Start-ups, Bildungs- und Netzwerkorganisationen hat Marina ein fundiertes Wissen der Agro-Food-Ökosysteme. Weiterbildungskurse bei IMD, Lausanne, und UC Berkeley Extension, Kalifornien, für Unternehmensgründung und Führung entfachten ihre Neugierde für Innovation. Mit ganzheitlichem Denken entwickelt sie Strategien und setzt diese in neue Geschäftsfelder, Konzepte und Partnerschaften um, heute mit einem besonderen Augenmerk auf Mensch und Umwelt. Sie liebt es, Entwicklungspotenziale zu entdecken, zu fördern, zu coachen und Innovationsprozesse, unter anderem im Innovation Booster, zu begleiten.",
+    "fr": "Grâce à ses activités dans des groupes internationaux, des start-up, des organisations de formation et de réseau, Marina a acquis une connaissance approfondie des écosystèmes agroalimentaires. Des cours de formation continue à l'IMD, Lausanne, et à l'UC Berkeley Extension, Californie, sur la création d'entreprise et le leadership ont éveillé sa curiosité pour l'innovation. Avec une pensée globale, elle développe des stratégies et les transforme en nouveaux domaines d'activité, concepts et partenariats. Aujourd'hui, elle accorde une attention particulière à l'homme et à l'environnement. Elle aime découvrir les potentiels de développement, les encourager, les coacher et accompagner les processus d'innovation, entre autres dans l'Innovation Booster.",
+    "en": "Through her work in international corporations, start-ups, educational and networking organisations, Marina has a profound knowledge of agro-food ecosystems. Further education at IMD, Lausanne, and UC Berkeley Extension, California, in business creation and leadership sparked her curiosity for innovation. With a holistic mindset, she develops strategies and translates them into new business areas, concepts and partnerships, today with a special focus on people and the environment. She loves to discover, promote and coach development potential and to accompany innovation processes, among others in the Innovation Booster."
+   }
   },
   {
    "name": "Corinne Stämpfli",
@@ -32,7 +42,12 @@
    },
    "email": "corinne.staempfli@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/corinnestaempfli",
-   "photo": "corinne-stampfli.jpg"
+   "photo": "corinne-stampfli.jpg",
+   "bio": {
+    "de": "Corinne bringt langjährige Erfahrung in der Kommunikation und im Eventmanagement mit und ergänzt das Team mit ihrem Know-how, ihren Sprachen und ihrer Kreativität. Ihr Ziel: der Branche und ihren Akteuren die verdiente mediale Aufmerksamkeit zu verschaffen und Veranstaltungen als Netzwerkplattform und Sprungbrett für Start-ups zu gestalten. Mit Energie und der festen Überzeugung «Umwelt ist die beste Investition» ist sie das Sprachrohr von Swiss Food Research und unterstützt das Team dabei, das Agro-Food-System nachhaltig zu fördern, damit es unserer Welt in den nächsten Generationen besser geht.",
+    "fr": "Corinne apporte de nombreuses années d'expérience dans la communication et la gestion d'événements et renforce l'équipe avec son expertise, ses langues et sa créativité. Son objectif: donner à l'industrie et à ses acteurs l'attention médiatique méritée et concevoir les événements comme une plateforme de réseau et un tremplin pour les start-up. Avec beaucoup d'énergie et la ferme conviction que «l'environnement est le meilleur investissement», elle est le porte-parole de Swiss Food Research et soutient l'équipe dans la promotion durable du système agroalimentaire afin que notre monde devienne meilleur pour les générations futures.",
+    "en": "Corinne brings wide experience in communication and event management and strengthens the team with her know-how, her languages and her creativity. Her aim: to give the industry and its players the media attention they deserve and to design events as a networking platform and springboard for start-ups. With energy and the firm conviction that \"the environment is the best investment\", she supports the team in making the agro-food system more sustainable, so that we can offer a better world to the next generations."
+   }
   },
   {
    "name": "Jan Biehl",
@@ -43,7 +58,12 @@
    },
    "email": "jan.biehl@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/janbiehl/",
-   "photo": "jan-biehl.jpg"
+   "photo": "jan-biehl.jpg",
+   "bio": {
+    "de": "Mit seiner breit gefächerten und vielseitigen Erfahrung in den Bereichen Wissenschaft und Technologie sowie Geschäftsentwicklung und Skalierung hat Jan einen starken Antrieb für wissenschaftlich basierte Food Tech und nachhaltige Innovation. Während seiner Karriere in der globalen Unternehmenswelt galt seine Leidenschaft der Förderung von Talenten zur Entwicklung und Umsetzung bahnbrechender Innovationen. Jan engagiert sich bei Swiss Food Research für neue Technologien und nachhaltige Lösungen im Zusammenklang mit der bestehenden Lebensmittelproduktion.",
+    "fr": "Grâce à son expérience vaste et variée dans les domaines de la science et de la technologie, du business development et de la croissance des start-up, Jan est fortement motivé par la food tech fondée sur la science et l'innovation durable. Au cours de sa carrière dans le monde de l'entreprise, il s'est toujours passionné pour le développement des talents afin de concevoir et de mettre en œuvre des idées d'innovation révolutionnaires. Jan s'engage avec les membres de Swiss Food Research pour de nouvelles technologies et des solutions durables en harmonie avec la production alimentaire existante.",
+    "en": "Bringing broad and versatile experience in science and technology as well as business development and scaling up, Jan has a strong drive for science-driven food tech and sustainable innovation. Throughout his career in the global corporate world and in start-ups, his passion has been mentoring talent and enabling teams to develop, grow and implement disruptive innovation ideas. Jan works on new technologies and sustainable solutions together with the members of Swiss Food Research, alongside the existing food manufacturing footprint."
+   }
   },
   {
    "name": "Helene Renaux",
@@ -54,7 +74,12 @@
    },
    "email": "helene.renaux@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/helene-renaux-88584a194/",
-   "photo": "helene-renaux.jpg"
+   "photo": "helene-renaux.jpg",
+   "bio": {
+    "de": "Helene fasziniert es, wie Ideen ins Rollen kommen, wenn gemeinsam an einem Strang gezogen wird. Dafür setzt sie gerne am Problem an, vernetzt die entsprechenden Beteiligten und schafft ein gemeinsames Problemverständnis zwischen landwirtschaftlicher Produktion, Handel, Verkauf und Konsum. Als Agrarwissenschaftlerin bringt sie bei Swiss Food Research die Perspektive der Landwirtschaft ein. Sie arbeitete bereits in der Forschung und Verwaltung sowie für junge Unternehmen.",
+    "fr": "Helene est fascinée par la manière dont les idées se concrétisent lorsqu'on travaille ensemble. Pour cela, elle s'attaque volontiers au problème, met en réseau les personnes concernées et crée une compréhension commune du problème entre la production agricole, le commerce, la vente et la consommation. En tant qu'agronome, elle apporte à Swiss Food Research la perspective de l'agriculture. Elle a déjà travaillé dans la recherche et l'administration, ainsi que pour de jeunes entreprises.",
+    "en": "Helene is fascinated by how ideas get rolling when people pull together. To achieve this, she likes to start with the problem, connect the relevant stakeholders and create a common understanding of the problem between agricultural production, trade, sales and consumption. As an agricultural scientist, she brings the perspective of agriculture to Swiss Food Research. She has worked in research and administration as well as for young companies."
+   }
   },
   {
    "name": "Leila Pamingle",
@@ -65,7 +90,12 @@
    },
    "email": "leila.pamingle@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/leilapamingle/",
-   "photo": "leila-pamingle.jpg"
+   "photo": "leila-pamingle.jpg",
+   "bio": {
+    "de": "Die Schnittstelle von Lebensmitteln, Innovation und Nachhaltigkeit bildet den Kern von Leilas Begeisterung. Durch die Zusammenarbeit mit verschiedenen internationalen Firmen, Start-ups und Wohltätigkeitsorganisationen konnte Leila einen wertvollen und breiten Erfahrungsschatz in den Bereichen Produktentwicklung, Sustainable Cities und nachhaltiges Verhalten sammeln. Sie ist bestrebt, innovative Lösungen für zukunftsorientiertes Handeln voranzutreiben. Leilas Ansatz ist stets kollaborativ: Sie unterstützt Teams und ihre gemeinsamen Ideen, um transformative Projekte zu leiten. Als Mentorin und Fürsprecherin innovativer Projekte knüpft sie interdisziplinäre Partnerschaften und hilft Unternehmen, Möglichkeiten auszuschöpfen und komplexe Herausforderungen in der Lebensmittelindustrie zu lösen.",
+    "fr": "Leila est passionnée par l'alimentation, l'innovation et la durabilité. Forte d'une vaste expérience acquise au sein d'entreprises internationales, de start-up et d'organisations à but non lucratif, elle a développé une expertise unique en développement de produits, en durabilité et en changement de comportement. Animée par la volonté de construire un avenir plus durable, elle se consacre à la création de solutions innovantes et tournées vers l'avenir. Avec une approche collaborative fondée sur l'intelligence collective, Leila aide les équipes à concrétiser des projets transformateurs. En tant que mentor et fervente défenseure de l'innovation, elle excelle dans la création de partenariats interdisciplinaires, permettant aux entreprises d'explorer de nouvelles opportunités tout en répondant aux défis complexes de l'industrie alimentaire.",
+    "en": "Leila is passionate about the intersection of food, innovation and sustainability. With broad experience across international companies, start-ups and non-profits, she has worked extensively in product development within the food industry, as well as in sustainable cities and behaviour change initiatives. She is dedicated to supporting the development of innovative solutions for a more sustainable future. Her collaborative approach draws on collective intelligence, empowering teams to lead transformative projects. As a mentor and innovation advocate, Leila is skilled at fostering cross-sector partnerships, enabling businesses to explore new opportunities and tackle complex challenges in the evolving food industry."
+   }
   },
   {
    "name": "Fabian Bättig",
@@ -76,7 +106,12 @@
    },
    "email": "fabian.baettig@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/fabian-b%C3%A4ttig-707588196/",
-   "photo": "fabian-battig.jpg"
+   "photo": "fabian-battig.jpg",
+   "bio": {
+    "de": "Fabians Hintergrund liegt in Umweltnaturwissenschaften und Policy-Analyse, mit einem Schwerpunkt auf nachhaltigen Lebensmittelsystemen. Während seines Studiums entwickelte er eine Faszination für die Verflechtungen zwischen dem Ernährungssystem und der ökologischen Umwelt. Angesichts dieser Komplexität ist er davon überzeugt, dass eine ganzheitliche Perspektive und eine Kombination aus technologischer und sozialer Innovation der Schlüssel zum Aufbau nachhaltigerer und widerstandsfähigerer Ernährungssysteme sind.",
+    "fr": "Fabian a une formation en sciences de l'environnement et en analyse des politiques, avec un accent sur les systèmes alimentaires durables. Au cours de ses études, il a développé une profonde appréciation de l'interconnexion du système alimentaire et des écosystèmes. Face à cette complexité, Fabian pense qu'une perspective holistique et une combinaison d'innovations technologiques et sociales sont essentielles pour construire des systèmes alimentaires plus durables et plus résilients.",
+    "en": "Fabian's background is in environmental science and policy analysis, with a focus on sustainable food systems. Through his studies he has developed a deep appreciation for the interconnectedness of the food system and ecosystems. Embracing this complexity, Fabian believes that a holistic perspective and a combination of technological and social innovation are key to building more sustainable and resilient food systems."
+   }
   },
   {
    "name": "Denise Arpogaus",
@@ -87,7 +122,12 @@
    },
    "email": "denise.arpogaus@swissfoodresearch.ch",
    "linkedin": null,
-   "photo": null
+   "photo": "denise-arpogaus.jpg",
+   "bio": {
+    "de": "Denise studiert seit Oktober 2022 Kommunikationsdesign an der HTWG in Konstanz. Mit Neugier und Offenheit entdeckt sie die Welt von Swiss Food Research und möchte diese mit ihrer Kreativität nicht nur von ihrer innovativsten, sondern auch von ihrer ansprechendsten Seite zeigen. Sie freut sich, die Theorie ihres Studiums in der Praxis anwenden zu können und gleichzeitig einzigartige Einblicke in die Struktur und Arbeitsweise eines Innovationsnetzwerks zu erhalten.",
+    "fr": "Denise étudie le design de communication à la HTWG de Constance depuis octobre 2022. C'est avec curiosité et ouverture d'esprit qu'elle découvre le monde de Swiss Food Research et qu'elle souhaite, grâce à sa créativité, contribuer à le montrer sous son jour le plus innovant et le plus attrayant. Denise se réjouit de pouvoir mettre en pratique la théorie de ses études tout en obtenant un aperçu unique de la structure et du fonctionnement d'un réseau d'innovation.",
+    "en": "Denise has been studying communication design at HTWG in Constance since October 2022. She is discovering the world of Swiss Food Research with curiosity and openness and wants to use her creativity to show it not only at its most innovative but also at its most appealing. She looks forward to applying the theory of her studies in practice while gaining unique insights into the structure and methods of an innovation network."
+   }
   },
   {
    "name": "Lena Brösamle",
@@ -98,7 +138,12 @@
    },
    "email": "lena.broesamle@swissfoodresearch.ch",
    "linkedin": null,
-   "photo": "lena-brosamle.jpg"
+   "photo": "lena-brosamle.jpg",
+   "bio": {
+    "de": "Lena studiert Kommunikationswissenschaften und Medienforschung mit dem Nebenfach Umweltwissenschaften an der Universität Zürich. Durch diesen interdisziplinären Zugang verbindet sie gesellschaftliche und ökologische Perspektiven. Ihr besonderes Interesse gilt der Frage, wie gezielte Kommunikation dazu beitragen kann, Menschen zu einem nachhaltigeren Verhalten zu bewegen. In ihrer Arbeit möchte sie innovativen Ansätzen Sichtbarkeit verschaffen und nachhaltige Lösungen greifbar machen, denn nur was bekannt ist, kann auch genutzt werden.",
+    "fr": "Lena étudie les sciences de la communication et la recherche sur les médias avec une mineure en sciences de l'environnement à l'Université de Zurich. Cette approche interdisciplinaire lui permet de combiner les perspectives sociales et écologiques. Elle s'intéresse particulièrement à la manière dont une communication ciblée peut encourager les gens à adopter un comportement plus durable. Dans son travail, elle cherche à faire connaître les approches innovantes et à rendre tangibles les solutions durables, car seul ce qui est connu peut être utilisé.",
+    "en": "Lena studies communication science and media research with a minor in environmental science at the University of Zurich. This interdisciplinary approach allows her to combine social and ecological perspectives. She is particularly interested in how targeted communication can help encourage people to adopt more sustainable behaviour. In her work, she aims to raise awareness of innovative approaches and make sustainable solutions tangible, because only what is known can be used."
+   }
   }
  ],
  "board": [
