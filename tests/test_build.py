@@ -810,6 +810,7 @@ def test_association_page_in_three_languages():
     assert '<span class="as-report-year">2017</span> </li>' in de   # no report for 2017, row stays empty
     assert 'annual-report-2023-en.pdf' in de
     assert "ga-2026-financial" not in de   # only agenda, minutes and presentation are shown
+    assert "Ältere anzeigen (2016 bis 2022)" in de and "<summary>" in de
     assert "1. Februar 2024" in de and 'data-doc="ga-20240201-agenda" data-public' in de and "2027" not in de.split("as-gas")[1][:4000].split("</ol>")[0]
     assert 'href="../../assets/files/association/statutes-de.pdf"' in de
     assert "Enthaltungen" not in de and "as-results" not in de   # no vote counts on the page
@@ -856,6 +857,7 @@ def test_assemblies_of_a_grouped_year_form_one_entry():
              "docs": {_d(2013, 4, 17): [dict(key="ga-20130417-minutes", kind="minutes", public=False)],
                       _d(2013, 12, 18): [dict(key="ga-20131218-slides", kind="slides", public=False)]}}
     de = b.association_page("de", found=found)
-    gas = de.split('class="as-gas"')[1].split("</ol>")[0]
+    gas = de.split('<details class="as-older">')[1].split("</details>")[0]   # older than 3 years: drop-down
+    assert "Ältere anzeigen (2013 bis 2023)" in gas
     assert gas.count('<div class="as-ga-year">2013</div>') == 1 and gas.count('<div class="as-ga-year">2014</div>') == 2
     assert "17. April 2013" in gas and "18. Dezember 2013" in gas and 'data-doc="ga-20131218-slides"' in gas

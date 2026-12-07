@@ -193,6 +193,8 @@ UI: dict[str, dict[str, str]] = {
     "as_assembly": {"de": "Vereinsversammlung", "fr": "Assemblée des membres", "en": "Members' assembly"},
     "as_past": {"de": "Frühere Versammlungen", "fr": "Assemblées précédentes", "en": "Past assemblies"},
     "as_agenda": {"de": "Traktanden", "fr": "Ordre du jour", "en": "Agenda"},
+    "as_older": {"de": "Ältere anzeigen ({a} bis {b})", "fr": "Afficher les plus anciens ({a} à {b})",
+                 "en": "Show older ({a} to {b})"},
     "as_event": {"de": "Zum Event", "fr": "Voir l'événement", "en": "Event page"},
     "as_members_only": {"de": "Für Mitglieder: Bitte melden Sie sich mit Ihrer Arbeits-E-Mail an.",
                         "fr": "Réservé aux membres: connectez-vous avec votre e-mail professionnel.",

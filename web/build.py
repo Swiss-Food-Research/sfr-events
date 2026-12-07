@@ -1802,15 +1802,34 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
             entries[-1][1].append(a)
         else:
             entries.append((y, [a]))
-    past = "".join(
-        f'<li class="as-ga"><div class="as-ga-year">{y}</div><div class="as-ga-body'
-        f'{" as-ga-group" if len(items) > 1 else ""}">{"".join(assembly(a) for a in items)}</div></li>'
-        for y, items in entries)
+    # Anything older than three years folds into a drop-down to save space (Lucas, 7 December 2026)
+    today = date.today()
+    cutoff = today.replace(year=today.year - 3, day=28 if (today.month, today.day) == (2, 29) else today.day)
+
+    def older(rows: list[str], years: list[int], tag: str, cls: str) -> str:
+        if not rows:
+            return ""
+        label = T("as_older").replace("{a}", str(min(years))).replace("{b}", str(max(years)))
+        return (f'<details class="as-older"><summary>{esc(label)}</summary>'
+                f'<{tag} class="{cls}">{"".join(rows)}</{tag}></details>')
+
+    def ga_row(y: int, items: list[dict]) -> str:
+        return (f'<li class="as-ga"><div class="as-ga-year">{y}</div><div class="as-ga-body'
+                f'{" as-ga-group" if len(items) > 1 else ""}">{"".join(assembly(a) for a in items)}</div></li>')
+    recent = [(y, it) for y, it in entries if max(a["date"] for a in it) >= cutoff.isoformat()]
+    old = [(y, it) for y, it in entries if max(a["date"] for a in it) < cutoff.isoformat()]
+    past = (f'<ol class="as-gas">{"".join(ga_row(y, it) for y, it in recent)}</ol>'
+            + older([ga_row(y, it) for y, it in old], [y for y, _ in old], "ol", "as-gas"))
     docs = cfg["documents"]
-    reports = "".join(
-        f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(
-            file_link(i["file"], i["lang"]) if i.get("file") else doc_link(i["doc"], i["lang"], public=True) for i in r["items"])
-        + "</li>" for r in docs["annual_reports"])
+
+    def report_row(r: dict) -> str:
+        return (f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(
+            file_link(i["file"], i["lang"]) if i.get("file") else doc_link(i["doc"], i["lang"], public=True)
+            for i in r["items"]) + "</li>")
+    new_r = [r for r in docs["annual_reports"] if r["year"] >= today.year - 3]
+    old_r = [r for r in docs["annual_reports"] if r["year"] < today.year - 3]
+    reports = (f'<ul class="as-reports">{"".join(report_row(r) for r in new_r)}</ul>'
+               + older([report_row(r) for r in old_r], [r["year"] for r in old_r], "ul", "as-reports"))
     jump = "".join(f'<a href="#{k}">{T(label)}</a>' for k, label in
                    (("association", "as_association"), ("charter", "as_charter"), ("assembly", "as_assembly"), ("documents", "as_documents")))
     count = f"{members:,}".replace(",", "\u2019") if members else ""
@@ -1859,7 +1878,7 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
     <div class="as-decides"><p><strong>{L(asm['decides_intro'])}</strong></p><ul class="as-list as-cols">{decides}</ul></div>
     <h3 class="as-h3">{T('as_past')}</h3>
     <p class="muted as-lock-note">{LOCK} {T('as_members_only')}</p>
-    <ol class="as-gas">{past}</ol>
+    {past}
   </section>
 
   <section id="documents" class="as-section" aria-labelledby="h-documents">
@@ -1869,7 +1888,7 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
         <p class="muted">{L(docs['statutes_note'])}</p></div>
       <div><h3 class="as-h3">{T('as_regulations')}</h3><ul class="as-list as-links">{"".join(f"<li>{file_link(x['file'], loc(x['label'], lang))}</li>" for x in docs['regulations'])}</ul>
         <p class="muted">{L(docs['regulations_note'])}</p></div>
-      <div><h3 class="as-h3">{T('as_reports')}</h3><ul class="as-reports">{reports}</ul></div>
+      <div><h3 class="as-h3">{T('as_reports')}</h3>{reports}</div>
     </div>
     <p class="muted as-note">{T('as_translation')}</p>
   </section>
