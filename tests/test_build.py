@@ -116,7 +116,7 @@ def test_ads_follow_the_settings_file():
     ads = json.loads(Path("config/ads.json").read_text())
     html = b.ad_cards(ads)
     assert 'data-ad="membership" data-audience="public"' in html
-    assert "https://www.swissfoodresearch.ch/en/membership-benefits/" in html and "280+" in html
+    assert 'href="/membership/"' in html and "280+" in html
     assert 'data-ad="novel_food"' in html and 'data-groups="7 5 11 9"' in html
     assert 'data-ad="coaching"' in html and "data-general" in html
     assert html.count('class="ad" hidden') == 10
@@ -187,8 +187,8 @@ def test_privacy_and_statistics_pages():
     assert 'name="robots" content="noindex"' in st and "assets/stats.js" in st and 'id="stats-out"' in st
     # every page: the Statistics tab exists but stays hidden until app.js sees staff; footer links privacy
     page = b.home_page([], date(2026, 11, 24))
-    assert '<a hidden data-staff-only class="hub-tab" href="stats/">Statistics</a>' in page
-    assert '<a href="privacy/">Privacy</a>' in page
+    assert '<a hidden data-staff-only class="hub-tab" href="../stats/">Statistics</a>' in page
+    assert '<a href="../privacy/">Privacy</a>' in page
 
 
 def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
@@ -199,7 +199,7 @@ def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
     cfg.write_text('{"public": false}')
     monkeypatch.setattr(b, "load_pulse", lambda path=cfg: __import__("json").loads(cfg.read_text()))
     page = b.home_page([], date(2026, 11, 24))
-    assert '<a hidden data-staff-only class="hub-tab" href="pulse/">Pulse</a>' in page
+    assert '<a hidden data-staff-only class="hub-tab" href="../pulse/">Pulse</a>' in page
     pl = b.pulse_page()
     assert 'name="robots" content="noindex"' in pl
     assert "assets/pulse.js" in pl and 'id="pl-list"' in pl and 'id="pl-story"' in pl
@@ -218,12 +218,12 @@ def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
     # members: an ordinary tab (visitors are told how to get access), not indexed
     cfg.write_text('{"public": false, "audience": "members"}')
     page = b.home_page([], date(2026, 11, 24))
-    assert '<a class="hub-tab" href="pulse/">Pulse</a>' in page and 'data-audience="members"' in page
+    assert '<a class="hub-tab" href="../pulse/">Pulse</a>' in page and 'data-audience="members"' in page
     assert 'name="robots" content="noindex"' in b.pulse_page()
     # public: an ordinary tab, indexable
     cfg.write_text('{"public": true}')
     page = b.home_page([], date(2026, 11, 24))
-    assert '<a class="hub-tab" href="pulse/">Pulse</a>' in page
+    assert '<a class="hub-tab" href="../pulse/">Pulse</a>' in page
     assert 'name="robots"' not in b.pulse_page()
 
 
@@ -239,7 +239,7 @@ def test_footer_supported_by_and_imprint():
     assert i == sorted(i) and "Supported by" in page
     assert "Presentations are available to members" not in page
     assert "Technoparkstrasse 1<br>8005 Zürich" in page and "Postfach" not in page
-    assert '<a href="imprint/">Imprint</a>' in page
+    assert '<a href="../en/imprint/">Imprint</a>' in page
     imp = b.imprint_page()
     for part in ("CHE-371.512.462", "CHE-371.512.462 MWST", "Dr Lucas Grob, Managing Director", "Wolfram Brück, President",
                  "+41 79 766 87 59", "mailto:contact@swissfoodresearch.ch", "Liability for links", "Copyright"):
@@ -264,10 +264,13 @@ def test_home_page_shows_next_three_sfr_and_ig_events_only():
            _event(5, "ig", date(2027, 1, 28)),
            _event(6, "sfr", date(2027, 2, 4))]                        # fourth: not on home
     page = b.home_page(evs, today)
-    assert [f'href="events/e{i}/"' in page for i in (1, 2, 3, 4, 5, 6)] == [False, False, True, True, True, False]
-    assert 'href="events/e3/#register"' in page and "Register" in page        # sign-up link: Register
-    assert 'href="events/e4/" data-home="event"' in page                      # none: Details
-    assert "Bioconversion" in page and 'href="events/"' in page
+    assert [f'href="../events/e{i}/"' in page for i in (1, 2, 3, 4, 5, 6)] == [False, False, True, True, True, False]
+    assert 'href="../events/e3/#register"' in page and "Register" in page     # sign-up link: Register
+    assert 'href="../events/e4/" data-home="event"' in page                   # none: Details
+    assert "Bioconversion" in page and 'href="../events/"' in page
+    de = b.home_page(evs, today, lang="de")
+    assert ">Anmelden</a>" in de and ">Details</a>" in de and "Innovationsgruppe" in de
+    assert "<h1>Agro-Food-Innovation zum Markterfolg bringen" in de
     assert "<h1>Turning agro-food innovation into market success" in page
     assert "—" not in page and "&mdash;" not in page
 
@@ -284,16 +287,16 @@ def test_home_page_keeps_calendly_and_pulse_off_until_asked():
     assert 'id="home-news" aria-labelledby="h-news" data-audience="' in page and 'data-audience="public"' not in page
     assert "assets/home.js" in page and "No meetings are scheduled yet" in page
     # Radicle card for everyone; newsletter goes to the monday form; hero picture from the Design System
-    assert 'href="knowledge/"' in page and b.MEMBERSHIP_URL in page
+    assert 'href="../knowledge/"' in page and 'href="membership/" data-home="radicle-member"' in page
     assert cfg["newsletter"]["url"] in page
     assert f'--hero-img:url({b.SITE_BASE}assets/img/ig-art/{cfg["hero"]["image"]}-wide.jpg)' in page
     assert (b.ROOT / "static" / "img" / "ig-art" / f'{cfg["hero"]["image"]}-wide.jpg').exists()
 
 
 def test_old_events_list_links_are_forwarded():
-    from datetime import date
-    page = b.home_page([], date(2026, 11, 25))
+    page = b.forward_page("", b.ORG)
     assert 'q.has("group") || q.has("type") || q.has("q")' in page and 'location.replace("events/"' in page
+    assert 'q.has("group")' not in b.forward_page("services/", b.ORG)
 
 
 def test_events_list_lives_under_events(tmp_path):
@@ -306,7 +309,7 @@ def test_events_list_lives_under_events(tmp_path):
     ev = b.event_page(evs[0], date(2026, 11, 25))
     assert '<p class="crumbs"><a href="../../events/">All events</a></p>' in ev
     b.build(tmp_path / "s", evs, date(2026, 11, 25))
-    assert (tmp_path / "s" / "index.html").read_text().count('id="home-split"') == 1
+    assert (tmp_path / "s" / "de" / "index.html").read_text().count('id="home-split"') == 1
     assert 'id="filters"' in (tmp_path / "s" / "events" / "index.html").read_text()
     assert (tmp_path / "s" / "events" / "e3" / "index.html").exists()
     assert 'href="/events/">All events</a>' in (tmp_path / "s" / "404.html").read_text()
@@ -353,9 +356,9 @@ def test_services_page_content_and_buttons():
     assert f'class="svc-q is-on" data-q="{default}"' in page
     assert f'<div class="svc-panel" data-panel="{default}">' in page          # default panel open
     assert 'href="#book" data-book data-svc-cta="coach">Book a free 1:1' in page
-    assert 'href="../knowledge/" data-svc-cta="radicle"' in page
-    assert 'href="../events/?type=ig" data-svc-cta="ig"' in page
-    assert 'href="../events/" data-svc-cta="events"' in page
+    assert 'href="../../knowledge/" data-svc-cta="radicle"' in page
+    assert 'href="../../events/?type=ig" data-svc-cta="ig"' in page
+    assert 'href="../../events/" data-svc-cta="events"' in page
     assert b.load_home()["newsletter"]["url"] in page
     assert 'data-svc-cta="amp">Talk to us' in page                            # no button of its own
     assert 'id="svc-mine" aria-labelledby="h-mine" hidden' in page            # members only, via JS
@@ -368,13 +371,13 @@ def test_services_page_content_and_buttons():
     # no prices; the only amount allowed is the Booster grant (funding, not a price)
     assert all(page[m.end():m.end() + 3] == " 39" for m in re.finditer("CHF", page))
     assert "—" not in page
-    assert '<a class="hub-tab is-on" href="../services/" aria-current="page">Services</a>' in page
+    assert '<a class="hub-tab is-on" href="../../en/services/" aria-current="page">Services</a>' in page
 
 
 def test_services_tab_and_home_link():
     from datetime import date
     home = b.home_page([], date(2026, 11, 25))
-    assert '<a class="hub-tab" href="services/">Services</a>' in home
+    assert '<a class="hub-tab" href="../en/services/">Services</a>' in home
     assert 'href="services/" data-home="services">Or browse all our services' in home
     assert "assets/booking.js" in home
 
@@ -382,11 +385,105 @@ def test_services_tab_and_home_link():
 def test_build_writes_services_page(tmp_path):
     from datetime import date
     b.build(tmp_path / "s", [], date(2026, 11, 25))
-    assert 'id="svc-detail"' in (tmp_path / "s" / "services" / "index.html").read_text()
+    for lang in ("de", "fr", "en"):
+        assert 'id="svc-detail"' in (tmp_path / "s" / lang / "services" / "index.html").read_text()
+    assert "location.replace" in (tmp_path / "s" / "services" / "index.html").read_text()   # forwards
 
 
 def test_knowledge_tab_is_called_knowledge():
     from datetime import date
     page = b.home_page([], date(2026, 11, 25))
-    assert '<a class="hub-tab" href="knowledge/">Knowledge</a>' in page
+    assert '<a class="hub-tab" href="../knowledge/">Knowledge</a>' in page
     assert "Radicle \u2013 Knowledge" in page          # the Radicle card keeps the full name
+
+
+# --------------------------------------------------------------------------- three languages (7 Dec 2026)
+
+def test_language_pages_switch_and_alternates():
+    from datetime import date
+    for lang, h1 in (("de", "Agro-Food-Innovation"), ("fr", "Faire de l'innovation"), ("en", "Turning agro-food")):
+        page = b.home_page([], date(2026, 12, 7), lang=lang)
+        assert f'<html lang="{b.HTML_LANG[lang]}">' in page and f"<h1>{b.esc(h1)}" in page
+        assert f'href="../{lang}/" hreflang="{lang}" lang="{lang}" data-lang="{lang}" class="is-on" aria-current="true"' in page
+        for other in ("de", "fr", "en"):
+            assert f'<link rel="alternate" hreflang="{other}" href="{b.SITE_ORIGIN}{b.SITE_BASE}{other}/">' in page
+        assert '"lang": "%s"' % lang in page and "window.SFR_T" in page
+        assert "—" not in page
+    de = b.home_page([], date(2026, 12, 7), lang="de")
+    assert '>Mitgliedschaft</a>' in de and '>Anmelden</button>' in de and "Unterstützt von" in de
+    assert 'href="../de/membership/"' in de and 'href="../de/imprint/">Impressum</a>' in de
+    svc = b.services_page(lang="fr")
+    assert '<html lang="fr-CH">' in svc and "De quoi avez-vous besoin ?" in svc
+    assert 'href="../../fr/services/" hreflang="fr"' in svc
+
+
+def test_english_only_pages_explain_the_switch():
+    pl = b.knowledge_page()
+    assert '<html lang="en">' in pl and 'data-lang-only="de"' in pl and 'data-lang-only="fr"' in pl
+    assert "Diese Seite gibt es nur auf Englisch." in pl and "Cette page n'existe qu'en anglais." in pl
+    assert 'href="../de/" data-lang="de"' in pl and 'hreflang="de"' not in pl
+    assert '<a class="hub-tab" href="../services/">Services</a>' in pl     # forwards to the visitor's language
+
+
+def test_forward_pages_pick_stored_then_browser_then_german():
+    page = b.forward_page("team/", b.ORG)
+    assert 'localStorage.getItem("sfr-lang")' in page and "navigator.languages" in page
+    assert 'location.replace("../" + (pick || "de") + "/team/" + location.search + location.hash)' in page
+    assert 'name="robots" content="noindex, follow"' in page and 'hreflang="x-default"' in page
+
+
+def test_team_page():
+    import json
+    cfg = json.loads(b.TEAM_FILE.read_text())
+    page = b.team_page("de", cfg)
+    for p in cfg["staff"]:
+        assert b.esc(p["name"]) in page and f'mailto:{p["email"]}' in page
+    assert "Präsident" in page and "Wolfram Brück" in page
+    assert page.index("Wolfram Brück") < page.index("Frank Burose")          # president first
+    for g in cfg["groups"]:
+        assert f'id="ig-{g["key"]}"' in page
+        for m in g["steering"]:
+            assert b.esc(m["name"]) in page
+    # only staff carry email; steering board members show name and organisation
+    assert "@bfh.ch" not in page and "@zhaw.ch" not in page and "@ethz" not in page
+    assert '<span class="tm-photo tm-initials" aria-hidden="true">LG</span>' in page
+    assert "Betreut von" in page and "Steering Board" in page
+    assert "Équipe" in b.team_page("fr", cfg) and "Led by" in b.team_page("en", cfg)
+    assert "—" not in page
+
+
+def test_membership_page():
+    import json
+    cfg = json.loads(b.MEMBERSHIP_FILE.read_text())
+    page = b.membership_page("de", cfg)
+    for amount in ("CHF 28'000", "CHF 10'000", "CHF 1'700", "CHF 20'000", "CHF 150", "CHF 0", "CHF 200"):
+        assert amount in page
+    assert len(cfg["testimonials"]) == 7 and page.count('class="mb-quote"') == 7
+    assert len(cfg["benefits"]) == 9 and page.count('class="mb-benefit"') == 9
+    for f in cfg["forms"].values():
+        assert f'href="../../assets/{f}" download' in page and (b.ROOT / "static" / f).exists()
+    for b_ in cfg["benefits"]:
+        assert (b.ROOT / "static" / "img" / "comm" / f'{b_["icon"]}.svg').exists()
+    # the monday form is not loaded until the click
+    assert 'id="mb-form-load"' in page and "<iframe" not in page and "assets/membership.js" in page
+    assert 'href="../services/#book"' in page
+    assert "Stimmen aus dem Netzwerk" in page and "—" not in page
+    en = b.membership_page("en", cfg)
+    assert "Membership fees" in en and "Thanks to a research call" in en
+
+
+def test_imprint_in_three_languages():
+    de, fr, en = (b.imprint_page(x) for x in ("de", "fr", "en"))
+    for page in (de, fr, en):
+        assert "CHE-371.512.462" in page and "Wolfram Brück" in page and "GitHub Pages" in page and "Supabase" in page
+        assert "peter.braun" not in page and "Postfach" not in page and "—" not in page
+    assert "Haftungsausschluss" in de and "Mentions légales" in fr and "Liability for links" in en
+
+
+def test_interface_texts_complete():
+    from web import i18n
+    for table in (i18n.UI, i18n.JS):
+        for key, entry in table.items():
+            assert set(entry) == {"de", "fr", "en"}, key
+            assert all(v.strip() for v in entry.values()), key
+            assert not any("—" in v for v in entry.values()), key

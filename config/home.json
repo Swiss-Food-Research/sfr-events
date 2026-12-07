@@ -1,20 +1,76 @@
 {
-  "_help": "Text and links of the hub home page (web/build.py home_page). hero.image: one of the Design System pictures in web/static/img/ig-art (name without -wide.jpg), e.g. farming, bioconversion, sustainable-nutrition, general-dark. A push republishes the site in about 10 minutes.",
+  "_help": "Text and links of the hub home page (web/build.py home_page), in German, French and English. Every text has a de, fr and en version; a missing language falls back to English. hero.image: one of the Design System pictures in web/static/img/ig-art (name without -wide.jpg), e.g. farming, bioconversion, sustainable-nutrition, general-dark. A push republishes the site in about 10 minutes.",
   "hero": {
     "image": "farming",
-    "title": "Turning agro-food innovation into market success: faster, de-risked and funded.",
-    "lead": "We bridge the gap between research, start-ups and industry to make innovation happen."
+    "title": {
+      "de": "Agro-Food-Innovation zum Markterfolg bringen: schneller, mit weniger Risiko und finanziert.",
+      "fr": "Faire de l'innovation agroalimentaire un succès commercial : plus vite, avec moins de risques et un financement.",
+      "en": "Turning agro-food innovation into market success: faster, de-risked and funded."
+    },
+    "lead": {
+      "de": "Wir schlagen die Brücke zwischen Forschung, Start-ups und Industrie, damit Innovation entsteht.",
+      "fr": "Nous jetons des ponts entre la recherche, les start-up et l'industrie pour que l'innovation voie le jour.",
+      "en": "We bridge the gap between research, start-ups and industry to make innovation happen."
+    }
   },
   "booking": {
     "url": "https://calendly.com/swissfoodreseach/1-1-meeting",
-    "title": "Have an idea or a project? Talk it through with us.",
-    "lead": "Book 45 minutes with a Swiss Food Research expert. You leave with clear next steps, the right contacts and your funding options.",
-    "topics": ["Partner search", "Proposal review", "Funding advice", "Scale-up", "IP strategy", "Regulatory questions", "Market validation"],
-    "facts": "45 minutes. Free, for members and non-members."
+    "title": {
+      "de": "Eine Idee oder ein Projekt? Besprechen Sie es mit uns.",
+      "fr": "Une idée ou un projet ? Parlons-en.",
+      "en": "Have an idea or a project? Talk it through with us."
+    },
+    "lead": {
+      "de": "Buchen Sie 45 Minuten mit einer Fachperson von Swiss Food Research. Sie gehen mit klaren nächsten Schritten, den richtigen Kontakten und Ihren Fördermöglichkeiten.",
+      "fr": "Réservez 45 minutes avec un expert de Swiss Food Research. Vous repartez avec des prochaines étapes claires, les bons contacts et vos options de financement.",
+      "en": "Book 45 minutes with a Swiss Food Research expert. You leave with clear next steps, the right contacts and your funding options."
+    },
+    "topics": {
+      "de": [
+        "Partnersuche",
+        "Antragsprüfung",
+        "Förderberatung",
+        "Scale-up",
+        "IP-Strategie",
+        "Regulatorische Fragen",
+        "Marktvalidierung"
+      ],
+      "fr": [
+        "Recherche de partenaires",
+        "Relecture de demandes",
+        "Conseil en financement",
+        "Scale-up",
+        "Stratégie PI",
+        "Questions réglementaires",
+        "Validation de marché"
+      ],
+      "en": [
+        "Partner search",
+        "Proposal review",
+        "Funding advice",
+        "Scale-up",
+        "IP strategy",
+        "Regulatory questions",
+        "Market validation"
+      ]
+    },
+    "facts": {
+      "de": "45 Minuten. Gratis, für Mitglieder und Nichtmitglieder.",
+      "fr": "45 minutes. Gratuit, pour membres et non-membres.",
+      "en": "45 minutes. Free, for members and non-members."
+    }
   },
   "newsletter": {
-    "title": "Newsletter",
-    "lead": "Upcoming meetings, calls for proposals and news from the network, in your inbox.",
+    "title": {
+      "de": "Newsletter",
+      "fr": "Newsletter",
+      "en": "Newsletter"
+    },
+    "lead": {
+      "de": "Nächste Treffen, Ausschreibungen und News aus dem Netzwerk, direkt in Ihr Postfach.",
+      "fr": "Prochaines rencontres, appels à projets et nouvelles du réseau, dans votre boîte mail.",
+      "en": "Upcoming meetings, calls for proposals and news from the network, in your inbox."
+    },
     "url": "https://forms.monday.com/forms/9e88ba9676846b05f7617f55989123df?r=euc1"
   }
 }

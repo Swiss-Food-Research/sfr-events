@@ -3,7 +3,9 @@
     python web/build.py --out _site
 
 Reads published events, programmes and decks; writes:
-    _site/index.html                    hub home: next events, Pulse picks, free 1:1, Radicle, newsletter
+    _site/<de|fr|en>/index.html         hub home: next events, Pulse picks, free 1:1, Radicle, newsletter
+    _site/<de|fr|en>/services|team|membership|imprint/   the other pages in German, French and English
+    _site/index.html, services/, ...    forward to the visitor's language (chosen before, browser, else German)
     _site/events/index.html             upcoming events and the archive, with filters
     _site/events/<slug>/index.html      one page per SFR or Innovation Group event
     _site/assets/...                    styles, script, logo, fonts, supabase-js
@@ -35,6 +37,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from sync.run import db_params  # noqa: E402
 from web import attending as att  # noqa: E402
+from web.i18n import DEFAULT_LANG, HTML_LANG, LANGS, js_strings, loc, tr  # noqa: E402
 
 SUPABASE_URL = "https://iudsjtrdtncqqhswcnfu.supabase.co"
 PUBLISHABLE_KEY = "sb_publishable_o-EAN8xKYr-dKhcoflQ5SQ_49go67yT"   # public by design
@@ -42,7 +45,12 @@ SITE_BASE = os.environ.get("SITE_BASE", "/")   # path of the site root on its ho
 ORG = "Swiss Food Research"
 CONTACT = "contact@swissfoodresearch.ch"
 RADICLE_DAILY_CAP = 200   # keep in step with RADICLE_DAILY_CAP in supabase/functions/radicle-mcp
-MEMBERSHIP_URL = "https://www.swissfoodresearch.ch/en/membership-benefits/"
+SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch")   # for hreflang links
+# Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
+# else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
+# language: the one chosen before, else the browser's, else German.
+MULTI_PAGES = ("", "services/", "team/", "membership/", "imprint/")
+MEMBERSHIP_URL = f"{SITE_BASE}membership/"
 HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and SFR events, "
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
 EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings, SFR events and partner events, "
@@ -275,26 +283,65 @@ def pulse_audience() -> str:
 
 
 def shell(title: str, body: str, depth: int, description: str = "", tab: str = "events",
-          scripts: tuple[str, ...] = (), styles: tuple[str, ...] = (), body_class: str = "") -> str:
+          scripts: tuple[str, ...] = (), styles: tuple[str, ...] = (), body_class: str = "",
+          lang: str = "en", page: str | None = None) -> str:
+    """The frame of every page: header with tabs and language switch, partner banner, footer, sign-in dialog.
+
+    `page` is the language-neutral path of a page that exists in German, French and English ("" for the
+    home page, "services/", ...); the page then lives under /<lang>/ and links to its other languages.
+    English-only pages (page None) offer DE and FR too, but the switch says the page is English only and
+    points to that language's home page."""
     up = "../" * depth
+    multi = page is not None
+    lang = lang if multi else "en"
+    lroot = f"{up}{lang}/" if multi else up          # where this language's pages live (stubs on English pages)
+
     def tab_link(key, href, label):
         on = key == tab
         cls = "hub-tab is-on" if on else "hub-tab"
         cur = ' aria-current="page"' if on else ""
         return f'<a class="{cls}" href="{href}"{cur}>{label}</a>'
-    tabs = (tab_link("events", f"{up}events/", "Events") + tab_link("services", f"{up}services/", "Services")
-            + tab_link("knowledge", f"{up}knowledge/", "Knowledge"))
-    pulse_tab = tab_link("pulse", f"{up}pulse/", "Pulse")
+    tabs = (tab_link("services", f"{lroot}services/", tr("tab_services", lang))
+            + tab_link("events", f"{up}events/", tr("tab_events", lang))
+            + tab_link("knowledge", f"{up}knowledge/", tr("tab_knowledge", lang)))
+    pulse_tab = tab_link("pulse", f"{up}pulse/", tr("tab_pulse", lang))
     # Pulse: a tab for everyone once it is open to members or the public (visitors see how to get access);
     # before that only signed-in staff see it
     tabs += pulse_tab if pulse_audience() != "staff" else pulse_tab.replace('<a class="', '<a hidden data-staff-only class="', 1)
+    tabs += (tab_link("team", f"{lroot}team/", tr("tab_team", lang))
+             + tab_link("membership", f"{lroot}membership/", tr("tab_membership", lang)))
     # Statistics: in every page but hidden; app.js shows it to signed-in staff only
-    tabs += tab_link("stats", f"{up}stats/", "Statistics").replace('<a class="', '<a hidden data-staff-only class="', 1)
+    tabs += tab_link("stats", f"{up}stats/", tr("tab_stats", lang)).replace('<a class="', '<a hidden data-staff-only class="', 1)
+
+    if multi:
+        switch = "".join(
+            f'<a href="{up}{x}/{page}" hreflang="{x}" lang="{x}" data-lang="{x}"'
+            + (' class="is-on" aria-current="true"' if x == lang else "") + f'>{x.upper()}</a>'
+            for x in LANGS)
+        note = ""
+        alternates = "".join(f'<link rel="alternate" hreflang="{x}" href="{SITE_ORIGIN}{SITE_BASE}{x}/{page}">'
+                             for x in LANGS)
+        alternates += f'<link rel="alternate" hreflang="x-default" href="{SITE_ORIGIN}{SITE_BASE}{page}">'
+    else:
+        switch = "".join(
+            (f'<span class="is-on" aria-current="true" lang="en">EN</span>' if x == "en" else
+             f'<button type="button" lang="{x}" data-lang-only="{x}" aria-controls="lang-note">{x.upper()}</button>')
+            for x in LANGS)
+        note = ('<div class="lang-note" id="lang-note" hidden><div class="wrap">'
+                + "".join(f'<p lang="{x}" data-note="{x}" hidden>{tr("only_english", x)} '
+                          f'<a href="{up}{x}/" data-lang="{x}">{tr("to_home", x)} &rarr;</a></p>'
+                          for x in LANGS if x != "en")
+                + "</div></div>")
+        alternates = ""
+    logo_href = f"{up}{lang}/" if multi else up
+    imprint_href = f"{lroot}imprint/"
     extra = "".join(f'<script src="{up}assets/{js}"></script>' for js in scripts)
     extra_css = "".join(f'<link rel="stylesheet" href="{up}assets/{css}">' for css in styles)
     body_attr = f' class="{body_class}"' if body_class else ""
+    T = lambda k: tr(k, lang)  # noqa: E731
+    cfg = json.dumps({"supabaseUrl": SUPABASE_URL, "key": PUBLISHABLE_KEY, "lang": lang, "up": up})
     return f"""<!doctype html>
-<html lang="en">
+<html lang="{HTML_LANG[lang] if multi else 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -302,6 +349,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <meta name="description" content="{esc(description or HUB_DESCRIPTION)}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:site_name" content="{ORG}">
+{alternates}
 <link rel="stylesheet" href="{up}assets/fonts.css">
 <link rel="stylesheet" href="{up}assets/tokens.css">
 <link rel="stylesheet" href="{up}assets/site.css">
@@ -311,19 +359,21 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <body{body_attr}>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="logo" href="{up}" aria-label="{ORG} hub, home"><img src="{up}assets/img/logo-sfr-black.svg" alt="{ORG}" height="52"></a>
-    <nav class="hub-tabs" aria-label="Sections">{tabs}</nav>
+    <a class="logo" href="{logo_href}" aria-label="{T('logo_home')}"><img src="{up}assets/img/logo-sfr-black.svg" alt="{ORG}" height="52"></a>
+    <nav class="hub-tabs" aria-label="{T('nav_sections')}">{tabs}</nav>
+    <nav class="lang-switch" aria-label="{T('nav_language')}">{switch}</nav>
     <div class="account" id="account">
-      <button class="btn btn-secondary btn-sm" id="signin-open" type="button">Sign in</button>
+      <button class="btn btn-secondary btn-sm" id="signin-open" type="button">{T('sign_in')}</button>
     </div>
   </div>
+  {note}
 </header>
 <main>
 {body}
 </main>
-<section class="partner-banner" aria-label="Supported by">
+<section class="partner-banner" aria-label="{T('supported_by')}">
   <div class="wrap partner-row">
-    <span class="partner-label">Supported by</span>
+    <span class="partner-label">{T('supported_by')}</span>
     <ul class="partner-logos">
       <li><img src="{up}assets/img/partners/minerva-foundation.svg" alt="Minerva Foundation"></li>
       <li><img src="{up}assets/img/partners/avina.png" alt="Avina Foundation"></li>
@@ -334,31 +384,31 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <footer class="site-footer">
   <div class="wrap footer-row">
     <img src="{up}assets/img/logo-sfr-white.svg" alt="{ORG}" height="48">
-    <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Z\u00fcrich<br>
+    <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Zürich<br>
       <a href="mailto:{CONTACT}">{CONTACT}</a></address>
-    <p class="sfr-note"><a href="{up}privacy/">Privacy</a> &middot; <a href="{up}imprint/">Imprint</a> &middot; <a href="https://www.swissfoodresearch.ch/">{ORG}</a></p>
+    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
   </div>
 </footer>
 <dialog id="signin" class="dialog" aria-labelledby="signin-title">
-  <form method="dialog" class="dialog-close"><button aria-label="Close">&times;</button></form>
-  <h2 id="signin-title" class="h4">Sign in to open presentations</h2>
-  <p class="muted">Members sign in with their work address. Participants use the address they registered with.</p>
-  <button class="btn btn-primary btn-block" id="signin-ms" type="button">Sign in with Microsoft</button>
-  <div class="divider"><span>or</span></div>
+  <form method="dialog" class="dialog-close"><button aria-label="{T('close')}">&times;</button></form>
+  <h2 id="signin-title" class="h4">{T('si_title')}</h2>
+  <p class="muted">{T('si_lead')}</p>
+  <button class="btn btn-primary btn-block" id="signin-ms" type="button">{T('si_ms')}</button>
+  <div class="divider"><span>{T('si_or')}</span></div>
   <form id="signin-email" class="stack">
-    <label for="signin-address">Work email address</label>
+    <label for="signin-address">{T('si_address')}</label>
     <input id="signin-address" type="email" autocomplete="email" required>
-    <button class="btn btn-secondary btn-block" type="submit">Email me a sign-in link</button>
+    <button class="btn btn-secondary btn-block" type="submit">{T('si_send')}</button>
   </form>
   <form id="signin-code" class="stack" hidden>
-    <p>We have sent a sign-in link to <strong id="signin-sent-to"></strong>. Open it on this device, or enter the code from the email. Always use the most recent email.</p>
-    <label for="signin-otp">Code</label>
+    <p>{T('si_sent_a')} <strong id="signin-sent-to"></strong>{T('si_sent_b')}</p>
+    <label for="signin-otp">{T('si_code')}</label>
     <input id="signin-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{{6,12}}" maxlength="12" required>
-    <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    <button class="btn btn-primary btn-block" type="submit">{T('si_submit')}</button>
   </form>
   <p class="form-message" id="signin-message" role="status"></p>
 </dialog>
-<script>window.SFR_EVENTS = {{ supabaseUrl: "{SUPABASE_URL}", key: "{PUBLISHABLE_KEY}" }};</script>
+<script>window.SFR_EVENTS = {cfg}; window.SFR_T = {json.dumps(js_strings(lang), ensure_ascii=False)};</script>
 <script src="{up}assets/supabase.js"></script>
 <script src="{up}assets/app.js"></script>
 {extra}
@@ -493,36 +543,41 @@ def index_page(events: list[dict], today: date, ads: dict | None = None) -> str:
 
 # --------------------------------------------------------------------------- services page
 
-def service_cta(key: str, svc: dict, text: dict, links: dict, newsletter: str) -> tuple[str, str, str]:
+def service_cta(key: str, svc: dict, text: dict, links: dict, newsletter: str, lang: str = "en",
+                up: str = "../../") -> tuple[str, str, str]:
     """Label, address and extra attributes of a service's main button on the hub. Coaching and every
-    service without a button of its own lead to the hub's free 1:1 session (#book)."""
+    service without a button of its own lead to the hub's free 1:1 session (#book). `up` leads to the
+    site root (the services page lives at /<lang>/services/)."""
     ext = ' target="_blank" rel="noopener"'
     link = svc.get("link")
+    T = lambda k: tr(k, lang)  # noqa: E731
     if key == "events":
-        return "See upcoming events", "../events/", ""
+        return T("cta_events"), f"{up}events/", ""
     if key == "news":
-        return "Subscribe", newsletter, ext
+        return T("subscribe"), newsletter, ext
     if link == "radicle":
-        return f"Open {KNOWLEDGE}", "../knowledge/", ""
+        return T("cta_radicle"), f"{up}knowledge/", ""
     if link == "ig":
-        return "See upcoming IG meetings", "../events/?type=ig", ""
+        return T("cta_ig"), f"{up}events/?type=ig", ""
     if link == "booster" and links.get("booster"):
-        return text.get("button") or "Visit the Booster", links["booster"], ext
+        return text.get("button") or T("cta_booster"), links["booster"], ext
     if link == "maasRequest" and links.get("maasRequest"):
-        return text.get("button") or "Request MaaS", links["maasRequest"], ""
+        return text.get("button") or T("cta_maas"), links["maasRequest"], ""
     if link == "coaching":
-        return "Book a free 1:1", "#book", " data-book"
-    return "Talk to us", "#book", " data-book"
+        return T("cta_book"), "#book", " data-book"
+    return T("cta_talk"), "#book", " data-book"
 
 
-def services_page(data: dict | None = None, home: dict | None = None) -> str:
-    """/services/: the catalogue's public texts as the website's service finder publishes them
+def services_page(data: dict | None = None, home: dict | None = None, lang: str = "en") -> str:
+    """/<lang>/services/: the catalogue's public texts as the website's service finder publishes them
     (web/services.py copies them). Six questions lead to the matching services; every service has a
     detail view; all services by pillar below; the free 1:1 at the end. Signed-in members also see
     the services where they get better terms (services.js)."""
     from web.services import load as load_services
-    data = load_services() if data is None else data
+    data = load_services(lang=lang) if data is None else data
     home = load_home() if home is None else home
+    T = lambda k: tr(k, lang)  # noqa: E731
+    up = "../../"
     t, st, icons = data["text"], data["structure"], data["icons"]
     ui, txt, svcs, links = t["ui"], t["services"], st["services"], t.get("links", {})
     default_q = st["default_question"]
@@ -561,7 +616,7 @@ def services_page(data: dict | None = None, home: dict | None = None) -> str:
 
     def detail(k: str) -> str:
         x, sv = txt[k], svcs[k]
-        label, href, attrs = service_cta(k, sv, x, links, home["newsletter"]["url"])
+        label, href, attrs = service_cta(k, sv, x, links, home["newsletter"]["url"], lang, up)
         parts = [f'<p class="svc-blurb">{esc(x["blurb"])}</p>']
         if x.get("when"):
             parts.append(f'<p class="svc-when">{esc(x["when"])}</p>')
@@ -603,14 +658,14 @@ def services_page(data: dict | None = None, home: dict | None = None) -> str:
 </section>
 <div class="wrap">
   <section class="svc-mine" id="svc-mine" aria-labelledby="h-mine" hidden>
-    <h2 id="h-mine" class="section-head">Your member advantages</h2>
-    <p>As a member you get better terms for these {len(mine)} services.</p>
+    <h2 id="h-mine" class="section-head">{T('svc_mine')}</h2>
+    <p>{T('svc_mine_lead').replace('{n}', str(len(mine)))}</p>
     <ol class="svc-cards svc-cards-grid">{mine_cards}</ol>
   </section>
 
   <section class="svc-finder" aria-labelledby="h-need">
-    <h2 id="h-need" class="section-head">What do you need?</h2>
-    <div class="svc-questions" role="group" aria-label="Choose what you need">{qbuttons}</div>
+    <h2 id="h-need" class="section-head">{T('svc_need')}</h2>
+    <div class="svc-questions" role="group" aria-label="{T('svc_choose')}">{qbuttons}</div>
     <div class="svc-layout">
       <div class="svc-matches"><p class="svc-sub">{esc(ui['matches'])}</p>{panels}</div>
       <div class="svc-detail" id="svc-detail" aria-live="polite">{details}</div>
@@ -623,10 +678,10 @@ def services_page(data: dict | None = None, home: dict | None = None) -> str:
     <div class="svc-cols">{cols}</div>
   </section>
 
-  {booking_block(home['booking'], '../')}
+  {booking_block(home['booking'], up, lang=lang)}
 </div>"""
-    return shell(f"Services | {ORG}", body, 1, t.get("about", {}).get("summary", ""), tab="services",
-                 scripts=("services.js", "booking.js"))
+    return shell(f"Services | {ORG}", body, 2, t.get("about", {}).get("summary", ""), tab="services",
+                 scripts=("services.js", "booking.js"), lang=lang, page="services/")
 
 
 # --------------------------------------------------------------------------- home page
@@ -635,121 +690,166 @@ HOME_FILE = ROOT.parent / "config" / "home.json"
 
 
 def load_home(path: Path = HOME_FILE) -> dict:
-    """config/home.json: hero text, the 1:1 booking link and topics, the newsletter link."""
+    """config/home.json: hero text, the 1:1 booking link and topics, the newsletter link (texts in de, fr, en)."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def home_event(e: dict) -> str:
-    """One upcoming SFR or Innovation Group event on the home page."""
+MONTHS = {"de": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+          "fr": ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"]}
+
+
+def home_event(e: dict, lang: str = "en", up: str = "") -> str:
+    """One upcoming SFR or Innovation Group event on the home page. Titles stay English (the events pages are
+    English only); labels follow the page language."""
     day, mon, yr = fmt_short(e["date"], e["year"])
+    if e["date"] and lang in MONTHS:
+        mon = MONTHS[lang][e["date"].month - 1]
     igs = [i for i in sorted(e["igs"]) if i in IG_NAMES]
-    tags = [f'<span class="tag tag-{e["kind"]}">{KIND_LABEL[e["kind"]]}</span>']
+    tags = [f'<span class="tag tag-{e["kind"]}">{tr("kind_" + e["kind"], lang)}</span>']
     tags += [f'<span class="tag">{icon(IG_ASSET[i]) if i in IG_ASSET else ""}{esc(IG_NAMES[i])}</span>' for i in igs]
-    meta = [x for x in (time_range(e), e["location"]) if x]
-    href = f'events/{esc(e["slug"])}/'
-    action = (f'<a class="btn btn-primary btn-sm" href="{href}#register" data-home="register" data-ref="{esc(e["slug"])}">Register</a>'
+    meta = [x for x in (time_range(e).replace(" to ", {"de": " bis ", "fr": " à "}.get(lang, " to ")), e["location"]) if x]
+    href = f'{up}events/{esc(e["slug"])}/'
+    action = (f'<a class="btn btn-primary btn-sm" href="{href}#register" data-home="register" data-ref="{esc(e["slug"])}">{tr("register", lang)}</a>'
               if signup(e["url"]) else
-              f'<a class="btn btn-secondary btn-sm" href="{href}" data-home="event" data-ref="{esc(e["slug"])}">Details</a>')
+              f'<a class="btn btn-secondary btn-sm" href="{href}" data-home="event" data-ref="{esc(e["slug"])}">{tr("details", lang)}</a>')
     return f"""<li class="item home-item">
   <div class="datebox datebox-sfr"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
   <div class="item-body">
     <div class="tags">{''.join(tags)}</div>
-    <a class="item-title" href="{href}">{esc(e['title'])}</a>
+    <a class="item-title" href="{href}" lang="en">{esc(e['title'])}</a>
     {'<p class="item-meta">' + esc(' · '.join(meta)) + '</p>' if meta else ''}
     <div class="home-item-cta">{action}</div>
   </div>
 </li>"""
 
 
-def booking_block(book: dict, up: str, more: bool = False) -> str:
-    """The free 1:1 session with its click-to-load Calendly calendar (home page and /services/).
-    Calendly is contacted only after the click (web/static/booking.js)."""
-    topics = "".join(f"<li>{esc(t)}</li>" for t in book["topics"])
-    link = (f'<p class="home-browse"><a href="{up}services/" data-home="services">Or browse all our services &rarr;</a></p>'
+def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> str:
+    """The free 1:1 session with its click-to-load Calendly calendar (home page and services page).
+    Calendly is contacted only after the click (web/static/booking.js). `up` leads to the site root."""
+    T = lambda k: tr(k, lang)  # noqa: E731
+    topics = "".join(f"<li>{esc(t)}</li>" for t in loc(book["topics"], lang))
+    link = (f'<p class="home-browse"><a href="services/" data-home="services">{T("browse_services")} &rarr;</a></p>'
             if more else "")
     return f"""<section class="home-book" id="book" aria-labelledby="h-book">
     <div class="home-book-text">
-      <p class="sfr-sub01 home-kicker">Free 1:1 session</p>
-      <h2 id="h-book">{esc(book['title'])}</h2>
-      <p>{esc(book['lead'])}</p>
+      <p class="sfr-sub01 home-kicker">{T('free_1on1')}</p>
+      <h2 id="h-book">{esc(loc(book['title'], lang))}</h2>
+      <p>{esc(loc(book['lead'], lang))}</p>
       <ul class="home-topics">{topics}</ul>
-      <p class="home-facts">{esc(book['facts'])}</p>
+      <p class="home-facts">{esc(loc(book['facts'], lang))}</p>
       {link}
     </div>
     <div class="home-book-cal" id="book-cal">
       <div class="home-cal-gate" id="cal-gate">
-        <p class="home-cal-head">Pick a time that suits you</p>
-        <button class="btn btn-primary" type="button" id="cal-load" data-url="{esc(book['url'])}">Show available slots</button>
-        <p class="home-cal-note">The calendar is provided by Calendly, a third-party booking service. It loads only after
-        you click, and Calendly may then set cookies. <a href="{up}privacy/">Privacy</a></p>
-        <p class="home-cal-alt"><a href="{esc(book['url'])}" target="_blank" rel="noopener" data-home="calendly-tab">Open in Calendly
+        <p class="home-cal-head">{T('pick_time')}</p>
+        <button class="btn btn-primary" type="button" id="cal-load" data-url="{esc(book['url'])}">{T('show_slots')}</button>
+        <p class="home-cal-note">{T('cal_note')} <a href="{up}privacy/">{T('privacy')}</a></p>
+        <p class="home-cal-alt"><a href="{esc(book['url'])}" target="_blank" rel="noopener" data-home="calendly-tab">{T('open_calendly')}
         <span aria-hidden="true">&#8599;</span></a></p>
       </div>
     </div>
   </section>"""
 
 
-def home_page(events: list[dict], today: date, cfg: dict | None = None) -> str:
-    """The hub's front door: next three SFR and Innovation Group events, Pulse's top three of the
-    week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session
-    with a click-to-load Calendly calendar, Radicle and the newsletter. Old events-list links
-    (/?group=..&type=..&q=..) are forwarded to /events/."""
+def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: str = "en") -> str:
+    """The hub's front door at /<lang>/: next three SFR and Innovation Group events, Pulse's top three of the
+    week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session with a
+    click-to-load Calendly calendar, Radicle and the newsletter. The language-neutral / forwards here and
+    sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
     cfg = load_home() if cfg is None else cfg
+    T = lambda k: tr(k, lang)  # noqa: E731
+    up = "../"
     nxt = [e for e in events if e["kind"] in ("ig", "sfr") and e["date"] and e["date"] >= today and e["slug"]][:3]
-    items = "".join(home_event(e) for e in nxt) or \
-        '<li class="empty">No meetings are scheduled yet. The full list includes partner events.</li>'
+    items = "".join(home_event(e, lang, up) for e in nxt) or f'<li class="empty">{T("no_events")}</li>'
     pulse_for = pulse_audience()
     hero, book, news = cfg["hero"], cfg["booking"], cfg["newsletter"]
     body = f"""
-<script>(function () {{ var q = new URLSearchParams(location.search);
-  if (q.has("group") || q.has("type") || q.has("q")) location.replace("events/" + location.search + location.hash); }})();</script>
 <section class="hero hero-photo home-hero" style="--hero-img:url({SITE_BASE}assets/img/ig-art/{esc(hero.get('image') or 'general-dark')}-wide.jpg)">
   <div class="wrap">
     <p class="sfr-sub01 eyebrow">{ORG}</p>
-    <h1>{esc(hero['title'])}</h1>
-    <p class="lead">{esc(hero['lead'])}</p>
+    <h1>{esc(loc(hero['title'], lang))}</h1>
+    <p class="lead">{esc(loc(hero['lead'], lang))}</p>
     <div class="home-hero-actions">
-      <a class="btn pl-cyan" href="#book" data-home="hero-book">Book a free 1:1</a>
-      <a class="btn btn-inverse" href="events/" data-home="hero-events">See upcoming events</a>
+      <a class="btn pl-cyan" href="#book" data-home="hero-book">{T('hero_book')}</a>
+      <a class="btn btn-inverse" href="{up}events/" data-home="hero-events">{T('hero_events')}</a>
     </div>
   </div>
 </section>
 <div class="wrap">
   <div class="home-split is-solo" id="home-split">
     <section class="home-events" aria-labelledby="h-next">
-      <div class="home-head"><h2 id="h-next" class="section-head">Next events</h2>
-        <a class="home-more" href="events/" data-home="all-events">All events &rarr;</a></div>
+      <div class="home-head"><h2 id="h-next" class="section-head">{T('next_events')}</h2>
+        <a class="home-more" href="{up}events/" data-home="all-events">{T('all_events')} &rarr;</a></div>
       <ol class="list">{items}</ol>
     </section>
     <section class="home-news" id="home-news" aria-labelledby="h-news" data-audience="{pulse_for}" hidden>
-      <div class="home-head"><h2 id="h-news" class="section-head">Pulse: top 3 this week</h2>
-        <a class="home-more" href="pulse/" data-home="pulse">More in Pulse &rarr;</a></div>
-      <ol class="home-stories" id="home-stories"></ol>
-      <p class="pl-ai home-ai"><span class="pl-badge">AI curated</span> Selected and summarised by AI. Each story links to its original.</p>
+      <div class="home-head"><h2 id="h-news" class="section-head">{T('pulse_top')}</h2>
+        <a class="home-more" href="{up}pulse/" data-home="pulse">{T('more_pulse')} &rarr;</a></div>
+      <ol class="home-stories" id="home-stories" lang="en"></ol>
+      <p class="pl-ai home-ai"><span class="pl-badge">{T('ai_badge')}</span> {T('ai_note')}</p>
     </section>
   </div>
 
-  {booking_block(book, "", more=True)}
+  {booking_block(book, up, more=True, lang=lang)}
 
   <div class="home-pair">
     <section class="pl-card pl-dark home-radicle" aria-labelledby="h-radicle">
-      <span class="pl-badge pl-badge-inv">Members only</span>
+      <span class="pl-badge pl-badge-inv">{T('members_only')}</span>
       <h2 id="h-radicle">{KNOWLEDGE}</h2>
-      <p>Topic articles on Swiss agro-food research, about 6,600 funded projects with their research gaps, and a
-      funding finder that matches your idea to the right programme.</p>
-      <div data-for="members" hidden><a class="btn btn-sm pl-cyan" href="knowledge/" data-home="radicle-open">Open Radicle</a></div>
-      <div data-for="public"><a class="btn btn-sm pl-cyan" href="{esc(MEMBERSHIP_URL)}" data-home="radicle-member">Become a member</a>
-        <button class="pl-member home-signin" type="button" data-home-signin>Members: sign in</button></div>
+      <p>{T('radicle_text')}</p>
+      <div data-for="members" hidden><a class="btn btn-sm pl-cyan" href="{up}knowledge/" data-home="radicle-open">{T('open_radicle')}</a></div>
+      <div data-for="public"><a class="btn btn-sm pl-cyan" href="membership/" data-home="radicle-member">{T('become_member')}</a>
+        <button class="pl-member home-signin" type="button" data-home-signin>{T('members_sign_in')}</button></div>
     </section>
     <section class="pl-card home-newsletter" aria-labelledby="h-newsletter">
-      <h2 id="h-newsletter">{esc(news['title'])}</h2>
-      <p>{esc(news['lead'])}</p>
-      <a class="btn btn-secondary btn-sm" href="{esc(news['url'])}" target="_blank" rel="noopener" data-home="newsletter">Subscribe
+      <h2 id="h-newsletter">{esc(loc(news['title'], lang))}</h2>
+      <p>{esc(loc(news['lead'], lang))}</p>
+      <a class="btn btn-secondary btn-sm" href="{esc(news['url'])}" target="_blank" rel="noopener" data-home="newsletter">{T('subscribe')}
       <span aria-hidden="true">&#8599;</span></a>
     </section>
   </div>
 </div>"""
-    return shell(f"{ORG} hub", body, 0, tab="home", scripts=("home.js", "booking.js"))
+    title = f"{ORG} hub" if lang == "en" else ORG
+    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js"),
+                 lang=lang, page="")
+
+
+def forward_page(target: str, title: str) -> str:
+    """A language-neutral address (/, /services/, /team/, ...) that forwards to /<lang>/<target>: the
+    language chosen before (stored by the switch), else the browser's first of de/fr/en, else German.
+    Query and fragment travel along (/services/?q=..&s=..#book). Search engines see the alternates."""
+    depth = target.count("/")
+    up = "../" * depth
+    links = "".join(f'<li><a href="{up}{x}/{target}" hreflang="{x}" lang="{x}">{x.upper()}</a></li>' for x in LANGS)
+    alternates = "".join(f'<link rel="alternate" hreflang="{x}" href="{SITE_ORIGIN}{SITE_BASE}{x}/{target}">'
+                         for x in LANGS)
+    forward_events = ('if (q.has("group") || q.has("type") || q.has("q")) { location.replace("events/" + location.search + '
+                      'location.hash); return; }') if target == "" else ""
+    return f"""<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<meta name="robots" content="noindex, follow">
+{alternates}<link rel="alternate" hreflang="x-default" href="{SITE_ORIGIN}{SITE_BASE}{target}">
+<script>(function () {{
+  var q = new URLSearchParams(location.search);
+  {forward_events}
+  var langs = {json.dumps(list(LANGS))}, pick = null;
+  try {{ pick = localStorage.getItem("sfr-lang"); }} catch (e) {{}}
+  if (langs.indexOf(pick) < 0) {{
+    pick = null;
+    (navigator.languages || [navigator.language || ""]).some(function (l) {{
+      l = String(l).slice(0, 2).toLowerCase(); if (langs.indexOf(l) >= 0) {{ pick = l; return true; }} return false; }});
+  }}
+  location.replace("{up}" + (pick || "{DEFAULT_LANG}") + "/{target}" + location.search + location.hash);
+}})();</script>
+<link rel="stylesheet" href="{up}assets/fonts.css"><link rel="stylesheet" href="{up}assets/tokens.css"><link rel="stylesheet" href="{up}assets/site.css">
+</head>
+<body><main class="wrap block"><p>{ORG}</p><ul class="lang-pick">{links}</ul></main></body>
+</html>
+"""
 
 
 # --------------------------------------------------------------------------- programme not yet out
@@ -1047,7 +1147,7 @@ def pulse_page() -> str:
       <h2>Funding calls and tenders</h2>
       <p>Open calls and public tenders matched to your Innovation Groups are coming to Pulse for members.</p>
       <button class="btn btn-sm pl-cyan" type="button" data-pl-signin>Sign in</button>
-      <a class="pl-member" href="https://www.swissfoodresearch.ch/en/membership-benefits/">Become a member</a>
+      <a class="pl-member" href="{MEMBERSHIP_URL}">Become a member</a>
     </section>
     <section class="pl-card">
       <h2>How Pulse works</h2>
@@ -1178,6 +1278,9 @@ Questions and requests: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 from the hub itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
 servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+<p>The home, services, team, membership and imprint pages exist in German, French and English. The language you
+choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language next time.
+Nothing else is stored, and the choice never leaves your browser.</p>
 
 <h2>Usage counting</h2>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
@@ -1233,6 +1336,13 @@ loads, Calendly's own <a href="https://calendly.com/legal/privacy-notice">privac
 may set cookies. The details you enter in the booking form go to Calendly and to {ORG} staff, who use them
 only to prepare and hold the session. The newsletter link opens a monday.com form, whose privacy terms apply.</p>
 
+<h2>Applying for membership</h2>
+<p>The membership page offers the application forms as PDF files from the hub itself. The contact form for sending
+an application is provided by monday.com (monday.com Ltd., Israel). It loads only when you click "Show the form";
+until then the page contacts no monday.com server. The details you enter go to {ORG}'s membership records in
+monday.com, under <a href="https://monday.com/l/privacy/privacy-policy/">monday.com's privacy policy</a>, and are used
+only to handle your application.</p>
+
 <h2>Radicle \u2013 Knowledge</h2>
 <p>Searches and Funding Finder requests are processed to show results and are not saved in the hub's
 database. The articles,
@@ -1261,47 +1371,272 @@ Federal Data Protection and Information Commissioner (FDPIC).</p>
 
 # --------------------------------------------------------------------------- imprint
 
-def imprint_page() -> str:
-    """English translation of the German Impressum of Swiss Food Research, as supplied (25.11.2026)."""
+TEAM_FILE = ROOT.parent / "config" / "team.json"
+MEMBERSHIP_FILE = ROOT.parent / "config" / "membership.json"
+
+
+def comm_icon(name: str, cls: str = "comm-icon") -> str:
+    """Design-system communication icon (web/static/img/comm/), masked so it takes the text colour."""
+    return f'<span class="{cls}" style="--icon:url({SITE_BASE}assets/img/comm/{name}.svg)" aria-hidden="true"></span>'
+
+
+def initials(name: str) -> str:
+    parts = [p for p in re.sub(r"^(Prof\.|Dr\.|-Ing\.|\s)+", "", name).split() if p[:1].isalpha()]
+    return (parts[0][0] + parts[-1][0]).upper() if len(parts) > 1 else name[:2].upper()
+
+
+def chf(amount) -> str:
+    """CHF 28'000 in Swiss style (apostrophe as thousands separator, as the Design System sets it)."""
+    if isinstance(amount, (int, float)):
+        return f"CHF {int(amount):,}".replace(",", "'") if amount else "CHF 0"
+    return esc(amount)
+
+
+def team_page(lang: str = "en", cfg: dict | None = None) -> str:
+    """/<lang>/team/: the office (photo or initials, role, email, LinkedIn), the board, and per innovation
+    group the SFR staff who lead it and its steering board (config/team.json)."""
+    cfg = json.loads(TEAM_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
+    T = lambda k: tr(k, lang)  # noqa: E731
+    up = "../../"
+
+    def person(p: dict) -> str:
+        pic = (f'<img class="tm-photo" src="{up}assets/img/team/{esc(p["photo"])}" alt="" loading="lazy">'
+               if p.get("photo") else f'<span class="tm-photo tm-initials" aria-hidden="true">{esc(initials(p["name"]))}</span>')
+        links = []
+        if p.get("email"):
+            links.append(f'<a href="mailto:{esc(p["email"])}">{esc(p["email"])}</a>')
+        if p.get("linkedin"):
+            links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">&#8599;</span></a>')
+        return (f'<li class="tm-card">{pic}<div class="tm-body"><h3 class="tm-name">{esc(p["name"])}</h3>'
+                f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>'
+                + (f'<p class="tm-links">{"<br>".join(links)}</p>' if links else "") + "</div></li>")
+
+    def member(p: dict) -> str:
+        badge = f' <span class="tm-badge">{T("team_president")}</span>' if p.get("president") else ""
+        org = f'<span class="tm-org">{esc(p["org"])}</span>' if p.get("org") else ""
+        return f'<li><span class="tm-mname">{esc(p["name"])}</span>{badge}{org}</li>'
+
+    def group(g: dict) -> str:
+        lead = (f'<p class="tm-lead"><span class="tm-k">{T("team_ig_lead")}</span> {esc(", ".join(g["lead"]))}</p>'
+                if g.get("lead") else "")
+        steer = (f'<p class="tm-k">{T("team_steering")}</p><ul class="tm-list">{"".join(member(p) for p in g["steering"])}</ul>'
+                 if g.get("steering") else "")
+        return (f'<li class="tm-group" id="ig-{esc(g["key"])}"><div class="tm-group-head">{icon(g["asset"], "ig-icon tm-ig")}'
+                f'<h3>{esc(loc(g["name"], lang))}</h3></div>{lead}{steer}</li>')
+
+    board = sorted(cfg["board"], key=lambda p: (not p.get("president"), p["name"].split()[-1]))
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{T('tab_team')}</p>
+  <h1>{T('team_title')}</h1>
+  <p class="lead">{T('team_lead')}</p>
+</div></section>
+<div class="wrap block">
+  <section aria-labelledby="h-office">
+    <h2 id="h-office" class="section-head">{T('team_office')}</h2>
+    <ul class="tm-grid">{"".join(person(p) for p in cfg["staff"])}</ul>
+    <p class="tm-contact">{T('team_contact')}: <a href="mailto:{CONTACT}">{CONTACT}</a> &middot; Technoparkstrasse 1, 8005 Zürich</p>
+  </section>
+  <section aria-labelledby="h-board">
+    <h2 id="h-board" class="section-head">{T('team_board')}</h2>
+    <ul class="tm-list tm-board">{"".join(member(p) for p in board)}</ul>
+  </section>
+  <section aria-labelledby="h-groups">
+    <h2 id="h-groups" class="section-head">{T('team_groups')}</h2>
+    <p class="muted">{T('team_groups_lead')}</p>
+    <ul class="tm-groups">{"".join(group(g) for g in cfg["groups"])}</ul>
+  </section>
+</div>"""
+    return shell(f"{T('tab_team')} | {ORG}", body, 2, T("team_lead"), tab="team", lang=lang, page="team/")
+
+
+def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None = None) -> str:
+    """/<lang>/membership/: why join, the benefits, the full fee table, how to apply (two PDF forms and the
+    monday contact form, loaded only on click), questions with the free 1:1, and seven testimonials
+    (config/membership.json)."""
+    cfg = json.loads(MEMBERSHIP_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
+    home = load_home() if home is None else home
+    T = lambda k: tr(k, lang)  # noqa: E731
+    up = "../../"
+    intro = "".join(f"<p>{esc(x)}</p>" for x in loc(cfg["intro"], lang))
+    benefits = "".join(f'<li class="mb-benefit">{comm_icon(b["icon"])}<span>{esc(loc(b["text"], lang))}</span></li>'
+                       for b in cfg["benefits"])
+
+    def fee_group(g: dict) -> str:
+        rows = "".join(f'<tr><th scope="row">{esc(loc(r[0], lang))}</th>'
+                       f'<td{"" if isinstance(r[1], (int, float)) else " class=mb-text"}>{chf(loc(r[1], lang))}</td></tr>'
+                       for r in g["rows"])
+        note = f'<p class="mb-fee-note">{esc(loc(g["note"], lang))}</p>' if g.get("note") else ""
+        return (f'<div class="mb-fee"><h3>{esc(loc(g["title"], lang))}</h3>{note}'
+                f'<table class="mb-table"><tbody>{rows}</tbody></table></div>')
+
+    quotes = "".join(
+        f'<li class="mb-quote"><blockquote><p>{esc(loc(q["quote"], lang))}</p></blockquote>'
+        f'<p class="mb-who"><strong>{esc(q["name"])}</strong><br>{esc(loc(q["role"], lang))}</p></li>'
+        for q in cfg["testimonials"])
+    form = esc(cfg["contact_form"])
+    forms = cfg["forms"]
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{T('mem_eyebrow')}</p>
+  <h1>{esc(loc(cfg['title'], lang))}</h1>
+</div></section>
+<div class="wrap block">
+  <div class="prose mb-intro">{intro}</div>
+
+  <section aria-labelledby="h-benefits">
+    <h2 id="h-benefits" class="section-head">{T('mem_benefits')}</h2>
+    <p>{esc(loc(cfg['benefits_lead'], lang))}</p>
+    <ul class="mb-benefits">{benefits}</ul>
+  </section>
+
+  <section aria-labelledby="h-fees">
+    <h2 id="h-fees" class="section-head">{T('mem_fees')} <span class="mb-per">{T('mem_per_year')}</span></h2>
+    <div class="mb-fees">{"".join(fee_group(g) for g in cfg["fees"])}</div>
+    <p class="mb-fee-note">{esc(loc(cfg['fees_note'], lang))}</p>
+  </section>
+
+  <section class="mb-apply" id="apply" aria-labelledby="h-apply">
+    <h2 id="h-apply" class="section-head">{T('mem_how')}</h2>
+    <ol class="mb-steps">
+      <li><span class="mb-step-n">1</span><div><p class="mb-step-t">{T('mem_step1')}</p>
+        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['enterprise'])}" download data-mb="form-enterprise">{T('mem_form_enterprise')}</a>
+        <span class="mb-file">{T('mem_form_note')}</span></p>
+        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['institutes'])}" download data-mb="form-institutes">{T('mem_form_institutes')}</a>
+        <span class="mb-file">{T('mem_form_note')}</span></p></div></li>
+      <li><span class="mb-step-n">2</span><div><p class="mb-step-t">{T('mem_step2')}</p>
+        <div class="mb-form" id="mb-form">
+          <button class="btn btn-primary btn-sm" type="button" id="mb-form-load" data-url="{form}">{T('mem_show_form')}</button>
+          <p class="mb-file">{T('mem_form_third')} <a href="{up}privacy/">{T('privacy')}</a> &middot;
+          <a href="{form}" target="_blank" rel="noopener" data-mb="form-tab">{T('mem_open_form')} <span aria-hidden="true">&#8599;</span></a></p>
+        </div></div></li>
+      <li><span class="mb-step-n">3</span><div><p class="mb-step-t">{T('mem_step3')}</p></div></li>
+    </ol>
+  </section>
+
+  <section class="pl-card mb-questions" aria-labelledby="h-questions">
+    <h2 id="h-questions">{T('mem_questions')}</h2>
+    <p>{T('mem_questions_text')}</p>
+    <p><a class="btn btn-primary btn-sm" href="../services/#book">{T('hero_book')}</a>
+    <a class="btn btn-secondary btn-sm" href="mailto:{CONTACT}">{CONTACT}</a></p>
+  </section>
+
+  <section aria-labelledby="h-voices">
+    <h2 id="h-voices" class="section-head">{T('mem_voices')}</h2>
+    <ul class="mb-quotes">{quotes}</ul>
+  </section>
+</div>"""
+    return shell(f"{T('tab_membership')} | {ORG}", body, 2, loc(cfg["title"], lang), tab="membership",
+                 scripts=("membership.js",), lang=lang, page="membership/")
+
+
+IMPRINT = {
+    "de": dict(
+        contact="Kontakt", register="Handelsregistereintrag", reg_name="Eingetragener Firmenname",
+        number="Nummer", office="Handelsregisteramt", vat="Mehrwertsteuernummer", mgmt="Verantwortliche Personen",
+        director="Geschäftsführer", president="Präsident", hosting="Hosting",
+        hosting_text="Die Seiten werden über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Anmeldung, Präsentationen "
+                     "und Statistik laufen über Supabase im Rechenzentrum Zürich.",
+        disclaimer="Haftungsausschluss",
+        d1="Der Autor übernimmt keinerlei Gewähr hinsichtlich der inhaltlichen Richtigkeit, Genauigkeit, Aktualität, "
+           "Zuverlässigkeit und Vollständigkeit der Informationen.",
+        d2="Haftungsansprüche gegen den Autor wegen Schäden materieller oder immaterieller Art, welche aus dem Zugriff "
+           "oder der Nutzung beziehungsweise Nichtnutzung der veröffentlichten Informationen, durch Missbrauch der "
+           "Verbindung oder durch technische Störungen entstanden sind, werden ausgeschlossen.",
+        d3="Der Autor behält es sich ausdrücklich vor, Teile der Seiten oder das gesamte Angebot ohne gesonderte "
+           "Ankündigung zu verändern, zu ergänzen, zu löschen oder die Veröffentlichung zeitweise oder endgültig "
+           "einzustellen.",
+        links="Haftung für Links",
+        l1="Verweise und Links auf Webseiten Dritter liegen ausserhalb unseres Verantwortungsbereichs. Es wird jegliche "
+           "Verantwortung für solche Webseiten abgelehnt. Der Zugriff und die Nutzung solcher Webseiten erfolgen auf "
+           "eigene Gefahr des Nutzers.",
+        copyright="Urheberrechte",
+        c1="Die Urheber- und alle anderen Rechte an Inhalten, Bildern, Fotos oder anderen Dateien auf der Website "
+           "gehören ausschliesslich dem Verein Swiss Food Research oder den speziell genannten Rechtsinhabern. Für die "
+           "Reproduktion jeglicher Elemente ist die schriftliche Zustimmung der Urheberrechtsträger im Voraus einzuholen."),
+    "fr": dict(
+        contact="Contact", register="Inscription au registre du commerce", reg_name="Raison sociale",
+        number="Numéro", office="Office du registre du commerce", vat="Numéro de TVA", mgmt="Personnes responsables",
+        director="Directeur", president="Président", hosting="Hébergement",
+        hosting_text="Les pages sont servies par GitHub Pages (GitHub, Inc., États-Unis). La connexion, les "
+                     "présentations et les statistiques passent par Supabase, dans son centre de données de Zurich.",
+        disclaimer="Exclusion de responsabilité",
+        d1="L'auteur n'offre aucune garantie quant à l'exactitude, la précision, l'actualité, la fiabilité et "
+           "l'exhaustivité des informations.",
+        d2="Toute prétention en responsabilité contre l'auteur pour des dommages matériels ou immatériels résultant de "
+           "l'accès aux informations publiées, de leur utilisation ou non-utilisation, d'un usage abusif de la connexion "
+           "ou de défaillances techniques est exclue.",
+        d3="L'auteur se réserve expressément le droit de modifier, compléter ou supprimer tout ou partie des pages sans "
+           "préavis, ou d'en suspendre la publication temporairement ou définitivement.",
+        links="Responsabilité pour les liens",
+        l1="Les renvois et liens vers des sites de tiers sortent de notre domaine de responsabilité. Toute responsabilité "
+           "pour de tels sites est déclinée. L'accès à ces sites et leur utilisation se font aux risques de l'utilisateur.",
+        copyright="Droits d'auteur",
+        c1="Les droits d'auteur et tous les autres droits sur les contenus, images, photos ou autres fichiers du site "
+           "appartiennent exclusivement à l'association Swiss Food Research ou aux titulaires de droits expressément "
+           "mentionnés. Toute reproduction d'un élément requiert l'accord écrit préalable des titulaires des droits."),
+    "en": dict(
+        contact="Contact information", register="Commercial register entry", reg_name="Registered name",
+        number="Number", office="Commercial register office", vat="VAT number", mgmt="Management",
+        director="Managing Director", president="President", hosting="Hosting",
+        hosting_text="The pages are served by GitHub Pages (GitHub, Inc., USA). Sign-in, presentations and statistics "
+                     "run on Supabase, in its Zurich data centre.",
+        disclaimer="Disclaimer",
+        d1="The author accepts no liability for the correctness, accuracy, timeliness, reliability or completeness of "
+           "the information.",
+        d2="Liability claims against the author for material or immaterial damage arising from access to, use or "
+           "non-use of the published information, from misuse of the connection or from technical faults are excluded.",
+        d3="The author expressly reserves the right to change, supplement or delete parts of the pages or the entire "
+           "offering without separate notice, or to suspend publication temporarily or permanently.",
+        links="Liability for links",
+        l1="References and links to third-party websites lie outside our area of responsibility. Any responsibility for "
+           "such websites is declined. Access to and use of such websites is at the user's own risk.",
+        copyright="Copyright",
+        c1="The copyright and all other rights to content, images, photos or other files on the website belong "
+           "exclusively to the association Swiss Food Research or to the specifically named rights holders. The written "
+           "consent of the copyright holders must be obtained in advance for the reproduction of any element."),
+}
+
+
+def imprint_page(lang: str = "en") -> str:
+    """/<lang>/imprint/: the Impressum of Swiss Food Research (German original as supplied 25.11.2026, with
+    French and English translations), plus where the site is hosted."""
+    x = IMPRINT[lang]
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
   <p class="sfr-sub01 eyebrow">{ORG}</p>
-  <h1>Imprint</h1>
+  <h1>{tr('imp_title', lang)}</h1>
 </div></section>
 <div class="wrap block"><div class="prose">
-<h2>Contact information</h2>
-<p>{ORG}<br>Technoparkstrasse 1<br>CH-8005 Z\u00fcrich<br>Mobile: +41 79 766 87 59<br>
+<h2>{x['contact']}</h2>
+<p>{ORG}<br>Technoparkstrasse 1<br>CH-8005 Zürich<br>Mobile: +41 79 766 87 59<br>
 <a href="mailto:{CONTACT}">{CONTACT}</a></p>
 
-<h2>Commercial register entry</h2>
-<p>Registered name: {ORG}<br>Number: CHE-371.512.462<br>Commercial register office: Z\u00fcrich</p>
+<h2>{x['register']}</h2>
+<p>{x['reg_name']}: {ORG}<br>{x['number']}: CHE-371.512.462<br>{x['office']}: Zürich</p>
 
-<h2>VAT number</h2>
+<h2>{x['vat']}</h2>
 <p>CHE-371.512.462 MWST</p>
 
-<h2>Management</h2>
-<p>Dr Lucas Grob, Managing Director<br>Wolfram Br\u00fcck, President</p>
+<h2>{x['mgmt']}</h2>
+<p>{'Dr. Lucas Grob' if lang != 'en' else 'Dr Lucas Grob'}, {x['director']}<br>Wolfram Brück, {x['president']}</p>
 
-<h2>Disclaimer</h2>
-<p>The author accepts no liability for the correctness, accuracy, timeliness, reliability or
-completeness of the information.</p>
-<p>Liability claims against the author for material or immaterial damage arising from access to, use
-or non-use of the published information, from misuse of the connection or from technical faults
-are excluded.</p>
-<p>The author expressly reserves the right to change, supplement or delete parts of the pages or the
-entire offering without separate notice, or to suspend publication temporarily or permanently.</p>
+<h2>{x['hosting']}</h2>
+<p>{x['hosting_text']}</p>
 
-<h2>Liability for links</h2>
-<p>References and links to third-party websites lie outside our area of responsibility. Any
-responsibility for such websites is declined. Access to and use of such websites is at the user's
-own risk.</p>
+<h2>{x['disclaimer']}</h2>
+<p>{x['d1']}</p>
+<p>{x['d2']}</p>
+<p>{x['d3']}</p>
 
-<h2>Copyright</h2>
-<p>The copyright and all other rights to content, images, photos or other files on the website belong
-exclusively to the association {ORG} or to the specifically named rights holders. The written
-consent of the copyright holders must be obtained in advance for the reproduction of any element.</p>
+<h2>{x['links']}</h2>
+<p>{x['l1']}</p>
+
+<h2>{x['copyright']}</h2>
+<p>{x['c1']}</p>
 </div></div>"""
-    return shell(f"Imprint | {ORG}", body, 1, f"Imprint of {ORG}.", tab="")
+    return shell(f"{tr('imp_title', lang)} | {ORG}", body, 2, f"{tr('imp_title', lang)}, {ORG}.", tab="",
+                 lang=lang, page="imprint/")
 
 
 # --------------------------------------------------------------------------- build
@@ -1322,11 +1657,18 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
     shutil.copytree(ROOT / "static", out / "assets", dirs_exist_ok=True)
-    (out / "index.html").write_text(home_page(events, today))
+    # German, French and English pages; the language-neutral addresses forward to one of them
+    for lang in LANGS:
+        pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
+                 "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang)}
+        for path, html_text in pages.items():
+            (out / lang / path).mkdir(parents=True, exist_ok=True)
+            (out / lang / path / "index.html").write_text(html_text)
+    for path in MULTI_PAGES:
+        (out / path).mkdir(parents=True, exist_ok=True)
+        (out / path / "index.html").write_text(forward_page(path, ORG))
     (out / "events").mkdir()
     (out / "events" / "index.html").write_text(index_page(events, today))
-    (out / "services").mkdir()
-    (out / "services" / "index.html").write_text(services_page())
     for e in events:
         if e["kind"] != "external" and e["slug"]:
             p = out / "events" / e["slug"]
@@ -1344,12 +1686,10 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "connect" / "index.html").write_text(connect_page())
     (out / "stats").mkdir()
     (out / "stats" / "index.html").write_text(stats_page())
-    (out / "imprint").mkdir()
-    (out / "imprint" / "index.html").write_text(imprint_page())
     (out / "privacy").mkdir()
     (out / "privacy" / "index.html").write_text(privacy_page())
     (out / "404.html").write_text(shell(f"Not found | {ORG}", '<div class="wrap block"><h1>Page not found</h1>'
-                                        f'<p><a href="{SITE_BASE}events/">All events</a> &middot; <a href="{SITE_BASE}">Hub home</a></p></div>', 0))
+                                        f'<p><a href="{SITE_BASE}events/">All events</a> &middot; <a href="{SITE_BASE}">Home</a></p></div>', 0))
     (out / ".nojekyll").write_text("")
     h = hashlib.sha256()
     for f in sorted(out.rglob("*")):

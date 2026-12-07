@@ -1,0 +1,651 @@
+{
+ "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (null shows initials). board: the association's board. groups: each innovation group with the SFR staff who lead it and its steering board, seeded from the monday board People (column Steering board) on 7 December 2026. Only what is public goes here: names, organisations and, for staff, email and LinkedIn. Change it by asking Claude; a push republishes the site in about 10 minutes.",
+ "staff": [
+  {
+   "name": "Dr. Lucas Grob",
+   "role": {
+    "de": "CEO",
+    "fr": "CEO",
+    "en": "CEO"
+   },
+   "email": "lucas.grob@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/lugrob",
+   "photo": null
+  },
+  {
+   "name": "Marina Helm",
+   "role": {
+    "de": "Marketing & Innovation Strategy",
+    "fr": "Marketing & stratégie d'innovation",
+    "en": "Marketing & Innovation Strategy"
+   },
+   "email": "marina.helm@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/marina-helm-romaneschi/",
+   "photo": null
+  },
+  {
+   "name": "Corinne Stämpfli",
+   "role": {
+    "de": "Kommunikation",
+    "fr": "Communication",
+    "en": "Communication Manager"
+   },
+   "email": "corinne.staempfli@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/corinnestaempfli",
+   "photo": null
+  },
+  {
+   "name": "Jan Biehl",
+   "role": {
+    "de": "Strategic Innovation & Scaling",
+    "fr": "Innovation stratégique & scaling",
+    "en": "Strategic Innovation & Scaling"
+   },
+   "email": "jan.biehl@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/janbiehl/",
+   "photo": null
+  },
+  {
+   "name": "Helene Renaux",
+   "role": {
+    "de": "Innovation Manager",
+    "fr": "Innovation Manager",
+    "en": "Innovation Manager"
+   },
+   "email": "helene.renaux@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/helene-renaux-88584a194/",
+   "photo": null
+  },
+  {
+   "name": "Leila Pamingle",
+   "role": {
+    "de": "Innovation Manager",
+    "fr": "Innovation Manager",
+    "en": "Innovation Manager"
+   },
+   "email": "leila.pamingle@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/leilapamingle/",
+   "photo": null
+  },
+  {
+   "name": "Fabian Bättig",
+   "role": {
+    "de": "Innovation Manager",
+    "fr": "Innovation Manager",
+    "en": "Innovation Manager"
+   },
+   "email": "fabian.baettig@swissfoodresearch.ch",
+   "linkedin": "https://www.linkedin.com/in/fabian-b%C3%A4ttig-707588196/",
+   "photo": null
+  },
+  {
+   "name": "Denise Arpogaus",
+   "role": {
+    "de": "Projektsupport",
+    "fr": "Soutien de projet",
+    "en": "Project Support"
+   },
+   "email": "denise.arpogaus@swissfoodresearch.ch",
+   "linkedin": null,
+   "photo": null
+  },
+  {
+   "name": "Lena Brösamle",
+   "role": {
+    "de": "Projektsupport",
+    "fr": "Soutien de projet",
+    "en": "Project Support"
+   },
+   "email": "lena.broesamle@swissfoodresearch.ch",
+   "linkedin": null,
+   "photo": null
+  }
+ ],
+ "board": [
+  {
+   "name": "Wolfram Brück",
+   "org": "HES-SO Valais-Wallis",
+   "president": true
+  },
+  {
+   "name": "Frank Burose",
+   "org": "KNW-E Kompetenznetzwerk Ernährungswirtschaft"
+  },
+  {
+   "name": "Christoph Denkel",
+   "org": "BFH-HAFL"
+  },
+  {
+   "name": "Claudio Ferro",
+   "org": "AFRY Schweiz AG"
+  },
+  {
+   "name": "Karola Krell",
+   "org": "Food Lex AG"
+  },
+  {
+   "name": "Maria Theresia Stergiou-Gekenidis",
+   "org": "Agroscope"
+  },
+  {
+   "name": "Erich Windhab",
+   "org": "ETH Zürich"
+  },
+  {
+   "name": "Claude Winter",
+   "org": "fenaco"
+  },
+  {
+   "name": "Selçuk Yildirim",
+   "org": "ZHAW"
+  }
+ ],
+ "groups": [
+  {
+   "key": "aqua",
+   "asset": "aquaculture",
+   "name": {
+    "de": "Aquakultur",
+    "fr": "Aquaculture",
+    "en": "Aquaculture"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Mariluz Bagnoud",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Nicola Diserens",
+     "org": "Universität Bern, Zentrum für Fisch- und Wildtiermedizin"
+    },
+    {
+     "name": "Thomas Janssens",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Jean-Baptiste Luce",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Boris Pasini",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Fridolin Tschudi",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Fabian Wahl",
+     "org": "Agroscope"
+    }
+   ]
+  },
+  {
+   "key": "bc",
+   "asset": "bioconversion",
+   "name": {
+    "de": "Bioconversion",
+    "fr": "Bioconversion",
+    "en": "Bioconversion"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Benoît Bach",
+     "org": "Changins"
+    },
+    {
+     "name": "Wolfram Brück",
+     "org": "HES-SO Valais-Wallis"
+    },
+    {
+     "name": "Christoph Denkel",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Peter Fischer",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Daniel Heine",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "François Lefort",
+     "org": "HEPIA"
+    },
+    {
+     "name": "Susanne Miescher Schwenninger",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Fabian Wahl",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Manfred Zinn",
+     "org": "HES-SO Valais-Wallis"
+    }
+   ]
+  },
+  {
+   "key": "choco",
+   "asset": "cocoa-chocolate",
+   "name": {
+    "de": "Kakao & Schokolade",
+    "fr": "Cacao et chocolat",
+    "en": "Cocoa & Chocolate"
+   },
+   "lead": [
+    "Leila Pamingle"
+   ],
+   "steering": [
+    {
+     "name": "Ingrid Fromm",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Isabell Rothkopf",
+     "org": "Fraunhofer IVV"
+    },
+    {
+     "name": "Susanne Miescher Schwenninger",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Erich Windhab",
+     "org": "ETH Zürich"
+    }
+   ]
+  },
+  {
+   "key": "coffee",
+   "asset": "coffee",
+   "name": {
+    "de": "Kaffee",
+    "fr": "Café",
+    "en": "Coffee"
+   },
+   "lead": [
+    "Leila Pamingle"
+   ],
+   "steering": []
+  },
+  {
+   "key": "digi",
+   "asset": "digitalization",
+   "name": {
+    "de": "Digitalisierung",
+    "fr": "Numérisation",
+    "en": "Digitalization"
+   },
+   "lead": [
+    "Helene Renaux",
+    "Leila Pamingle"
+   ],
+   "steering": [
+    {
+     "name": "Martin Bauer",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Oliver Christ",
+     "org": "OST Ostschweizer Fachhochschule"
+    },
+    {
+     "name": "Christoph Denkel",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Nadim Maamari",
+     "org": "CSEM"
+    },
+    {
+     "name": "Adrian Meyer",
+     "org": "FHNW"
+    },
+    {
+     "name": "Carlos Peña-Reyes",
+     "org": "HEIG-VD"
+    },
+    {
+     "name": "Markus Sax",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Burkhard Stiller",
+     "org": "Universität Zürich"
+    },
+    {
+     "name": "Bernhard Streit",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Christian Wilda",
+     "org": "BLW"
+    },
+    {
+     "name": "Dejan Šeatović",
+     "org": "OST Ostschweizer Fachhochschule"
+    }
+   ]
+  },
+  {
+   "key": "fungi",
+   "asset": "fungi",
+   "name": {
+    "de": "Fungi & Fungal Systems",
+    "fr": "Fungi & Fungal Systems",
+    "en": "Fungi & Fungal Systems"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Ruth Debernardi",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Esther Fischer",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Markus Künzler",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Gustav Nyström",
+     "org": "Empa"
+    },
+    {
+     "name": "Raymond Place",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Ian Sanders",
+     "org": "Université de Lausanne"
+    },
+    {
+     "name": "Mark Stuettler",
+     "org": "Mycoverse Foundation"
+    }
+   ]
+  },
+  {
+   "key": "gb",
+   "asset": "bread-baked-goods",
+   "name": {
+    "de": "Getreide & Backwaren",
+    "fr": "Céréales et boulangerie",
+    "en": "Grains & Baked Goods"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Peter Fischer",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Mathias Kinner",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Lilia Levy",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Fabio Mascher",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Laura Nyström",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Raymond Place",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Susanne Miescher Schwenninger",
+     "org": "ZHAW"
+    }
+   ]
+  },
+  {
+   "key": "insects",
+   "asset": "insects",
+   "name": {
+    "de": "Insekten",
+    "fr": "Insectes",
+    "en": "Insects"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Stefan Diener",
+     "org": "Eclose GmbH"
+    },
+    {
+     "name": "Moritz Gold",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Jean-Baptiste Luce",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Daniela Peguero",
+     "org": "Eawag"
+    }
+   ]
+  },
+  {
+   "key": "packaging",
+   "asset": "packaging",
+   "name": {
+    "de": "Verpackung",
+    "fr": "Emballage",
+    "en": "Packaging"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Selçuk Yildirim",
+     "org": "ZHAW"
+    }
+   ]
+  },
+  {
+   "key": "p4f",
+   "asset": "protein4future",
+   "name": {
+    "de": "Proteins4Future",
+    "fr": "Proteins4Future",
+    "en": "Proteins4Future"
+   },
+   "lead": [
+    "Jan Biehl"
+   ],
+   "steering": [
+    {
+     "name": "Fabian Abiusi",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Ori Bar-Nur",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Michael Beyrer",
+     "org": "HES-SO Valais-Wallis"
+    },
+    {
+     "name": "Christoph Denkel",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Charlotte Egger",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Patrick Rühs",
+     "org": "ETH Zürich"
+    },
+    {
+     "name": "Fabian Wahl",
+     "org": "Agroscope"
+    }
+   ]
+  },
+  {
+   "key": "sunu",
+   "asset": "sustainable-nutrition",
+   "name": {
+    "de": "Sustainable Nutrition",
+    "fr": "Sustainable Nutrition",
+    "en": "Sustainable Nutrition"
+   },
+   "lead": [
+    "Jan Biehl"
+   ],
+   "steering": [
+    {
+     "name": "Tiffany Abitbol",
+     "org": "EPFL"
+    },
+    {
+     "name": "Christine Brombach",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Wolfram Brück",
+     "org": "HES-SO Valais-Wallis"
+    },
+    {
+     "name": "Christoph Denkel",
+     "org": "BFH-HAFL"
+    },
+    {
+     "name": "Serge Rezzi",
+     "org": "Swiss Nutrition & Health Foundation"
+    },
+    {
+     "name": "Fabian Wahl",
+     "org": "Agroscope"
+    },
+    {
+     "name": "Evelyn Wolfram",
+     "org": "ZHAW"
+    }
+   ]
+  },
+  {
+   "key": "zgl-ju",
+   "asset": "future-oriented-farming",
+   "name": {
+    "de": "Zukunftsgerichtete Landwirtschaft beide Jura",
+    "fr": "Agriculture du futur Jura",
+    "en": "Future Proof Farming Jura"
+   },
+   "lead": [
+    "Helene Renaux"
+   ],
+   "steering": [
+    {
+     "name": "Romain Bürki",
+     "org": "APPR"
+    },
+    {
+     "name": "Jérémy Forney",
+     "org": "Fondation Rurale Interjurassienne"
+    },
+    {
+     "name": "Olivier Girardin",
+     "org": "Fondation Rurale Interjurassienne"
+    },
+    {
+     "name": "Olivier Lapaire",
+     "org": "Fondation Rurale Interjurassienne"
+    },
+    {
+     "name": "Stéphanie Mertenant",
+     "org": "Fondation O2"
+    },
+    {
+     "name": "François Monin",
+     "org": "AgriJura"
+    },
+    {
+     "name": "Christian Tschanz",
+     "org": ""
+    }
+   ]
+  },
+  {
+   "key": "zgl-lu",
+   "asset": "future-oriented-farming",
+   "name": {
+    "de": "Zukunftsgerichtete Landwirtschaft Luzern",
+    "fr": "Agriculture du futur Lucerne",
+    "en": "Future Proof Farming Lucerne"
+   },
+   "lead": [
+    "Helene Renaux"
+   ],
+   "steering": [
+    {
+     "name": "Kilian Greter",
+     "org": "LBBZ Schluechthof Cham"
+    },
+    {
+     "name": "Meryl Meyer",
+     "org": "BBZN Schüpfheim"
+    },
+    {
+     "name": "Thomas Meyer",
+     "org": "Landwirtschaft und Wald Kanton Luzern"
+    },
+    {
+     "name": "Bruno Stadelmann",
+     "org": "Landwirt, Vorstand LBV"
+    },
+    {
+     "name": "Thomas Steinsberger",
+     "org": "Agroscope"
+    }
+   ]
+  },
+  {
+   "key": "zgl-em",
+   "asset": "future-oriented-farming",
+   "name": {
+    "de": "Zukunftsgerichtete Landwirtschaft Espace Mittelland",
+    "fr": "Agriculture du futur Espace Mittelland",
+    "en": "Future Proof Farming Espace Mittelland"
+   },
+   "lead": [],
+   "steering": [
+    {
+     "name": "Lukas Aeschlimann",
+     "org": "Regio Food Hub"
+    },
+    {
+     "name": "Andreas Hirschi",
+     "org": "Bio Bern"
+    },
+    {
+     "name": "Johannes Schaufelberger",
+     "org": "Bio Bern"
+    },
+    {
+     "name": "Sabine Vogt",
+     "org": "Berner Bio-Offensive"
+    },
+    {
+     "name": "Simon Winzenried",
+     "org": "BFH-HAFL"
+    }
+   ]
+  }
+ ]
+}

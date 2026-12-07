@@ -16,7 +16,8 @@
     u.searchParams.set("hide_gdpr_banner", "1");
     u.searchParams.set("hide_event_type_details", "1");
     var box = document.getElementById("book-cal");
-    box.innerHTML = '<iframe class="home-cal-frame" title="Book a free 1:1 session" src="' + esc(u.toString()) + '"></iframe>';
+    var title = (window.SFR_T && window.SFR_T.book_title) || "Book a free 1:1 session";
+    box.innerHTML = '<iframe class="home-cal-frame" title="' + esc(title) + '" src="' + esc(u.toString()) + '"></iframe>';
     box.classList.add("is-loaded");
     if (window.SFR && window.SFR.track) window.SFR.track("booking_open", location.pathname.indexOf("/services") >= 0 ? "services" : "home");
   }

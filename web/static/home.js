@@ -5,6 +5,8 @@
   var cfg = window.SFR_EVENTS || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var T = function (k, en) { var d = window.SFR_T || {}; return d[k] || en; };
+  var UP = cfg.up || "";
   function track(kind, ref) { if (window.SFR && window.SFR.track) window.SFR.track(kind, ref); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -24,18 +26,19 @@
     "bauernzeitung.ch": "BauernZeitung", "fibl.org": "FiBL" };
   function srcName(s) {
     var n = SOURCE[s] || String(s || "").replace(/\s*\(.*\)\s*$/, "");
-    return n === "OpenAlex" ? "Research paper" : n;
+    return n === "OpenAlex" ? T("research_paper", "Research paper") : n;
   }
   function age(iso) {
     var a = new Date(iso), b = new Date();
     var d = Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
-    return d <= 0 ? "Added today" : d === 1 ? "Added yesterday" : "Added " + d + " days ago";
+    return d <= 0 ? T("added_today", "Added today") : d === 1 ? T("added_yesterday", "Added yesterday")
+      : T("added_days", "Added {n} days ago").replace("{n}", d);
   }
   function show(stories) {
     var top = (stories || []).slice(0, 3);
     if (!top.length) { news.hidden = true; split.classList.add("is-solo"); return; }
     $("#home-stories").innerHTML = top.map(function (s) {
-      return '<li class="home-story"><a class="home-story-title" href="pulse/?s=' + encodeURIComponent(s.id) + '" data-story="' + esc(s.id) + '">' +
+      return '<li class="home-story"><a class="home-story-title" href="' + UP + 'pulse/?s=' + encodeURIComponent(s.id) + '" data-story="' + esc(s.id) + '">' +
         esc(s.title) + "</a>" + '<p class="home-story-sum">' + esc(s.summary) + "</p>" +
         '<p class="item-meta">' + esc(srcName(s.source)) + " · " + age(s.added) + "</p></li>";
     }).join("");

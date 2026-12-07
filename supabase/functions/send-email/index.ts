@@ -34,21 +34,48 @@ async function graphToken(): Promise<string> {
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function signInEmail(link: string, code: string): { subject: string; html: string } {
-  const subject = "Your sign-in link for Swiss Food Research events";
+// The email follows the language of the page the sign-in started on (/de/..., /fr/..., else English).
+const TEXT = {
+  de: { subject: "Ihr Anmeldelink für Swiss Food Research", hello: "Guten Tag",
+    intro: "Mit dem Knopf unten melden Sie sich beim Hub von Swiss Food Research an und öffnen die Präsentationen und Inhalte, auf die Sie Zugriff haben.",
+    button: "Anmelden", alt: "Falls der Knopf nicht funktioniert, geben Sie diesen Code auf der Anmeldeseite ein:",
+    note: "Link und Code funktionieren einmal und laufen nach einer Stunde ab. Wenn Sie keine Anmeldung angefordert haben, können Sie diese E-Mail ignorieren." },
+  fr: { subject: "Votre lien de connexion à Swiss Food Research", hello: "Bonjour",
+    intro: "Le bouton ci-dessous vous connecte au hub de Swiss Food Research et ouvre les présentations et contenus auxquels vous avez accès.",
+    button: "Se connecter", alt: "Si le bouton ne fonctionne pas, saisissez ce code sur la page de connexion :",
+    note: "Le lien et le code ne fonctionnent qu'une fois et expirent après une heure. Si vous n'avez pas demandé de connexion, ignorez cet e-mail." },
+  en: { subject: "Your sign-in link for Swiss Food Research events", hello: "Hello",
+    intro: "Use the button below to sign in to the Swiss Food Research event calendar and open the presentations you have access to.",
+    button: "Sign in", alt: "If the button does not work, enter this code on the sign-in page:",
+    note: "The link and the code work once and expire after one hour. If you did not ask to sign in, you can ignore this email." },
+};
+type Lang = keyof typeof TEXT;
+
+function langOf(redirect: string | undefined): Lang {
+  try {
+    const first = new URL(redirect ?? "").pathname.split("/").filter(Boolean)[0];
+    return first === "de" || first === "fr" ? first : "en";
+  } catch (_e) {
+    return "en";
+  }
+}
+
+function signInEmail(link: string, code: string, lang: Lang = "en"): { subject: string; html: string } {
+  const t = TEXT[lang];
+  const subject = t.subject;
   const html = `<!doctype html>
-<html lang="en"><body style="margin:0;padding:0;background:#F8F9FF;">
+<html lang="${lang}"><body style="margin:0;padding:0;background:#F8F9FF;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F9FF;">
 <tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:8px;font-family:'Funnel Sans',Arial,Helvetica,sans-serif;color:#0A0E1F;">
 <tr><td style="background:#0A0E1F;border-radius:8px 8px 0 0;padding:20px 28px;color:#FFFFFF;font-size:18px;font-weight:700;">Swiss Food Research</td></tr>
 <tr><td style="padding:28px;font-size:15px;line-height:1.55;">
-<p style="margin:0 0 16px;">Hello,</p>
-<p style="margin:0 0 24px;">Use the button below to sign in to the Swiss Food Research event calendar and open the presentations you have access to.</p>
-<p style="margin:0 0 24px;"><a href="${esc(link)}" style="display:inline-block;background:#1F3F6E;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:6px;">Sign in</a></p>
-<p style="margin:0 0 8px;">If the button does not work, enter this code on the sign-in page:</p>
+<p style="margin:0 0 16px;">${esc(t.hello)},</p>
+<p style="margin:0 0 24px;">${esc(t.intro)}</p>
+<p style="margin:0 0 24px;"><a href="${esc(link)}" style="display:inline-block;background:#1F3F6E;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:6px;">${esc(t.button)}</a></p>
+<p style="margin:0 0 8px;">${esc(t.alt)}</p>
 <p style="margin:0 0 24px;font-size:22px;font-weight:700;letter-spacing:4px;">${esc(code)}</p>
-<p style="margin:0 0 16px;color:#4A5568;font-size:13px;">The link and the code work once and expire after one hour. If you did not ask to sign in, you can ignore this email.</p>
+<p style="margin:0 0 16px;color:#4A5568;font-size:13px;">${esc(t.note)}</p>
 </td></tr>
 <tr><td style="padding:16px 28px 24px;border-top:1px solid #E2E8F0;font-size:12px;color:#4A5568;">Swiss Food Research &middot; ${esc(FROM)}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -86,7 +113,7 @@ Deno.serve(async (req) => {
   try {
     const link = `${SUPABASE_URL}/auth/v1/verify?token=${encodeURIComponent(e.token_hash)}` +
       `&type=${encodeURIComponent(e.email_action_type)}&redirect_to=${encodeURIComponent(e.redirect_to || e.site_url)}`;
-    const { subject, html } = signInEmail(link, e.token);
+    const { subject, html } = signInEmail(link, e.token, langOf(e.redirect_to));
     await send(user.email, subject, html);
     return Response.json({});
   } catch (err) {

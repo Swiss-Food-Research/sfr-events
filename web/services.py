@@ -2,12 +2,14 @@
 
 The texts are not written here. The website's service finder (repo foodinnovation/sfr-service-finder,
 kept in step with the SFR Service Catalogue 2027 by the service-finder-sync skill) publishes them in
-English with its structure and icons. The sync job copies them into data/services/ before each build:
+German, French and English with its structure and icons. The sync job copies them into data/services/
+before each build:
 
     python -m web.services --refresh data/services
 
-A copy is kept only when it is complete (every service has a text and an icon, every question names
-known services). Otherwise the last good copy stays, so the hub never shows half a catalogue.
+A copy is kept only when it is complete in all three languages (every service has a text and an icon,
+every question names known services). Otherwise the last good copy stays, so the hub never shows half a
+catalogue.
 """
 from __future__ import annotations
 
@@ -61,28 +63,37 @@ def clean_icon(svg: str) -> str:
     return svg.replace("<svg ", '<svg aria-hidden="true" focusable="false" ', 1)
 
 
+LANGS = ("de", "fr", "en")
+
+
 def refresh(cache: Path = CACHE, base: str = FINDER) -> list[str]:
-    """Copy the finder's English content and icons into cache; returns the problems (empty = updated)."""
+    """Copy the finder's content in German, French and English and its icons into cache; returns the
+    problems (empty = updated)."""
     try:
-        text = json.loads(_get(base + "content/en.json"))
+        texts = {lang: json.loads(_get(f"{base}content/{lang}.json")) for lang in LANGS}
         structure = json.loads(_get(base + "content/structure.json"))
         names = sorted({s.get("icon") for s in structure.get("services", {}).values() if s.get("icon")})
         icons = {n: clean_icon(_get(f"{base}assets/icons/{n}.svg").decode("utf-8")) for n in names}
     except Exception as e:  # network, JSON or HTTP error: keep the last good copy
         return [f"could not read the service finder: {e}"]
-    issues = problems(text, structure, icons)
+    issues = [f"{lang}: {p}" for lang, text in texts.items() for p in problems(text, structure, icons)]
     if issues:
         return issues
     cache.mkdir(parents=True, exist_ok=True)
-    (cache / "en.json").write_text(json.dumps(text, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for lang, text in texts.items():
+        (cache / f"{lang}.json").write_text(json.dumps(text, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (cache / "structure.json").write_text(json.dumps(structure, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (cache / "icons.json").write_text(json.dumps(icons, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     return []
 
 
-def load(cache: Path = CACHE) -> dict:
-    """The last good copy: {'text': en.json, 'structure': structure.json, 'icons': {name: svg}}."""
-    return {"text": json.loads((cache / "en.json").read_text(encoding="utf-8")),
+def load(cache: Path = CACHE, lang: str = "en") -> dict:
+    """The last good copy in one language: {'text': <lang>.json, 'structure': structure.json, 'icons': {name: svg}}.
+    Falls back to English while a language has not been copied yet."""
+    f = cache / f"{lang}.json"
+    if not f.exists():
+        f = cache / "en.json"
+    return {"text": json.loads(f.read_text(encoding="utf-8")),
             "structure": json.loads((cache / "structure.json").read_text(encoding="utf-8")),
             "icons": json.loads((cache / "icons.json").read_text(encoding="utf-8"))}
 

@@ -1,11 +1,29 @@
-/* SFR event calendar: filters, sign-in and presentation access. No tracking, no cookies;
-   the only stored item is the Supabase sign-in session in this browser's localStorage. */
+/* SFR hub: language switch, filters, sign-in and presentation access. No tracking, no cookies; the only
+   stored items are the Supabase sign-in session and the chosen language (sfr-lang) in this browser's
+   localStorage. */
 (function () {
   "use strict";
   var cfg = window.SFR_EVENTS || {};
   var FN = cfg.supabaseUrl + "/functions/v1/deck";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  /* Interface text in the page's language (window.SFR_T, set by the page); English as the fallback */
+  var T = function (k, en) { var d = window.SFR_T || {}; return d[k] || en; };
+
+  /* ------------------------------------------------------------------ language */
+  /* German, French and English pages remember the choice, so the language-neutral addresses (/, /services/ ...)
+     open the same language next time. English-only pages explain that they are English only. */
+  function keepLang(l) { try { localStorage.setItem("sfr-lang", l); } catch (e) { /* private mode: no memory */ } }
+  if (cfg.lang && $(".lang-switch a.is-on")) keepLang(cfg.lang);     // a page with three languages
+  $$("[data-lang]").forEach(function (a) { a.addEventListener("click", function () { keepLang(a.dataset.lang); }); });
+  $$("[data-lang-only]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var note = $("#lang-note"); if (!note) return;
+      $$("[data-note]", note).forEach(function (p) { p.hidden = p.dataset.note !== b.dataset.langOnly; });
+      note.hidden = false;
+      $$("[data-lang-only]").forEach(function (x) { x.setAttribute("aria-expanded", String(x === b)); });
+    });
+  });
 
   /* ------------------------------------------------------------------ usage counting */
   /* Cookieless counting (functions/v1/metric): action, page, a short reference, the visitor's role,
@@ -209,9 +227,9 @@
   var here = function () { return location.origin + location.pathname; };
   var say = function (text, isError) { msg.textContent = text || ""; msg.classList.toggle("error", !!isError); };
   var friendly = function (err) {
-    var m = (err && (err.message || err.error_description)) || "Something went wrong. Please try again.";
-    if (/rate limit|security purposes/i.test(m)) return "Please wait a minute before requesting another link.";
-    if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) return "This code is not valid or has expired. Request a new link.";
+    var m = (err && (err.message || err.error_description)) || T("error", "Something went wrong. Please try again.");
+    if (/rate limit|security purposes/i.test(m)) return T("wait", "Please wait a minute before requesting another link.");
+    if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) return T("badcode", "This code is not valid or has expired. Request a new link.");
     return m;
   };
   var openDialog = function () {
@@ -220,7 +238,7 @@
   };
 
   $("#signin-ms").addEventListener("click", function () {
-    say("Opening Microsoft sign-in ...");
+    say(T("opening_ms", "Opening Microsoft sign-in ..."));
     sb.auth.signInWithOAuth({ provider: "azure", options: { scopes: "email", redirectTo: here() } })
       .then(function (r) { if (r.error) say(friendly(r.error), true); });
   });
@@ -229,7 +247,7 @@
   $("#signin-email").addEventListener("submit", function (ev) {
     ev.preventDefault();
     pendingEmail = $("#signin-address").value.trim().toLowerCase();
-    say("Sending ...");
+    say(T("sending", "Sending ..."));
     sb.auth.signInWithOtp({ email: pendingEmail, options: { emailRedirectTo: here(), shouldCreateUser: true } })
       .then(function (r) {
         if (r.error) { say(friendly(r.error), true); return; }
@@ -241,7 +259,7 @@
 
   $("#signin-code").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    say("Checking ...");
+    say(T("checking", "Checking ..."));
     sb.auth.verifyOtp({ email: pendingEmail, token: $("#signin-otp").value.replace(/\D/g, ""), type: "email" })
       .then(function (r) { if (r.error) say(friendly(r.error), true); else { say(""); dialog.close(); } });
   });
@@ -267,12 +285,15 @@
   function renderAccount(session) {
     var box = $("#account");
     if (!session) {
-      box.innerHTML = '<button class="btn btn-secondary btn-sm" id="signin-open" type="button">Sign in</button>';
+      box.innerHTML = '<button class="btn btn-secondary btn-sm" id="signin-open" type="button"></button>';
+      $("#signin-open").textContent = T("sign_in", "Sign in");
       $("#signin-open").addEventListener("click", openDialog);
       return;
     }
-    var label = { staff: "Staff", member: "Member", participant: "Participant", none: "No access" }[access && access.access] || "";
-    box.innerHTML = '<span class="who"></span><button class="btn btn-ghost btn-sm" id="signout" type="button">Sign out</button>';
+    var label = { staff: T("role_staff", "Staff"), member: T("role_member", "Member"),
+      participant: T("role_participant", "Participant"), none: T("role_none", "No access") }[access && access.access] || "";
+    box.innerHTML = '<span class="who"></span><button class="btn btn-ghost btn-sm" id="signout" type="button"></button>';
+    $("#signout").textContent = T("sign_out", "Sign out");
     $(".who", box).innerHTML = (label ? "<strong></strong> &middot; " : "") + "<span></span>";
     if (label) $(".who strong", box).textContent = label;
     $(".who span", box).textContent = session.user.email;
