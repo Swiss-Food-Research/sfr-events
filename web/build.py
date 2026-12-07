@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from sync.run import db_params  # noqa: E402
 from web import attending as att  # noqa: E402
+from web import members as mem  # noqa: E402
 from web.i18n import DEFAULT_LANG, HTML_LANG, LANGS, js_strings, loc, tr  # noqa: E402
 
 SUPABASE_URL = "https://iudsjtrdtncqqhswcnfu.supabase.co"
@@ -49,7 +50,7 @@ SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch") 
 # Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
 # else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
 # language: the one chosen before, else the browser's, else German.
-MULTI_PAGES = ("", "services/", "team/", "membership/", "imprint/")
+MULTI_PAGES = ("", "services/", "membership/", "members/", "team/", "imprint/")
 MEMBERSHIP_URL = f"{SITE_BASE}membership/"
 HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and SFR events, "
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
@@ -301,7 +302,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         cls = "hub-tab is-on" if on else "hub-tab"
         cur = ' aria-current="page"' if on else ""
         return f'<a class="{cls}" href="{href}"{cur}>{label}</a>'
-    about = ("membership", "team", "imprint")      # one tab "About" with sub-tabs for these pages
+    about = ("membership", "members", "team", "imprint")      # one tab "About" with sub-tabs for these pages
     tabs = (tab_link("events", f"{up}events/", tr("tab_events", lang))
             + tab_link("knowledge", f"{up}knowledge/", tr("tab_knowledge", lang)))
     pulse_tab = tab_link("pulse", f"{up}pulse/", tr("tab_pulse", lang))
@@ -315,7 +316,8 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         subtabs = ('<nav class="sub-tabs" aria-label="' + tr("nav_about", lang) + '"><div class="wrap">'
                    + "".join(f'<a class="sub-tab{" is-on" if k == tab else ""}" href="{lroot}{k}/"'
                              + (' aria-current="page"' if k == tab else "") + f'>{tr(label, lang)}</a>'
-                             for k, label in (("membership", "tab_membership"), ("team", "tab_team"), ("imprint", "imprint")))
+                             for k, label in (("membership", "tab_membership"), ("members", "tab_members"), ("team", "tab_team"),
+                                               ("imprint", "imprint")))
                    + "</div></nav>")
     # Statistics: in every page but hidden; app.js shows it to signed-in staff only
     tabs += tab_link("stats", f"{up}stats/", tr("tab_stats", lang)).replace('<a class="', '<a hidden data-staff-only class="', 1)
@@ -394,7 +396,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     <img src="{up}assets/img/logo-sfr-white.svg" alt="{ORG}" height="48">
     <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Zürich<br>
       <a href="mailto:{CONTACT}">{CONTACT}</a></address>
-    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
+    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}members/">{T('tab_members')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
   </div>
 </footer>
 <dialog id="signin" class="dialog" aria-labelledby="signin-title">
@@ -1286,7 +1288,7 @@ Questions and requests: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 from the hub itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
 servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
-<p>The home, services, team, membership and imprint pages exist in German, French and English. The language you
+<p>The home, services, membership, members, team and imprint pages exist in German, French and English. The language you
 choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language next time.
 Nothing else is stored, and the choice never leaves your browser.</p>
 
@@ -1294,7 +1296,8 @@ Nothing else is stored, and the choice never leaves your browser.</p>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
 clicks on Register, on ads, on email buttons and on the home page's buttons, whether the 1:1 booking calendar was opened, searches and filters on the events list,
 clicks on the email and LinkedIn links of the team page (with the staff member's name, never an address), downloads of the
-membership applications and the opening of the membership form, switches between German, French and English, in
+membership applications and the opening of the membership form, clicks on a member's logo on the members page
+(with the organisation's name), switches between German, French and English, in
 Radicle \u2013 Knowledge the topics opened and how often the quick search and the Funding Finder are used, and in
 Pulse the stories opened, clicks to the original reports, Useful votes, and the filters and search terms used.</p>
 <p>Each count holds only the time, the page, the action, a short reference (for example the event, the ad, the Pulse story
@@ -1336,6 +1339,9 @@ presentations of their event. A registration leaves the hub when it is removed t
 registered, once at least five member organisations have. Registrations from other organisations are
 only counted. No person is named. A member organisation that does not want to appear can write to
 <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
+<p>The members page lists the member organisations of {ORG} with their logo, website, innovation groups
+and sector, copied once a week from the association's member records in monday.com. Individual members
+(natural persons) are never listed. Logos belong to the members and are shown only to document their membership.</p>
 <p>The ti.to and Eventbrite sign-up forms load only when you open them on an event page; their own
 privacy policies then apply. Links to Google Maps open Google Maps only when you click them.</p>
 
@@ -1635,6 +1641,58 @@ IMPRINT = {
 }
 
 
+def members_page(lang: str = "en", tiles: list[dict] | None = None, count: int = 0) -> str:
+    """/<lang>/members/: every member organisation with its logo, searchable and filtered by innovation
+    group and sector, as on the former logo wall (data: events.member_item, see web/members.py)."""
+    T = lambda k: tr(k, lang)  # noqa: E731
+    up = "../../"
+    tiles = tiles or []
+    groups = {g["key"]: loc(g["name"], lang) for g in json.loads(TEAM_FILE.read_text(encoding="utf-8"))["groups"]}
+    igs = sorted({k for t in tiles for k in t["ig"] if k in groups}, key=lambda k: groups[k].casefold())
+    sectors = sorted({x for t in tiles for x in t["s"]}, key=str.casefold)
+
+    def chips(name, label, values):
+        return (f'<div class="mbl-filter" role="group" aria-label="{esc(label)}"><span class="mbl-label">{esc(label)}</span>'
+                f'<div class="chips"><button type="button" class="chip is-on" data-{name}="" aria-pressed="true">{T("mbl_all")}</button>'
+                + "".join(f'<button type="button" class="chip" data-{name}="{esc(v)}" aria-pressed="false">{esc(text)}</button>'
+                          for v, text in values) + "</div></div>")
+
+    def tile(t):
+        name = esc(t["n"])
+        inner = (f'<img src="{up}assets/members/list/{esc(t["f"])}" alt="{name}" loading="lazy">' if t["f"]
+                 else f'<span class="mbl-name">{name}</span>')
+        attrs = (f' data-name="{esc(t["n"].casefold())}" data-ig="{esc(" ".join(t["ig"]))}" '
+                 f'data-s="{esc("|".join(t["s"]))}"')
+        cls = "mbl-tile" + (" is-dark" if t.get("d") else "")
+        if t.get("u"):
+            inner = (f'<a href="{esc(t["u"])}" target="_blank" rel="noopener" title="{name}" data-track="member_click" '
+                     f'data-ref="{name}">{inner}</a>')
+        else:
+            inner = f'<div title="{name}">{inner}</div>'
+        return f'<li class="{cls}"{attrs}>{inner}</li>'
+
+    count_text = T("mbl_count").replace("{n}", f"{count:,}".replace(",", "’"))
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{T('tab_members')}</p>
+  <h1>{count_text}</h1>
+  <p class="lead">{T('mbl_lead')}</p>
+</div></section>
+<div class="wrap block mbl" data-total="{count}">
+  <div class="mbl-tools">
+    <input type="search" id="mbl-q" placeholder="{T('mbl_search')}" aria-label="{T('mbl_search')}" autocomplete="off">
+    <a class="btn btn-secondary" href="../membership/">{T('mbl_join')}</a>
+  </div>
+  {chips("ig", T("mbl_ig"), [(k, groups[k]) for k in igs])}
+  {chips("s", T("mbl_sector"), [(x, x) for x in sectors])}
+  <p class="mbl-status muted" id="mbl-status" aria-live="polite"></p>
+  <ul class="mbl-grid">{"".join(tile(t) for t in tiles)}</ul>
+  <p class="mbl-empty muted" hidden>{T('mbl_none')}</p>
+</div>"""
+    return shell(f"{T('tab_members')} | {ORG}", body, 2, T("mbl_lead"), tab="members", lang=lang, page="members/",
+                 scripts=("members.js",))
+
+
 def imprint_page(lang: str = "en") -> str:
     """/<lang>/imprint/: the Impressum of Swiss Food Research (German original as supplied 25.11.2026, with
     French and English translations), plus where the site is hosted."""
@@ -1688,8 +1746,10 @@ def public_json(events: list[dict]) -> list[dict]:
 
 
 def build(out: Path, events: list[dict], today: date, attending: dict | None = None,
-          logos: dict[str, bytes] | None = None, wall: dict | None = None) -> str:
+          logos: dict[str, bytes] | None = None, wall: dict | None = None,
+          members: tuple[list[dict], dict[str, bytes], int] | None = None) -> str:
     attending = attending or {}
+    m_tiles, m_files, m_count = members or ([], {}, 0)
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
@@ -1697,7 +1757,8 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     # German, French and English pages; the language-neutral addresses forward to one of them
     for lang in LANGS:
         pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
-                 "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang)}
+                 "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang),
+                 "members/": members_page(lang, m_tiles, m_count)}
         for path, html_text in pages.items():
             (out / lang / path).mkdir(parents=True, exist_ok=True)
             (out / lang / path / "index.html").write_text(html_text)
@@ -1711,6 +1772,10 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
             p = out / "events" / e["slug"]
             p.mkdir(parents=True, exist_ok=True)
             (p / "index.html").write_text(event_page(e, today, attending.get(str(e["id"])), wall))
+    if m_files:
+        (out / "assets" / "members" / "list").mkdir(parents=True, exist_ok=True)
+        for name, data in m_files.items():
+            (out / "assets" / "members" / "list" / name).write_bytes(data)
     if logos:
         (out / "assets" / "members").mkdir(exist_ok=True)
         for name, data in logos.items():
@@ -1754,6 +1819,13 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001  the logo block must never stop the site
             print(f"::warning::attending member organisations not read ({exc}); no logo blocks this run")
             attending = {}
+        try:
+            with conn.transaction():
+                members = mem.tiles(mem.load(conn))
+        except Exception as exc:  # noqa: BLE001  the member list must never stop the site
+            print(f"::warning::member list not read ({exc}); the members page stays empty this run")
+            members = ([], {}, 0)
+    print(f"member list: {members[2]} members on {len(members[0])} tiles, {len(members[1])} logos")
     logos: dict[str, bytes] = {}
     if attending and os.environ.get("MONDAY_TOKEN"):
         from sync.monday import Monday
@@ -1763,7 +1835,7 @@ def main() -> int:
             print(f"::warning::member logos not fetched ({exc}); attending blocks show names only")
     print(f"logo wall: {len(attending)} upcoming events with {wall.get('min_members', 5)}+ member organisations, "
           f"{len(logos)} logos")
-    digest = build(Path(args.out), events, today, attending, logos, wall)
+    digest = build(Path(args.out), events, today, attending, logos, wall, members)
     data = Path(args.data)
     data.parent.mkdir(parents=True, exist_ok=True)
     data.write_text(json.dumps(public_json(events), indent=1, ensure_ascii=False) + "\n")

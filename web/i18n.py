@@ -173,6 +173,17 @@ UI: dict[str, dict[str, str]] = {
     "mem_voices": {"de": "Stimmen aus dem Netzwerk", "fr": "Voix du réseau", "en": "Voices from the network"},
     # imprint
     "imp_title": {"de": "Impressum", "fr": "Mentions légales", "en": "Imprint"},
+    # member list (About > Members)
+    "tab_members": {"de": "Mitglieder", "fr": "Membres", "en": "Members"},
+    "mbl_count": {"de": "{n} Mitglieder", "fr": "{n} membres", "en": "{n} members"},
+    "mbl_lead": {"de": "Ein Netzwerk vom Acker bis auf den Teller.", "fr": "Un réseau de la fourche à la fourchette.",
+                 "en": "One network from farm to fork."},
+    "mbl_search": {"de": "Mitglieder suchen", "fr": "Rechercher un membre", "en": "Search members"},
+    "mbl_all": {"de": "Alle", "fr": "Tous", "en": "All"},
+    "mbl_ig": {"de": "Innovationsgruppe", "fr": "Groupe d'innovation", "en": "Innovation group"},
+    "mbl_sector": {"de": "Sektor", "fr": "Secteur", "en": "Sector"},
+    "mbl_none": {"de": "Keine Mitglieder gefunden.", "fr": "Aucun membre trouvé.", "en": "No members found."},
+    "mbl_join": {"de": "Mitglied werden", "fr": "Devenir membre", "en": "Become a member"},
 }
 
 # Texts the browser scripts need (app.js, home.js, booking.js, membership.js); shell() hands over
@@ -204,6 +215,7 @@ JS: dict[str, dict[str, str]] = {
                    "en": "Book a free 1:1 session"},
     "form_title": {"de": "Kontaktformular Mitgliedschaft", "fr": "Formulaire de contact adhésion",
                    "en": "Membership contact form"},
+    "mbl_shown": {"de": "{n} von {total} Mitgliedern", "fr": "{n} membres sur {total}", "en": "{n} of {total} members"},
 }
 
 

@@ -520,11 +520,13 @@ def test_interface_texts_complete():
 def test_new_pages_are_counted_and_kinds_agree():
     import re
     from pathlib import Path
-    mig = Path("supabase/migrations/20261207a_multilingual_metrics.sql").read_text()
+    # the latest migration that redefines the allowed kinds must agree with the metric function
+    migs = [f for f in sorted(Path("supabase/migrations").glob("*.sql")) if "metric_kind_check check (kind in (" in f.read_text()]
+    mig = migs[-1].read_text()
     fn = Path("supabase/functions/metric/index.ts").read_text()
     kinds_db = set(re.findall(r"'([a-z_]+)'", mig.split("check (kind in (")[1]))
     kinds_fn = set(re.findall(r'"([a-z_]+)"', fn.split("const KINDS = new Set([")[1].split("]")[0]))
-    assert kinds_db == kinds_fn and {"team_click", "membership_click", "lang_switch"} <= kinds_fn
+    assert kinds_db == kinds_fn and {"team_click", "membership_click", "lang_switch", "member_click"} <= kinds_fn
     team = b.team_page("de")
     assert 'data-track="team_click" data-ref="email: Dr. Lucas Grob"' in team
     assert 'data-track="team_click" data-ref="linkedin: Jan Biehl"' in team
@@ -534,7 +536,7 @@ def test_new_pages_are_counted_and_kinds_agree():
     stats = Path("supabase/functions/stats/index.ts").read_text()
     assert "pages, languages, team, membership, switches" in stats
     js = (b.ROOT / "static" / "stats.js").read_text()
-    assert '"Pages and languages"' in js and '"Team and Membership"' in js
+    assert '"Pages and languages"' in js and '"About: Team, Membership, Members"' in js
     assert "switches between German, French and English" in b.privacy_page()
 
 
@@ -612,3 +614,111 @@ def test_steering_apply_maps_labels_and_organisations():
 def test_sync_workflow_copies_and_saves_the_steering_boards():
     wf = (Path(".github/workflows/sync.yml")).read_text()
     assert "python -m web.steering --refresh data/steering.json" in wf and "data/steering.json" in wf.split("git add")[1]
+
+
+# --------------------------------------------------------------------------- member list (About > Members)
+
+def _member_rows():
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/></svg>'
+    return [
+        {"item_id": 1, "name": "ZHAW Life Sciences", "size": "Research", "website": "https://zhaw.ch", "igs": ["Digi", "P4F"],
+         "sector": "Research & Education", "logo_sha": "same", "logo": b"RIFF....WEBP", "logo_ext": "webp", "logo_dark": False},
+        {"item_id": 2, "name": "ZHAW Engineering", "size": "Research", "website": None, "igs": ["Aqua"],
+         "sector": "Research & Education", "logo_sha": "same", "logo": b"RIFF....WEBP", "logo_ext": "webp", "logo_dark": False},
+        {"item_id": 3, "name": "Vivent SA", "size": "SME", "website": "https://vivent.ch", "igs": ["Digi"],
+         "sector": "Technology & Equipment", "logo_sha": "v", "logo": svg, "logo_ext": "svg", "logo_dark": False},
+        {"item_id": 4, "name": "Anna Muster", "size": "Natural Person", "website": None, "igs": [], "sector": None,
+         "logo_sha": None, "logo": None, "logo_ext": None, "logo_dark": False},
+        {"item_id": 5, "name": "ZZ Test Org", "size": "SME", "website": None, "igs": [], "sector": None,
+         "logo_sha": None, "logo": None, "logo_ext": None, "logo_dark": False},
+        {"item_id": 6, "name": "Älpli Käserei", "size": "SME", "website": "https://aelpli.ch", "igs": ["Unknown IG"],
+         "sector": "Trade, Logistics & Distribution", "logo_sha": None, "logo": None, "logo_ext": None, "logo_dark": False},
+    ]
+
+
+def test_member_tiles_merge_departments_and_leave_out_people():
+    from web import members as mem
+    tiles, files, count = mem.tiles(_member_rows())
+    assert count == 4                                    # natural person and ZZ/test left out
+    names = [t["n"] for t in tiles]
+    assert names == ["Älpli Käserei", "Vivent SA", "ZHAW Zürcher Hochschule für Angewandte Wissenschaften"]
+    zhaw = tiles[2]
+    assert zhaw["members"] == ["ZHAW Life Sciences", "ZHAW Engineering"] and zhaw["ig"] == ["digi", "p4f", "aqua"]
+    assert zhaw["u"] == "https://zhaw.ch" and zhaw["f"].startswith("zhaw-") and zhaw["f"].endswith(".webp")
+    assert tiles[1]["d"] is True                         # Vivent: white logo forced onto a dark tile
+    assert tiles[0]["f"] == "" and tiles[0]["ig"] == []  # name tile; unknown IG label ignored
+    assert set(files) == {zhaw["f"], tiles[1]["f"]}
+
+
+def test_members_page_in_three_languages():
+    from web import members as mem
+    tiles, files, count = mem.tiles(_member_rows())
+    de = b.members_page("de", tiles, count)
+    assert "<h1>4 Mitglieder</h1>" in de and 'placeholder="Mitglieder suchen"' in de
+    assert 'data-ig="digi" aria-pressed="false">Digitalisierung</button>' in de and 'data-s="Research &amp; Education"' in de
+    assert 'data-track="member_click" data-ref="Vivent SA"' in de and 'class="mbl-tile is-dark"' in de
+    assert '<span class="mbl-name">Älpli Käserei</span>' in de
+    assert "Anna Muster" not in de and "ZZ Test" not in de
+    assert 'href="../../de/members/" hreflang="de"' in de or 'href="../../fr/members/"' in de
+    assert b.members_page("fr", tiles, count).count("4 membres") == 1
+    en = b.members_page("en", tiles, count)
+    assert "One network from farm to fork." in en and 'aria-current="page">Members</a>' in en
+    # sub-tabs in the agreed order
+    nav = en[en.index('<nav class="sub-tabs"'):]
+    nav = nav[:nav.index("</nav>")]
+    i = [nav.index(f'/{k}/"') for k in ("membership", "members", "team", "imprint")]
+    assert i == sorted(i)
+
+
+def test_members_page_written_with_logos(tmp_path):
+    from web import members as mem
+    tiles, files, count = mem.tiles(_member_rows())
+    from datetime import date
+    b.build(tmp_path, [], date(2026, 12, 7), members=(tiles, files, count))
+    for lang in ("de", "fr", "en"):
+        assert (tmp_path / lang / "members" / "index.html").exists()
+    assert (tmp_path / "members" / "index.html").exists()        # language-neutral forward
+    for name in files:
+        assert (tmp_path / "assets" / "members" / "list" / name).read_bytes() == files[name]
+
+
+def test_member_copy_is_weekly_and_guarded():
+    from datetime import datetime, timezone
+    from sync import members as sm
+    mon = datetime(2026, 12, 7, 10, tzinfo=timezone.utc)                    # a Monday
+    assert sm.due(None, mon)
+    assert sm.due(datetime(2026, 12, 7, 2, tzinfo=timezone.utc), mon)        # before this Monday 03:00 UTC
+    assert not sm.due(datetime(2026, 12, 7, 4, tzinfo=timezone.utc), mon)
+    assert not sm.due(datetime(2026, 12, 8, 4, tzinfo=timezone.utc), datetime(2026, 12, 13, 22, tzinfo=timezone.utc))
+    assert sm.check_numbers(150, 0, False)                                   # too few: monday filter broken
+    assert sm.check_numbers(220, 280, False) and not sm.check_numbers(220, 280, True)
+    assert sm.check_numbers(276, 281, False) is None
+
+
+def test_member_copy_downloads_only_changed_logos():
+    from sync import members as sm
+    png = __import__("io").BytesIO()
+    from PIL import Image
+    Image.new("RGBA", (40, 20), (200, 0, 0, 255)).save(png, "PNG")
+    rows = [sm.parse({"id": "1", "name": " Old  Logo AG ", "column_values": [
+                {"id": "link_mm47xh4f", "text": "Old Logo - https://old.ch"}, {"id": "drop_down_mkkb7b31", "text": "Digi, P4F"},
+                {"id": "dropdown_mm47hc35", "text": "Trade, Logistics & Distribution"}],
+             "assets": [{"id": "a1", "name": "old.png", "file_extension": ".png", "public_url": "u1"}]}),
+            sm.parse({"id": "2", "name": "New Logo AG", "column_values": [],
+             "assets": [{"id": "b2", "name": "new.png", "file_extension": ".png", "public_url": "u2"}]}),
+            sm.parse({"id": "3", "name": "Broken AG", "column_values": [],
+             "assets": [{"id": "c3", "name": "x.png", "file_extension": ".png", "public_url": "u3"}]})]
+    assert rows[0]["name"] == "Old Logo AG" and rows[0]["website"] == "https://old.ch"
+    assert rows[0]["igs"] == ["Digi", "P4F"] and rows[0]["sector"] == "Trade, Logistics & Distribution"
+    stored = {1: {"logo_asset": "a1", "logo_sha": "s", "logo": b"kept", "logo_ext": "webp", "logo_dark": False}}
+    got = []
+
+    def get(url):
+        got.append(url)
+        if url == "u3":
+            return b"not an image"
+        return png.getvalue()
+    problems, failed, tried = sm.logos(rows, stored, get)
+    assert got == ["u2", "u3"] and tried == 2 and failed == 0            # u1 unchanged: not downloaded
+    assert rows[0]["logo"] == b"kept" and rows[1]["logo_ext"] == "webp" and rows[1]["logo_sha"]
+    assert rows[2]["logo"] is None and problems == ["Broken AG: x.png: file is not a usable image (UnidentifiedImageError)"]

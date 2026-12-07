@@ -396,3 +396,50 @@ def test_pulse_cut_off_follows_the_finer_score(db):
         assert "Strong three" in t and not {"Weak three", "Unscored three"} & set(t)
         assert t.index("Top four") < t.index("Strong three")   # best score first
         c.execute("update pulse.setting set value = '60' where key = 'min_score'")
+
+
+def test_member_list_copy_and_build(db, tmp_path):
+    """sync/members.py writes events.member_item; a second run within the week does nothing; the build
+    reads it back into tiles."""
+    from sync import members as sm
+    from web import members as wm
+    import io
+    from PIL import Image
+
+    def item(i, name, logo=True):
+        return {"id": str(i), "name": name, "column_values": [{"id": "drop_down_mkkb7b31", "text": "Digi"}],
+                "assets": [{"id": f"a{i}", "name": "l.png", "file_extension": ".png", "public_url": f"u{i}"}] if logo else []}
+
+    class FakeMon:
+        def __init__(self, n):
+            self.n = n
+
+        def gql(self, query, variables=None):
+            items = [item(i, f"Member {i:03d}", logo=i % 2 == 0) for i in range(self.n)]
+            return {"boards": [{"items_page": {"cursor": None, "items": items}}]}
+
+    calls = []
+
+    def get(url):      # a different file per member, so no two members share a tile
+        calls.append(url)
+        png = io.BytesIO()
+        Image.new("RGBA", (40, 20), (int(url[1:]) // 256, int(url[1:]) % 256, 160, 255)).save(png, "PNG")
+        return png.getvalue()
+    with psycopg.connect(db) as conn:
+        assert "250 active members copied" in sm.run(conn, FakeMon(250), get=get)
+        assert len(calls) == 125
+        assert "next copy after Monday" in sm.run(conn, FakeMon(250), get=get)        # already copied this week
+        assert "kept as it was" in sm.run(conn, FakeMon(150), force=True, get=get)      # too few
+        calls.clear()
+        assert "260 active members copied" in sm.run(conn, FakeMon(260), force=True, get=get)
+        assert len(calls) == 5                                                            # only the new logos
+        cache = tmp_path / "logos"
+        (cache).mkdir()
+        (cache / "stale.webp").write_bytes(b"old")
+        tiles, files, count = wm.tiles(wm.load(conn, cache))
+        # one file per distinct published logo (tiny test images may compress to the same bytes)
+        assert 120 <= len(list(cache.iterdir())) <= 130 and not (cache / "stale.webp").exists()
+        tiles2, files2, _ = wm.tiles(wm.load(conn, cache))          # second build: all logos from the cache
+        assert files2 == files
+    assert count == 260 and len(files) == 130 and tiles[0]["ig"] == ["digi"]
+    assert q(db, "select count(*) from events.member_item")[0][0] == 260

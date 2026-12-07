@@ -60,7 +60,7 @@
   var TOOL = { radicle_topics: "Topic list", radicle_topic: "Topic article", radicle_search: "Search",
     radicle_project: "Project", radicle_funding_programmes: "Funding programmes" };
 
-  var SECTION = { home: "Home", services: "Services", team: "Team", membership: "Membership", imprint: "Imprint",
+  var SECTION = { home: "Home", services: "Services", team: "Team", membership: "Membership", members: "Members", imprint: "Imprint",
     "events-list": "Events list", "event-pages": "Event pages", knowledge: "Radicle \u2013 Knowledge", pulse: "Pulse",
     privacy: "Privacy", connect: "Radicle connector setup", stats: "Statistics", other: "Other" };
   var LANG = { de: "German", fr: "French", en: "English", "english-only": "English-only pages" };
@@ -186,7 +186,7 @@
             { label: "Times", num: true, get: function (r) { return fmt(r.n); } }
           ], d.switches || [], "No language switches in this period.")
         ])],
-      ["people", "Team and Membership", fmt(sum(d.team, "clicks")) + " team page clicks \u00b7 " + fmt(sum(d.membership, "clicks")) + " membership page clicks",
+      ["people", "About: Team, Membership, Members", fmt(sum(d.team, "clicks")) + " team page clicks \u00b7 " + fmt(sum(d.membership, "clicks")) + " membership page clicks \u00b7 " + fmt(sum(d.members, "clicks")) + " member logos clicked",
         two([
           table("Team page", [
             { label: "Link", get: function (r) { return String(r.action || "").replace(/^email: /, "Email: ").replace(/^linkedin: /, "LinkedIn: "); } },
@@ -196,6 +196,11 @@
             { label: "Action", get: function (r) { return MB[r.action] || r.action; } },
             { label: "Clicks", num: true, get: function (r) { return fmt(r.clicks); } }
           ], d.membership || [], "No clicks on the membership page in this period.")
+        ]) + two([
+          table("Members page: logos clicked", [
+            { label: "Organisation", get: function (r) { return r.organisation; } },
+            { label: "Clicks", num: true, get: function (r) { return fmt(r.clicks); } }
+          ], d.members || [], "No member logos clicked in this period.")
         ])],
       ["knowledge", "Radicle – Knowledge", fmt(t.knowledge) + " actions",
         two([

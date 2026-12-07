@@ -112,7 +112,8 @@ Deno.serve(async (req: Request) => {
     const pages = await sql`select section, count(*)::int views from (
         select case
           when p = '/' then 'home' when p like '/services/%' then 'services' when p like '/team/%' then 'team'
-          when p like '/membership/%' then 'membership' when p like '/imprint/%' then 'imprint'
+          when p like '/membership/%' then 'membership' when p like '/members/%' then 'members'
+          when p like '/imprint/%' then 'imprint'
           when p = '/events/' then 'events-list' when p like '/events/%' then 'event-pages'
           when p like '/knowledge/%' then 'knowledge' when p like '/pulse/%' then 'pulse'
           when p like '/privacy/%' then 'privacy' when p like '/connect/%' then 'connect'
@@ -127,6 +128,8 @@ Deno.serve(async (req: Request) => {
       where kind = 'team_click' and ${W} group by 1 order by 2 desc limit 30`;
     const membership = await sql`select ref action, count(*)::int clicks from events.metric
       where kind = 'membership_click' and ${W} group by 1 order by 2 desc limit 20`;
+    const memberClicks = await sql`select ref organisation, count(*)::int clicks from events.metric
+      where kind = 'member_click' and ${W} group by 1 order by 2 desc limit 30`;
     const switches = await sql`select ref switch, count(*)::int n from events.metric
       where kind = 'lang_switch' and ${W} group by 1 order by 2 desc limit 20`;
     // Radicle connector (MCP): per-person log in knowledge.mcp_log; only totals and organisations leave the database
@@ -143,7 +146,7 @@ Deno.serve(async (req: Request) => {
       from knowledge.mcp_log l left join public.crm_members m on lower(m.domain) = l.domain
       where l.ok and left(l.tool, 1) <> '_' and ${W} group by l.domain order by 2 desc limit 20`;
     return json(req, 200, { from, to, totals, daily, roles, events, ads, mail, home, services, searches, filters,
-      pages, languages, team, membership, switches,
+      pages, languages, team, membership, switches, members: memberClicks,
       knowledge: { ...kn, topics }, sources, devices: dev,
       pulse: { ...plTotals, stories_top: plStories, outlets: plOutlets, filters: plFilters, searches: plSearches },
       connector: { ...cx, tools: cxTools, organisations_top: cxOrgs } });
