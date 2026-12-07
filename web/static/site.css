@@ -684,7 +684,7 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
 .tm-badge { display: inline-block; margin-left: var(--space-2); font-size: var(--text-3xs); text-transform: uppercase; letter-spacing: var(--tracking-extended);
   background: var(--sfr-chip); color: var(--text-heading); border-radius: var(--radius-pill); padding: 2px 8px; vertical-align: 1px; }
 .tm-groups { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
-.tm-group { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-5); }
+.tm-group { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-xs); }
 .tm-group-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .tm-group-head h3 { font-size: var(--text-md); margin: 0; }
 .ig-icon.tm-ig { width: 28px; height: 28px; margin: 0; color: var(--sfr-blue-02); }
@@ -740,3 +740,17 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
   padding: 6px 12px; border-radius: var(--radius-pill); white-space: nowrap; transition: var(--transition-control); }
 .sub-tab:hover { color: var(--text-heading); background: var(--sfr-ink-04); }
 .sub-tab.is-on { color: var(--text-heading); background: var(--sfr-chip); }
+
+/* innovation group cards: picture band on top (Design System card media), steering board folds open */
+.tm-group-pic { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
+.tm-group-body { padding: var(--space-5); }
+.tm-steer { margin-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.tm-steer summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) 0 var(--space-1); }
+.tm-steer summary::-webkit-details-marker { display: none; }
+.tm-steer summary .tm-k { margin: 0; }
+.tm-steer summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted); transform: rotate(45deg); transition: transform 220ms cubic-bezier(.2,0,0,1); }
+.tm-steer[open] summary::after { transform: rotate(-135deg); }
+.tm-steer summary:hover .tm-k, .tm-steer summary:focus-visible .tm-k { color: var(--text-heading); }
+.tm-count { font-size: var(--text-3xs); font-weight: var(--weight-semibold); background: var(--sfr-chip); color: var(--text-heading);
+  border-radius: var(--radius-pill); padding: 1px 8px; }

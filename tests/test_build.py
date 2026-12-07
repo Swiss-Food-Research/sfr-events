@@ -466,6 +466,8 @@ def test_team_page():
             assert (b.ROOT / "static" / "img" / "team" / p["photo"]).exists() and f'img/team/{p["photo"]}' in page
     assert '<span class="tm-photo tm-initials" aria-hidden="true">DA</span>' in page      # no photo yet
     assert "Betreut von" in page and "Steering Board" in page
+    assert page.count('<details class="tm-steer">') == sum(1 for g in cfg["groups"] if g["steering"])
+    assert page.count('class="tm-group-pic"') == len(cfg["groups"])        # every group has its picture
     assert "Équipe" in b.team_page("fr", cfg) and "Led by" in b.team_page("en", cfg)
     assert "—" not in page
 

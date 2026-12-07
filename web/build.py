@@ -1434,10 +1434,14 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
     def group(g: dict) -> str:
         lead = (f'<p class="tm-lead"><span class="tm-k">{T("team_ig_lead")}</span> {esc(", ".join(g["lead"]))}</p>'
                 if g.get("lead") else "")
-        steer = (f'<p class="tm-k">{T("team_steering")}</p><ul class="tm-list">{"".join(member(p) for p in g["steering"])}</ul>'
+        steer = (f'<details class="tm-steer"><summary><span class="tm-k">{T("team_steering")}</span>'
+                 f'<span class="tm-count">{len(g["steering"])}</span></summary>'
+                 f'<ul class="tm-list">{"".join(member(p) for p in g["steering"])}</ul></details>'
                  if g.get("steering") else "")
-        return (f'<li class="tm-group" id="ig-{esc(g["key"])}"><div class="tm-group-head">{icon(g["asset"], "ig-icon tm-ig")}'
-                f'<h3>{esc(loc(g["name"], lang))}</h3></div>{lead}{steer}</li>')
+        pic = (f'<img class="tm-group-pic" src="{up}assets/img/ig/{esc(g["asset"])}.webp" alt="" loading="lazy">'
+               if (ROOT / "static" / "img" / "ig" / f'{g["asset"]}.webp').exists() else "")
+        return (f'<li class="tm-group" id="ig-{esc(g["key"])}">{pic}<div class="tm-group-body"><div class="tm-group-head">'
+                f'{icon(g["asset"], "ig-icon tm-ig")}<h3>{esc(loc(g["name"], lang))}</h3></div>{lead}{steer}</div></li>')
 
     board = sorted(cfg["board"], key=lambda p: (not p.get("president"), p["name"].split()[-1]))
     body = f"""
