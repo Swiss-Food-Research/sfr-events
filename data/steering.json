@@ -6,7 +6,7 @@
   },
   {
    "name": "Nicolas Diserens",
-   "org": "Universität Bern, Zentrum für Fisch- und Wildtiermedizin"
+   "org": "Centre for Fish and Wildlife Health, University of Bern"
   },
   {
    "name": "Thomas Janssens",
@@ -26,7 +26,7 @@
   },
   {
    "name": "Fabian Wahl",
-   "org": "Agroscope"
+   "org": "Agroscope - Institut für Lebensmittelwissenschaften"
   }
  ],
  "BC": [
@@ -35,8 +35,8 @@
    "org": "Changins"
   },
   {
-   "name": "Wolfram Brück",
-   "org": "HES-SO Valais-Wallis"
+   "name": "Wolfram Brück",
+   "org": "HES-SO"
   },
   {
    "name": "Christoph Denkel",
@@ -60,11 +60,11 @@
   },
   {
    "name": "Fabian Wahl",
-   "org": "Agroscope"
+   "org": "Agroscope - Institut für Lebensmittelwissenschaften"
   },
   {
    "name": "Manfred Zinn",
-   "org": "HES-SO Valais-Wallis"
+   "org": "HES-SO"
   }
  ],
  "Choco": [
@@ -73,8 +73,12 @@
    "org": "BFH-HAFL"
   },
   {
+   "name": "Nicoletta Lumaldo",
+   "org": "Swiss Cocoa Platform"
+  },
+  {
    "name": "Isabell Rothkopf",
-   "org": "Fraunhofer IVV"
+   "org": "Fraunhofer Inst."
   },
   {
    "name": "Susanne Miescher Schwenninger",
@@ -87,12 +91,20 @@
  ],
  "Coffee": [
   {
+   "name": "Nicoletta Lumaldo",
+   "org": "Swiss Cocoa Platform"
+  },
+  {
    "name": "Stefan Salentinig",
    "org": "Université de Fribourg"
   },
   {
    "name": "Samo Smrke",
    "org": "ZHAW"
+  },
+  {
+   "name": "Claudio Wolfer",
+   "org": "FH OST, Institut ICE"
   },
   {
    "name": "Chahan Yeretzian",
@@ -106,7 +118,7 @@
   },
   {
    "name": "Oliver Christ",
-   "org": "OST Ostschweizer Fachhochschule"
+   "org": "Ostschweizer Fachhochschule"
   },
   {
    "name": "Christoph Denkel",
@@ -114,15 +126,15 @@
   },
   {
    "name": "Nadim Maamari",
-   "org": "CSEM"
+   "org": "CSEM SA"
   },
   {
    "name": "Adrian Meyer",
    "org": "FHNW"
   },
   {
-   "name": "Carlos Peña-Reyes",
-   "org": "HEIG-VD"
+   "name": "Carlos Pena-Reyes",
+   "org": "University of Applied Sciences Western Switzerland"
   },
   {
    "name": "Markus Sax",
@@ -130,7 +142,7 @@
   },
   {
    "name": "Burkhard Stiller",
-   "org": "Universität Zürich"
+   "org": "UZH"
   },
   {
    "name": "Bernhard Streit",
@@ -142,7 +154,7 @@
   },
   {
    "name": "Dejan Šeatović",
-   "org": "OST Ostschweizer Fachhochschule"
+   "org": "Ostschweizer Fachhochschule"
   }
  ],
  "Fungi": [
@@ -159,8 +171,8 @@
    "org": "ETH Zürich"
   },
   {
-   "name": "Gustav Nyström",
-   "org": "Empa"
+   "name": "Gustav Nyström",
+   "org": "EMPA"
   },
   {
    "name": "Raymond Place",
@@ -220,7 +232,7 @@
   },
   {
    "name": "Daniela Peguero",
-   "org": "Eawag"
+   "org": "EAWAG"
   }
  ],
  "P4F": [
@@ -234,7 +246,7 @@
   },
   {
    "name": "Michael Beyrer",
-   "org": "HES-SO Valais-Wallis"
+   "org": "HES-SO"
   },
   {
    "name": "Christoph Denkel",
@@ -250,7 +262,7 @@
   },
   {
    "name": "Fabian Wahl",
-   "org": "Agroscope"
+   "org": "Agroscope - Institut für Lebensmittelwissenschaften"
   }
  ],
  "Packaging": [
@@ -269,8 +281,8 @@
    "org": "ZHAW"
   },
   {
-   "name": "Wolfram Brück",
-   "org": "HES-SO Valais-Wallis"
+   "name": "Wolfram Brück",
+   "org": "HES-SO"
   },
   {
    "name": "Christoph Denkel",
@@ -282,7 +294,7 @@
   },
   {
    "name": "Fabian Wahl",
-   "org": "Agroscope"
+   "org": "Agroscope - Institut für Lebensmittelwissenschaften"
   },
   {
    "name": "Evelyn Wolfram",
@@ -296,11 +308,11 @@
   },
   {
    "name": "Andreas Hirschi",
-   "org": "Bio Bern"
+   "org": "BIO BERN"
   },
   {
    "name": "Johannes Schaufelberger",
-   "org": "Bio Bern"
+   "org": "BIO BERN"
   },
   {
    "name": "Sabine Vogt",
@@ -308,7 +320,7 @@
   },
   {
    "name": "Simon Winzenried",
-   "org": "BFH-HAFL"
+   "org": "HAFL"
   }
  ],
  "ZGL JU": [
@@ -318,7 +330,7 @@
   },
   {
    "name": "Jérémy Forney",
-   "org": "Fondation Rurale Interjurassienne"
+   "org": "FRIJ"
   },
   {
    "name": "Olivier Girardin",
@@ -356,7 +368,7 @@
   },
   {
    "name": "Bruno Stadelmann",
-   "org": "Landwirt, Vorstand LBV"
+   "org": "Landwirtschaftsbetrieb, Vorstand LBV"
   },
   {
    "name": "Thomas Steinsberger",
