@@ -51,11 +51,11 @@ SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch") 
 # Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
 # else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
 # language: the one chosen before, else the browser's, else German.
-MULTI_PAGES = ("", "services/", "membership/", "members/", "team/", "imprint/")
+MULTI_PAGES = ("", "services/", "association/", "membership/", "members/", "team/", "imprint/")
 MEMBERSHIP_URL = f"{SITE_BASE}membership/"
-HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and SFR events, "
+HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and network events, "
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
-EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings, SFR events and partner events, "
+EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings, network events and partner events, "
                       "with presentations for members and participants.")
 
 IG_NAMES = {   # English display names; wiki names are German
@@ -75,7 +75,10 @@ IG_ASSET = {
 }
 IG_NO_PICTURE = {"non-thermal-preservation"}
 ONLINE = re.compile(r"\b(online|webinar|zoom|teams|virtual|virtuell|hybrid only|livestream)\b", re.I)
-KIND_LABEL = {"ig": "Innovation Group", "sfr": "SFR event", "external": "Partner event"}
+KIND_LABEL = {"ig": "Innovation Group", "sfr": "Network event", "external": "Partner event"}
+# date box per kind: dark for network events run by Swiss Food Research, light with an orange base line
+# for Innovation Group meetings, dashed for partner events
+DATEBOX = {"sfr": "datebox-own", "ig": "datebox-ig", "external": "datebox-ext"}
 
 esc = lambda s: html.escape(s or "", quote=True)  # noqa: E731
 
@@ -312,7 +315,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         cls = "hub-tab is-on" if on else "hub-tab"
         cur = ' aria-current="page"' if on else ""
         return f'<a class="{cls}" href="{href}"{cur}>{label}</a>'
-    about = ("membership", "members", "team", "imprint")      # one tab "About" with sub-tabs for these pages
+    about = ("association", "membership", "members", "team", "imprint")      # one tab "About" with sub-tabs for these pages
     tabs = (tab_link("events", f"{up}events/", tr("tab_events", lang))
             + tab_link("knowledge", f"{up}knowledge/", tr("tab_knowledge", lang)))
     pulse_tab = tab_link("pulse", f"{up}pulse/", tr("tab_pulse", lang))
@@ -320,13 +323,13 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     # before that only signed-in staff see it
     tabs += pulse_tab if pulse_audience() != "staff" else pulse_tab.replace('<a class="', '<a hidden data-staff-only class="', 1)
     tabs += tab_link("services", f"{lroot}services/", tr("tab_services", lang))
-    tabs += f'<a class="hub-tab{" is-on" if tab in about else ""}" href="{lroot}membership/">{tr("tab_about", lang)}</a>'
+    tabs += f'<a class="hub-tab{" is-on" if tab in about else ""}" href="{lroot}association/">{tr("tab_about", lang)}</a>'
     subtabs = ""
     if tab in about:
         subtabs = ('<nav class="sub-tabs" aria-label="' + tr("nav_about", lang) + '"><div class="wrap">'
                    + "".join(f'<a class="sub-tab{" is-on" if k == tab else ""}" href="{lroot}{k}/"'
                              + (' aria-current="page"' if k == tab else "") + f'>{tr(label, lang)}</a>'
-                             for k, label in (("membership", "tab_membership"), ("members", "tab_members"), ("team", "tab_team"),
+                             for k, label in (("association", "tab_association"), ("membership", "tab_membership"), ("members", "tab_members"), ("team", "tab_team"),
                                                ("imprint", "imprint")))
                    + "</div></nav>")
     # Statistics: in every page but hidden; app.js shows it to signed-in staff only
@@ -406,7 +409,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     <img src="{up}assets/img/logo-sfr-white.svg" alt="{ORG}" height="48">
     <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Zürich<br>
       <a href="mailto:{CONTACT}">{CONTACT}</a></address>
-    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}members/">{T('tab_members')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
+    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}association/">{T('tab_association')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}members/">{T('tab_members')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
   </div>
 </footer>
 <dialog id="signin" class="dialog" aria-labelledby="signin-title">
@@ -439,13 +442,22 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 
 # --------------------------------------------------------------------------- listing
 
+def kind_tags(e: dict, label: str) -> list[str]:
+    """Labels of an event: an Innovation Group meeting of one group gets one tag ("Innovation Group ·
+    Packaging"); otherwise the kind, then one tag per group."""
+    igs = [i for i in sorted(e["igs"]) if i in IG_NAMES]
+    if e["kind"] == "ig" and len(igs) == 1:
+        i = igs[0]
+        return [f'<span class="tag tag-ig">{icon(IG_ASSET[i]) if i in IG_ASSET else ""}{esc(label)} \u00b7 {esc(IG_NAMES[i])}</span>']
+    return ([f'<span class="tag tag-{e["kind"]}">{esc(label)}</span>'] +
+            [f'<span class="tag">{icon(IG_ASSET[i]) if i in IG_ASSET else ""}{esc(IG_NAMES[i])}</span>' for i in igs])
+
+
 def list_item(e: dict, today: date, base: str = "") -> str:
     """One row of the events list. base: path from the page to /events/ ("" on /events/ itself)."""
     day, mon, yr = fmt_short(e["date"], e["year"])
     igs = ig_labels(e)
-    tags = [f'<span class="tag tag-{e["kind"]}">{KIND_LABEL[e["kind"]]}</span>']
-    tags += [f'<span class="tag">{icon(IG_ASSET[i]) if i in IG_ASSET else ""}{esc(IG_NAMES[i])}</span>'
-             for i in sorted(e["igs"]) if i in IG_NAMES]
+    tags = kind_tags(e, KIND_LABEL[e["kind"]])
     meta = [x for x in (time_range(e), e["location"]) if x]
     has_decks = any(not d["programme"] for d in e["decks"])
     if e["kind"] == "external":
@@ -458,7 +470,7 @@ def list_item(e: dict, today: date, base: str = "") -> str:
     extra = '<span class="item-flag">Presentations</span>' if has_decks else ""
     search = " ".join([e["title"] or "", e["location"] or "", " ".join(igs), KIND_LABEL[e["kind"]]]).lower()
     return f"""<li class="item" data-kind="{e['kind']}" data-igs="{' '.join(str(i) for i in sorted(e['igs']))}" data-search="{esc(search)}">
-  <div class="datebox{' datebox-year' if not e['date'] else ''}{' datebox-sfr' if e['kind'] != 'external' else ''}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
+  <div class="datebox {DATEBOX[e['kind']]}{' datebox-year' if not e['date'] else ''}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
   <div class="item-body">
     <div class="tags">{''.join(tags)}{extra}</div>
     {link}
@@ -530,7 +542,7 @@ def index_page(events: list[dict], today: date, ads: dict | None = None) -> str:
   <div class="wrap">
     <p class="sfr-sub01 eyebrow">{ORG}</p>
     <h1>Events</h1>
-    <p class="lead">Innovation Group meetings, SFR events and selected partner events. After each meeting,
+    <p class="lead">Innovation Group meetings, network events and selected partner events. After each meeting,
     members and registered participants can open the presentations.</p>
   </div>
 </section>
@@ -539,7 +551,7 @@ def index_page(events: list[dict], today: date, ads: dict | None = None) -> str:
     <div class="chips" role="group" aria-label="Event type">
       <button type="button" class="chip is-on" data-kind="all" aria-pressed="true">All</button>
       <button type="button" class="chip" data-kind="ig" aria-pressed="false">Innovation Groups</button>
-      <button type="button" class="chip" data-kind="sfr" aria-pressed="false">SFR events</button>
+      <button type="button" class="chip" data-kind="sfr" aria-pressed="false">Network events</button>
       <button type="button" class="chip" data-kind="external" aria-pressed="false">Partner events</button>
     </div>
     <label class="visually-hidden" for="f-ig">Innovation Group</label>
@@ -725,15 +737,14 @@ def home_event(e: dict, lang: str = "en", up: str = "") -> str:
     if e["date"] and lang in MONTHS:
         mon = MONTHS[lang][e["date"].month - 1]
     igs = [i for i in sorted(e["igs"]) if i in IG_NAMES]
-    tags = [f'<span class="tag tag-{e["kind"]}">{tr("kind_" + e["kind"], lang)}</span>']
-    tags += [f'<span class="tag">{icon(IG_ASSET[i]) if i in IG_ASSET else ""}{esc(IG_NAMES[i])}</span>' for i in igs]
+    tags = kind_tags(e, tr("kind_" + e["kind"], lang))
     meta = [x for x in (time_range(e).replace(" to ", {"de": " bis ", "fr": " à "}.get(lang, " to ")), e["location"]) if x]
     href = f'{up}events/{esc(e["slug"])}/'
     action = (f'<a class="btn btn-primary btn-sm" href="{href}#register" data-home="register" data-ref="{esc(e["slug"])}">{tr("register", lang)}</a>'
               if signup(e["url"]) else
               f'<a class="btn btn-secondary btn-sm" href="{href}" data-home="event" data-ref="{esc(e["slug"])}">{tr("details", lang)}</a>')
     return f"""<li class="item home-item">
-  <div class="datebox datebox-sfr"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
+  <div class="datebox {DATEBOX[e['kind']]}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
   <div class="item-body">
     <div class="tags">{''.join(tags)}</div>
     <a class="item-title" href="{href}" lang="en">{esc(e['title'])}</a>
@@ -1166,8 +1177,8 @@ def pulse_page() -> str:
     <h2 class="np-section-head">How Pulse works</h2>
     <ol class="pl-how">
       <li>We read open news feeds and the free newsletters sent to {ORG}.</li>
-      <li>AI selects what matters for SFR members, writes a short English summary and groups reports of the same event.</li>
-      <li>Every summary links to the original article. Pictures are SFR's own Innovation Group art.</li>
+      <li>AI selects what matters for our members, writes a short English summary and groups reports of the same event.</li>
+      <li>Every summary links to the original article. Pictures are our own Innovation Group art.</li>
     </ol>
     <p class="pl-small"><a href="mailto:{CONTACT}?subject=Pulse%3A%20wrong%20summary">Report a wrong summary</a></p>
   </section>
@@ -1209,7 +1220,7 @@ def stats_page() -> str:
   <p class="muted" id="stats-note" role="status">Sign in with your Swiss Food Research address to see the statistics.</p>
   <div id="stats-out"></div>
 </div>"""
-    return shell(f"Statistics | {ORG}", body, 1, "Usage statistics of the SFR hub, for staff.", tab="stats",
+    return shell(f"Statistics | {ORG}", body, 1, "Usage statistics of the Swiss Food Research hub, for staff.", tab="stats",
                  scripts=("stats.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
 
 
@@ -1274,10 +1285,10 @@ def privacy_page() -> str:
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
   <p class="sfr-sub01 eyebrow">{ORG}</p>
-  <h1>Privacy on the SFR hub</h1>
+  <h1>Privacy on the Swiss Food Research hub</h1>
 </div></section>
 <div class="wrap block"><div class="prose">
-<p class="lead">This page explains what the SFR hub (Events, Radicle \u2013 Knowledge, Pulse and the presentation
+<p class="lead">This page explains what the Swiss Food Research hub (Events, Radicle \u2013 Knowledge, Pulse and the presentation
 archive) does with personal data. It adds to the general
 <a href="https://www.swissfoodresearch.ch/en/privacy-policy/">privacy policy of {ORG}</a>, which applies too.</p>
 
@@ -1333,6 +1344,14 @@ request is logged with your email address, the presentation, the result and the 
 can be traced. This log is deleted after 13 months. The presentation itself opens through a
 time-limited Microsoft link.</p>
 
+<h2>Association documents</h2>
+<p>The minutes, presentations and financial reports of past members' assemblies on the Association page
+are for members of {ORG}. They stay on its SharePoint site and open in the same way as presentations:
+the hub checks your email address, logs the request with your email address, the document, the result
+and the time, deletes that log after 13 months, and opens the file through a time-limited Microsoft
+link. Public documents such as the statutes, the charter and the annual reports open without signing in;
+the hub does not log who opens those.</p>
+
 <h2>Registrations</h2>
 <p>Registrations made through ti.to or Eventbrite reach {ORG}'s event planning in monday.com. The hub
 copies only the email address and the registration status, to give participants access to the
@@ -1384,7 +1403,7 @@ Federal Data Protection and Information Commissioner (FDPIC).</p>
 
 <p class="muted">Last updated {PRIVACY_UPDATED}.</p>
 </div></div>"""
-    return shell(f"Privacy | {ORG}", body, 1, f"How the SFR hub of {ORG} handles personal data.", tab="")
+    return shell(f"Privacy | {ORG}", body, 1, f"How the hub of {ORG} handles personal data.", tab="")
 
 
 # --------------------------------------------------------------------------- imprint
@@ -1652,6 +1671,151 @@ IMPRINT = {
 }
 
 
+ASSOCIATION_FILE = ROOT.parent / "config" / "association.json"
+ARROW = ' <span aria-hidden="true">&darr;</span>'
+LOCK = ('<svg class="as-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" '
+        'stroke="currentColor" stroke-width="1.5"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>')
+
+
+def fmt_long(d: date, lang: str) -> str:
+    """7 September 2026 / 7. September 2026 / 7 septembre 2026."""
+    months = {"de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+                     "November", "Dezember"],
+              "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+                     "novembre", "décembre"],
+              "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                     "November", "December"]}[lang]
+    return f"{d.day}. {months[d.month - 1]} {d.year}" if lang == "de" else f"{d.day} {months[d.month - 1]} {d.year}"
+
+
+def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0) -> str:
+    """/<lang>/association/: the association (values, purpose, bodies, funding), the charter (One Planetary
+    Health), how the members' assembly works with every past assembly, and the documents (config/association.json).
+    Minutes and financial papers of the assemblies open for members only (deck function, events.member_doc)."""
+    cfg = json.loads(ASSOCIATION_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
+    T = lambda k: tr(k, lang)  # noqa: E731
+    L = lambda v: esc(loc(v, lang))  # noqa: E731
+    up = "../../"
+    files = f"{up}assets/files/association/"
+
+    def doc_link(key: str, label: str, public: bool = False) -> str:
+        return (f'<button type="button" class="as-doc{"" if public else " is-locked"}" data-doc="{esc(key)}"'
+                f'{" data-public" if public else ""} title="{"" if public else esc(T("as_members_only"))}">'
+                f'{"" if public else LOCK}<span class="label">{esc(label)}</span>{ARROW if public else ""}</button>')
+
+    def file_link(name: str, label: str) -> str:
+        return f'<a class="as-file" href="{files}{esc(name)}" target="_blank" rel="noopener">{esc(label)} <span aria-hidden="true">&darr;</span></a>'
+
+    values = "".join(f'<li class="as-value">{comm_icon(v["icon"])}<strong>{L(v["name"])}</strong><span>{L(v["text"])}</span></li>'
+                     for v in cfg["values"])
+    purpose = "".join(f"<li>{L(x)}</li>" for x in cfg["purpose"])
+
+    def organ(o: dict) -> str:
+        name = L(o["name"])
+        if o.get("team"):
+            name = f'<a href="../team/#{o["team"]}">{name} <span aria-hidden="true">&rarr;</span></a>'
+        elif o.get("anchor"):
+            name = f'<a href="#{o["anchor"]}">{name} <span aria-hidden="true">&darr;</span></a>'
+        return f'<li class="as-organ"><h4>{name}</h4><p>{L(o["text"])}</p></li>'
+
+    ch = cfg["charter"]
+    principles = "".join(f"<li><strong>{L(x['key'])}</strong> {L(x['text'])}</li>" for x in ch["principles"])
+    fields = "".join(f"<li><strong>{L(x['key'])}</strong> {L(x['text'])}</li>" for x in ch["fields"])
+    charter_pdfs = " ".join(file_link(ch["files"][x], x.upper()) for x in ("de", "fr", "en"))
+    commitments = "".join(f'<li><a href="{esc(c["url"])}" target="_blank" rel="noopener">{L(c["name"])} &#8599;</a></li>'
+                          for c in ch["commitments"])
+
+    asm = cfg["assembly"]
+    steps = "".join(f'<li class="as-step"><span class="as-step-n">{i}</span><div><h4>{L(x["name"])}</h4><p>{L(x["text"])}</p></div></li>'
+                    for i, x in enumerate(asm["steps"], 1))
+    decides = "".join(f"<li>{esc(x)}</li>" for x in loc(asm["decides"], lang))
+
+    def assembly(a: dict) -> str:
+        d = date.fromisoformat(a["date"])
+        docs = [file_link(a["agenda"], T("as_agenda"))] if a.get("agenda") else []
+        docs += [doc_link(k, T("doc_" + k.rsplit("-", 1)[1])) for k in a.get("docs", [])]
+        results = ""
+        if a.get("results"):
+            results = ('<ul class="as-results">' + "".join(
+                f'<li>{L(r["item"])} <span class="as-votes">{esc(T("as_votes").replace("{y}", str(r["votes"][0])).replace("{n}", str(r["votes"][1])).replace("{a}", str(r["votes"][2])))}</span></li>'
+                for r in a["results"]) + "</ul>")
+        return (f'<li class="as-ga"><div class="as-ga-year">{d.year}</div><div class="as-ga-body">'
+                f'<p class="as-ga-when">{esc(fmt_long(d, lang))} &middot; {L(a["place"])}</p>{results}'
+                f'<p class="as-ga-docs">{"".join(docs)}</p></div></li>')
+
+    past = "".join(assembly(a) for a in cfg["assemblies"])
+    docs = cfg["documents"]
+    reports = "".join(
+        f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(
+            file_link(i["file"], i["lang"]) if i.get("file") else doc_link(i["doc"], i["lang"], public=True) for i in r["items"])
+        + "</li>" for r in docs["annual_reports"])
+    jump = "".join(f'<a href="#{k}">{T(label)}</a>' for k, label in
+                   (("association", "as_association"), ("charter", "as_charter"), ("assembly", "as_assembly"), ("documents", "as_documents")))
+    count = f"{members:,}".replace(",", "\u2019") if members else ""
+    lead = loc(cfg["lead"], lang).replace("{n} ", f"{count} " if count else "")
+    lead = lead[:1].upper() + lead[1:]
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{T('tab_association')}</p>
+  <h1>{L(cfg['title'])}</h1>
+  <p class="lead">{esc(lead)}</p>
+</div></section>
+<div class="wrap block as">
+  <nav class="as-jump" aria-label="{T('as_jump')}">{jump}</nav>
+
+  <section id="association" class="as-section" aria-labelledby="h-association">
+    <h2 id="h-association" class="section-head">{T('as_association')}</h2>
+    <h3 class="as-h3">{T('as_values')}</h3>
+    <ul class="as-values">{values}</ul>
+    <div class="as-two">
+      <div><h3 class="as-h3">{T('as_purpose')}</h3><p>{L(cfg['purpose_intro'])}</p><ul class="as-list">{purpose}</ul></div>
+      <div><h3 class="as-h3">{T('as_funding')}</h3><p>{L(cfg['funding'])}</p></div>
+    </div>
+    <h3 class="as-h3">{T('as_organs')}</h3>
+    <ul class="as-organs">{"".join(organ(o) for o in cfg["organs"])}</ul>
+  </section>
+
+  <section id="charter" class="as-section as-charter" aria-labelledby="h-charter">
+    <h2 id="h-charter" class="section-head">{T('as_charter_title')}</h2>
+    <div class="as-charter-lead">{comm_icon("world", "comm-icon as-world")}<div>
+      <p class="as-kicker">{T('as_principle')}</p><p class="as-principle">{L(ch['principle'])}</p>
+      <p class="muted">{L(ch['background'])}</p></div></div>
+    <div class="as-two">
+      <div><h3 class="as-h3">{T('as_principles')}</h3><ul class="as-list as-keyed">{principles}</ul></div>
+      <div><h3 class="as-h3">{T('as_fields')}</h3><p>{L(ch['fields_intro'])}</p><ul class="as-list as-keyed">{fields}</ul></div>
+    </div>
+    <p class="as-closing">{L(ch['closing'])}</p>
+    <p class="as-files">{T('as_charter_pdf')}: {charter_pdfs}</p>
+    <h3 class="as-h3">{T('as_commitments')}</h3>
+    <ul class="as-list as-links">{commitments}</ul>
+  </section>
+
+  <section id="assembly" class="as-section" aria-labelledby="h-assembly">
+    <h2 id="h-assembly" class="section-head">{T('as_assembly')}</h2>
+    <p>{L(asm['intro'])}</p>
+    <ol class="as-steps">{steps}</ol>
+    <div class="as-decides"><p><strong>{L(asm['decides_intro'])}</strong></p><ul class="as-list as-cols">{decides}</ul></div>
+    <h3 class="as-h3">{T('as_past')}</h3>
+    <p class="muted as-lock-note">{LOCK} {T('as_members_only')}</p>
+    <ol class="as-gas">{past}</ol>
+  </section>
+
+  <section id="documents" class="as-section" aria-labelledby="h-documents">
+    <h2 id="h-documents" class="section-head">{T('as_documents')}</h2>
+    <div class="as-docs">
+      <div><h3 class="as-h3">{T('as_statutes')}</h3><ul class="as-list as-links">{"".join(f"<li>{file_link(x['file'], loc(x['label'], lang))}</li>" for x in docs['statutes'])}</ul>
+        <p class="muted">{L(docs['statutes_note'])}</p></div>
+      <div><h3 class="as-h3">{T('as_regulations')}</h3><ul class="as-list as-links">{"".join(f"<li>{file_link(x['file'], loc(x['label'], lang))}</li>" for x in docs['regulations'])}</ul>
+        <p class="muted">{L(docs['regulations_note'])}</p></div>
+      <div><h3 class="as-h3">{T('as_reports')}</h3><ul class="as-reports">{reports}</ul></div>
+    </div>
+    <p class="muted as-note">{T('as_translation')}</p>
+  </section>
+</div>"""
+    return shell(f"{T('tab_association')} | {ORG}", body, 2, loc(cfg["title"], lang), tab="association", lang=lang,
+                 page="association/", scripts=("association.js",))
+
+
 def members_page(lang: str = "en", tiles: list[dict] | None = None, count: int = 0) -> str:
     """/<lang>/members/: every member organisation with its logo, searchable and filtered by innovation
     group and sector, as on the former logo wall (data: events.member_item, see web/members.py)."""
@@ -1769,7 +1933,7 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     for lang in LANGS:
         pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
                  "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang),
-                 "members/": members_page(lang, m_tiles, m_count)}
+                 "members/": members_page(lang, m_tiles, m_count), "association/": association_page(lang, members=m_count)}
         for path, html_text in pages.items():
             (out / lang / path).mkdir(parents=True, exist_ok=True)
             (out / lang / path / "index.html").write_text(html_text)

@@ -4,6 +4,8 @@
 //                              &mode=download gives the one-hour download link instead)
 //   GET /deck?me=1             signed-in visitor -> { email, access: "staff"|"member"|"participant"|"none", events }
 //   GET /deck?health=1         anyone -> { graph: "ok" | error } (checks the Microsoft connection, no data)
+//   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
+//                              anyone for a public one -> { url, filename, kind } like a deck
 //
 // Access rules live in the database (events.access_reason). Microsoft credentials
 // (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) are Edge Function secrets; the app
@@ -146,6 +148,36 @@ async function deck(req: Request, email: string, id: string, mode: string): Prom
   }
 }
 
+async function doc(req: Request, email: string | null, key: string, mode: string): Promise<Response> {
+  if (!/^[a-z0-9-]{3,60}$/.test(key)) return json(req, 400, { error: "bad_key" });
+  const [d] = await sql`select drive_id, item_id, filename, public from events.member_doc where key = ${key}`;
+  if (!d) return json(req, 404, { error: "not_found" });
+  let reason: string | null = d.public ? "public" : null;
+  if (!reason) {
+    if (!email) return json(req, 401, { error: "sign_in" });
+    const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_member_email(${email}) member`;
+    reason = r.staff ? "staff" : r.member ? "member" : null;
+  }
+  if (email && !d.public) {   // public documents are not logged (Privacy page)
+    await sql`insert into events.download_log (deck_id, email, granted, reason)
+              values (null, ${email}, ${reason !== null}, ${"doc " + key + ": " + (reason ?? "denied")})`;
+  }
+  if (!reason) return json(req, 403, { error: "no_access" });
+  try {
+    if (mode !== "download") {
+      try {
+        return json(req, 200, { url: await viewUrl(d.drive_id, d.item_id), filename: d.filename, kind: "view" });
+      } catch (e) {
+        console.warn("preview failed, falling back to download", key, (e as Error).message);
+      }
+    }
+    return json(req, 200, { url: await downloadUrl(d.drive_id, d.item_id), filename: d.filename, kind: "download" });
+  } catch (e) {
+    console.error("doc link failed", key, (e as Error).message);
+    return json(req, 502, { error: "file_unavailable" });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "GET") return json(req, 405, { error: "method" });
@@ -153,6 +185,8 @@ Deno.serve(async (req) => {
   try {
     if (url.searchParams.has("health")) return await health(req);
     const email = await signedInEmail(req);
+    const key = url.searchParams.get("doc");
+    if (key) return await doc(req, email, key, url.searchParams.get("mode") ?? "view");
     if (!email) return json(req, 401, { error: "sign_in" });
     if (url.searchParams.has("me")) return await me(req, email);
     const id = url.searchParams.get("id");

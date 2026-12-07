@@ -416,13 +416,13 @@ def test_language_pages_switch_and_alternates():
         assert "—" not in page
     de = b.home_page([], date(2026, 12, 7), lang="de")
     assert '>Über uns</a>' in de and '>Anmelden</button>' in de and "Unterstützt von" in de
-    assert 'href="../de/membership/">Über uns</a>' in de and 'href="../de/imprint/">Impressum</a>' in de
+    assert 'href="../de/association/">Über uns</a>' in de and 'href="../de/imprint/">Impressum</a>' in de
     # tab order: Events, Knowledge, Pulse, Services, About
     order = [de.index(f'>{x}</a>') for x in ("Events", "Knowledge", "Services", "Über uns")]
     assert order == sorted(order) and 'class="sub-tabs"' not in de
     # About pages carry the sub-tabs, the current one marked
     team = b.team_page("de")
-    assert '<a class="hub-tab is-on" href="../../de/membership/">Über uns</a>' in team
+    assert '<a class="hub-tab is-on" href="../../de/association/">Über uns</a>' in team
     assert team.index('>Mitgliedschaft</a>') < team.index('aria-current="page">Team</a>')   # membership first
     assert '<a class="sub-tab is-on" href="../../de/team/" aria-current="page">Team</a>' in team
     assert '<a class="sub-tab" href="../../de/membership/">Mitgliedschaft</a>' in team
@@ -672,7 +672,7 @@ def test_members_page_in_three_languages():
     # sub-tabs in the agreed order
     nav = en[en.index('<nav class="sub-tabs"'):]
     nav = nav[:nav.index("</nav>")]
-    i = [nav.index(f'/{k}/"') for k in ("membership", "members", "team", "imprint")]
+    i = [nav.index(f'/{k}/"') for k in ("association", "membership", "members", "team", "imprint")]
     assert i == sorted(i)
 
 
@@ -748,3 +748,66 @@ def test_assets_carry_a_content_version():
     page = b.pulse_page()
     for name in ("site.css", "tokens.css", "app.js", "pulse.js"):
         assert f"assets/{name}{b.ver(name)}" in page and b.ver(name).startswith("?v=")
+
+
+ASSOC = json.loads((Path(__file__).resolve().parent.parent / "config" / "association.json").read_text(encoding="utf-8"))
+ASSOC_FILES = Path(__file__).resolve().parent.parent / "web" / "static" / "files" / "association"
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            if not k.startswith("_"):
+                yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
+def test_association_config_complete():
+    """Every text has DE, FR and EN; every public file exists; no em dash, no EIT mandate."""
+    def langs(node, path=""):
+        if isinstance(node, dict):
+            if set(node) & {"de", "fr", "en"}:
+                assert set(node) >= {"de", "fr", "en"}, path
+                return
+            for k, v in node.items():
+                langs(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                langs(v, f"{path}[{i}]")
+    langs(ASSOC)
+    text = " ".join(_strings(ASSOC))
+    assert "\u2014" not in text and "EIT" not in text and " SFR" not in text
+    names = [m for m in set(__import__("re").findall(r"[a-z0-9-]+\.pdf", json.dumps(ASSOC)))]
+    assert names and all((ASSOC_FILES / n).is_file() for n in names), [n for n in names if not (ASSOC_FILES / n).is_file()]
+    keys = [k for a in ASSOC["assemblies"] for k in a.get("docs", [])]
+    assert len(keys) == len(set(keys)) and all(__import__("re").fullmatch(r"ga-\d{4}-[a-z]+", k) for k in keys)
+    for k in keys:
+        assert b.tr("doc_" + k.rsplit("-", 1)[1], "en"), k
+    dates = [a["date"] for a in ASSOC["assemblies"]]
+    assert dates == sorted(dates, reverse=True)
+
+
+def test_association_page_in_three_languages():
+    de = b.association_page("de", members=291)
+    assert "<h1>Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.</h1>" in de
+    assert "291 Mitglieder aus Forschung" in de and 'aria-current="page">Verein</a>' in de
+    assert 'data-doc="ga-2026-minutes"' in de and 'data-doc="annual-report-2022" data-public' in de
+    assert 'href="../../assets/files/association/statutes-de.pdf"' in de and "Ja 27, Nein 0, Enthaltungen 0" in de
+    assert 'href="../team/#h-board"' in de and "association.js" in de and "One Planetary Health" in de
+    assert "\u2014" not in de and "EIT" not in de
+    fr = b.association_page("fr")
+    assert "Assemblée des membres" in fr and "{n} membres issus" not in fr and "Membres issus de la recherche" in fr
+    assert "massgebend" not in fr
+    en = b.association_page("en")
+    assert "The largest innovation network in Swiss agro-food." in en and "1 September" not in en
+    assert "7 September 2026 &middot; PROGR Turnhalle, Bern" in en
+    # members-only documents carry no file link in the page, only a key
+    assert "01XDQB3E" not in de + fr + en and "sharepoint" not in (de + fr + en).lower()
+
+
+def test_privacy_mentions_association_documents():
+    assert "Association documents" in b.privacy_page()

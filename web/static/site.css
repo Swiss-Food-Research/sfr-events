@@ -184,10 +184,17 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
   .deck { flex-wrap: wrap; }
 }
 
-/* SFR events and Innovation Group meetings: the SFR symbol, faded, behind the date */
-.datebox-sfr { position: relative; overflow: hidden; isolation: isolate; }
-.datebox-sfr::before { content: ""; position: absolute; z-index: -1; inset: 8px;
-  background: url(img/symbol-sfr-black.svg) center / contain no-repeat; opacity: .14; }
+/* Who runs an event, at a glance: network events of Swiss Food Research in a dark box with the orange
+   arc of the logo, Innovation Group meetings in a light box with an orange base line, partner events dashed */
+.datebox-own, .datebox-ig { position: relative; overflow: hidden; isolation: isolate; }
+.datebox-own { background: var(--sfr-black); border-color: var(--sfr-black); }
+.datebox-own .d, .datebox-own .m, .datebox-own.datebox-year .y { color: var(--sfr-white); }
+.datebox-own .y { color: var(--sfr-paper-72); }
+.datebox-own::after { content: ""; position: absolute; z-index: -1; right: -14px; bottom: -14px; width: 34px; height: 34px;
+  border-radius: 50%; background: var(--sfr-orange); }
+.datebox-ig::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: var(--sfr-orange); }
+.datebox-ext { background: transparent; border-style: dashed; border-color: var(--border-strong); }
+.datebox-ext .d { color: var(--text-body); }
 
 /* Header tabs: Events | Radicle – Knowledge */
 .hub-tabs { display: flex; gap: var(--space-1); padding-left: var(--space-6); border-left: 1px solid var(--border-subtle); }
@@ -827,4 +834,86 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
   .np-col, .np-col + .np-col { padding: 0; border-left: 0; }
   .np-tools { width: 100%; }
   .np-tools input[type="search"] { flex: 1; width: auto; }
+}
+
+/* ------------------------------------------------------------------ association (About > Association) */
+.as-jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+.as-jump a { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill);
+  font-size: var(--text-sm); color: var(--text-heading); text-decoration: none; }
+.as-jump a:hover { border-color: var(--border-strong); }
+.as-section { scroll-margin-top: var(--space-16); }
+.as-h3 { font-size: var(--text-md); margin: var(--space-8) 0 var(--space-3); }
+.as-list { margin: var(--space-2) 0 0; padding-left: 1.2em; }
+.as-list li { margin-bottom: var(--space-2); }
+.as-keyed { list-style: none; padding: 0; }
+.as-keyed li { padding-left: var(--space-4); border-left: 3px solid var(--sfr-chip); }
+.as-keyed strong { display: block; color: var(--text-heading); }
+.as-links { list-style: none; padding: 0; }
+.as-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.as-values { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.as-value { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); background: var(--surface-card);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.as-value .comm-icon { color: var(--sfr-blue-02); width: 40px; height: 40px; }
+.as-value strong { font-size: var(--text-lg); color: var(--text-heading); }
+.as-value span { color: var(--text-muted); font-size: var(--text-sm); }
+.as-organs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.as-organ { padding: var(--space-4) var(--space-5); border-top: 3px solid var(--sfr-blue-01); background: var(--surface-card); }
+.as-organ h4 { font-size: var(--text-md); margin: 0 0 var(--space-2); }
+.as-organ h4 a { color: var(--text-heading); text-decoration: none; }
+.as-organ h4 a:hover { text-decoration: underline; }
+.as-organ p { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.as-charter-lead { display: flex; gap: var(--space-6); align-items: flex-start; padding: var(--space-6); background: var(--surface-sunken);
+  border-radius: var(--radius-lg); }
+.as-world { width: 72px; height: 72px; color: var(--sfr-blue-02); }
+.as-kicker { font-size: var(--text-xs); letter-spacing: var(--tracking-extended); text-transform: uppercase; color: var(--text-muted); margin: 0 0 var(--space-2); }
+.as-principle { font-size: var(--text-lg); color: var(--text-heading); font-weight: var(--weight-medium); margin: 0 0 var(--space-3); }
+.as-closing { font-weight: var(--weight-semibold); color: var(--text-heading); margin-top: var(--space-6); }
+.as-files { font-size: var(--text-sm); }
+.as-file { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); margin: 0 var(--space-1) var(--space-1) 0;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); font-size: var(--text-sm); color: var(--text-heading); text-decoration: none; }
+.as-file:hover { border-color: var(--border-strong); }
+.as-doc { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); margin: 0 var(--space-1) var(--space-1) 0;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: none; font: inherit; font-size: var(--text-sm);
+  color: var(--text-heading); cursor: pointer; }
+.as-doc:hover { border-color: var(--border-strong); }
+.as-doc.is-locked { background: var(--surface-sunken); }
+.as-lock { width: 12px; height: 12px; flex: none; }
+.as-signed-in .as-doc.is-locked { background: none; }
+.as-lock-note { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.as-steps { list-style: none; padding: 0; margin: var(--space-6) 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-4);
+  counter-reset: none; }
+.as-step { display: flex; flex-direction: column; gap: var(--space-2); position: relative; }
+.as-step-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--sfr-black); color: var(--sfr-white); font-weight: var(--weight-bold); }
+.as-step:not(:last-child)::after { content: ""; position: absolute; top: 16px; left: 40px; right: calc(-1 * var(--space-4) + 8px);
+  border-top: 2px solid var(--border-subtle); }
+.as-step h4 { font-size: var(--text-md); margin: 0; }
+.as-step p { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.as-decides { padding: var(--space-5); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.as-cols { columns: 2; column-gap: var(--space-8); }
+.as-gas { list-style: none; padding: 0; margin: 0; }
+.as-ga { display: grid; grid-template-columns: 88px 1fr; gap: var(--space-4); padding: var(--space-4) 0; border-top: 1px solid var(--border-subtle); }
+.as-ga-year { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--text-heading); line-height: 1; }
+.as-ga-when { margin: 0 0 var(--space-2); color: var(--text-muted); }
+.as-ga-docs { margin: 0; }
+.as-results { list-style: none; padding: 0; margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+.as-results li { padding: var(--space-1) 0; }
+.as-votes { color: var(--text-muted); white-space: nowrap; }
+.as-docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); }
+.as-docs .muted { font-size: var(--text-sm); }
+.as-reports { list-style: none; padding: 0; margin: 0; }
+.as-reports li { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-1) 0; }
+.as-report-year { width: 3.2em; font-weight: var(--weight-semibold); color: var(--text-heading); }
+.as-note { margin-top: var(--space-8); font-size: var(--text-sm); }
+@media (max-width: 900px) {
+  .as-steps { grid-template-columns: 1fr; }
+  .as-step { flex-direction: row; align-items: flex-start; }
+  .as-step:not(:last-child)::after { display: none; }
+  .as-organs, .as-docs { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .as-two, .as-values, .as-organs, .as-docs { grid-template-columns: 1fr; }
+  .as-cols { columns: 1; }
+  .as-charter-lead { flex-direction: column; }
+  .as-ga { grid-template-columns: 64px 1fr; }
 }
