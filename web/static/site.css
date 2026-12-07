@@ -702,6 +702,15 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
 .mb-benefit { display: flex; gap: var(--space-4); align-items: center; background: var(--surface-card); border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); font-size: var(--text-sm); }
 .mb-benefit .comm-icon { color: var(--sfr-blue-02); }
+.mb-benefit.has-link { padding: 0; }
+.mb-benefit > a { display: flex; gap: var(--space-4); align-items: center; width: 100%; height: 100%; box-sizing: border-box;
+  padding: var(--space-4) var(--space-5); color: inherit; text-decoration: none; border-radius: inherit; }
+.mb-benefit .mb-btext { flex: 1; }
+.mb-benefit .comm-icon, .mb-go { flex: none; }
+.mb-go { color: var(--text-muted); transition: transform .15s, color .15s; }
+.mb-benefit.has-link { transition: border-color .15s, box-shadow .15s; }
+.mb-benefit.has-link:hover, .mb-benefit.has-link:focus-within { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+.mb-benefit.has-link:hover .mb-go, .mb-benefit.has-link:focus-within .mb-go { color: var(--text-heading); transform: translateX(3px); }
 .mb-per { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-muted); }
 .mb-fees { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; }
 .mb-fee { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-5); }

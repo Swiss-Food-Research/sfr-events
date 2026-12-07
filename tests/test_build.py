@@ -487,7 +487,7 @@ def test_membership_page():
     for amount in ("CHF 28'000", "CHF 10'000", "CHF 1'700", "CHF 20'000", "CHF 150", "CHF 0", "CHF 200"):
         assert amount in page
     assert len(cfg["testimonials"]) == 7 and page.count('class="mb-quote"') == 7
-    assert len(cfg["benefits"]) == 9 and page.count('class="mb-benefit"') == 9
+    assert len(cfg["benefits"]) == 9 and page.count('class="mb-benefit has-link"') == 9
     for f in cfg["forms"].values():
         assert f'href="../../assets/{f}" download' in page and (b.ROOT / "static" / f).exists()
     for b_ in cfg["benefits"]:
@@ -724,3 +724,13 @@ def test_member_copy_downloads_only_changed_logos():
     assert got == ["u2", "u3"] and tried == 2 and failed == 0            # u1 unchanged: not downloaded
     assert rows[0]["logo"] == b"kept" and rows[1]["logo_ext"] == "webp" and rows[1]["logo_sha"]
     assert rows[2]["logo"] is None and problems == ["Broken AG: x.png: file is not a usable image (UnidentifiedImageError)"]
+
+
+def test_membership_benefits_link_to_services():
+    import json
+    m = json.loads(b.MEMBERSHIP_FILE.read_text())
+    st = json.loads(Path("data/services/structure.json").read_text())
+    assert all(x.get("service") in st["services"] for x in m["benefits"])      # every benefit names a real service
+    de = b.membership_page("de")
+    assert de.count('class="mb-benefit has-link"') == len(m["benefits"])
+    assert 'href="../services/?s=coach#svc-detail" data-track="membership_click" data-ref="benefit: coach"' in de

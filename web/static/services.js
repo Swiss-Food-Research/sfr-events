@@ -58,8 +58,13 @@
 
   // Start from the address, if it names a question or a service
   var p = new URLSearchParams(location.search);
-  if (p.get("q")) showQuestion(p.get("q"));
-  if (p.get("s")) showService(p.get("s"), false);
+  var startS = p.get("s"), startQ = p.get("q");
+  if (startS && !startQ) {   // a link to a service only (e.g. from the membership benefits): open a question that lists it
+    var holder = $('[data-panel] [data-svc="' + startS + '"]');
+    if (holder) startQ = holder.closest("[data-panel]").dataset.panel;
+  }
+  if (startQ) showQuestion(startQ);
+  if (startS) showService(startS, false);
 
   // Members and staff: the services where members get better terms
   document.addEventListener("sfr:session", function (e) {

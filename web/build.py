@@ -1502,8 +1502,13 @@ def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None
     T = lambda k: tr(k, lang)  # noqa: E731
     up = "../../"
     intro = "".join(f"<p>{esc(x)}</p>" for x in loc(cfg["intro"], lang))
-    benefits = "".join(f'<li class="mb-benefit">{comm_icon(b["icon"])}<span>{esc(loc(b["text"], lang))}</span></li>'
-                       for b in cfg["benefits"])
+    def benefit(b: dict) -> str:
+        inner = f'{comm_icon(b["icon"])}<span class="mb-btext">{esc(loc(b["text"], lang))}</span>'
+        if b.get("service"):   # opens that service on the Services page
+            inner = (f'<a href="../services/?s={esc(b["service"])}#svc-detail" data-track="membership_click" '
+                     f'data-ref="benefit: {esc(b["service"])}">{inner}<span class="mb-go" aria-hidden="true">&rarr;</span></a>')
+        return f'<li class="mb-benefit{" has-link" if b.get("service") else ""}">{inner}</li>'
+    benefits = "".join(benefit(b) for b in cfg["benefits"])
 
     def fee_group(g: dict) -> str:
         rows = "".join(f'<tr><th scope="row">{esc(loc(r[0], lang))}</th>'
