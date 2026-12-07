@@ -12,11 +12,11 @@
     ],
     "fr": [
       "Swiss Food Research est un réseau de compétences actif pour le transfert de connaissances et de technologies tout au long de la chaîne de valeur agroalimentaire suisse, face à la concurrence nationale et internationale.",
-      "Pont entre les instituts de recherche et les entreprises, nous cultivons un écosystème d'innovation : une communauté économique et scientifique issue de tous les maillons de la chaîne de valeur. Nous nous engageons pour un système agroalimentaire global, durable et tourné vers l'avenir, et alignons notre action sur notre charte."
+      "Pont entre les instituts de recherche et les entreprises, nous cultivons un écosystème d'innovation : une communauté économique et scientifique issue de tous les maillons de la chaîne de valeur. Nous nous engageons pour un système agroalimentaire holistique, durable et tourné vers l'avenir, et alignons notre action sur notre charte."
     ],
     "en": [
       "Swiss Food Research is an active competence network for knowledge and technology transfer along the Swiss agricultural and food value chain, in national and international competition.",
-      "As a bridge between research institutes and companies, we cultivate an ecosystem for innovation: an economic and scientific community drawn from every part of the value chain. We work for a holistic, sustainable and future-oriented food system and align what we do with our charter."
+      "As a bridge between research institutes and companies, we cultivate an ecosystem for innovation: an economic and scientific community drawn from every part of the value chain. We work for a holistic, sustainable and future-oriented agro-food system and align what we do with our charter."
     ]
   },
   "benefits_lead": {
@@ -32,7 +32,7 @@
     {"icon": "coin-money-funding", "service": "funding", "text": {"de": "Unterstützung bei Forschungs- und Förderanträgen, etwa bei Innosuisse oder dem BLW", "fr": "Soutien pour les demandes de recherche et de financement, par exemple auprès d'Innosuisse ou de l'OFAG", "en": "Support for research and funding applications, for example to Innosuisse or the FOAG"}},
     {"icon": "light-bulb", "service": "maas", "text": {"de": "Ideenscouting, Projektbegleitung und die Entwicklung marktfähiger Produkte", "fr": "Repérage d'idées, accompagnement de projets et développement de produits commercialisables", "en": "Idea scouting, project support and the development of marketable products"}},
     {"icon": "statistic-positive", "page": "pulse", "text": {"de": "Zugang zu Entwicklungen und Trends im nationalen und internationalen Foodsektor", "fr": "Accès aux évolutions et tendances du secteur alimentaire national et international", "en": "Access to developments and trends in the national and international food sector"}},
-    {"icon": "group-people", "service": "ig", "text": {"de": "Themenspezifischer Austausch in den Innovationsgruppen", "fr": "Échanges thématiques dans les groupes d'innovation", "en": "Topic-specific exchange in the innovation groups"}},
+    {"icon": "group-people", "service": "ig", "text": {"de": "Themenspezifischer Austausch in den Innovationsgruppen", "fr": "Échanges thématiques dans les groupes d'innovation", "en": "Topic-specific exchange in the Innovation Groups"}},
     {"icon": "discount", "service": "events", "text": {"de": "Vergünstigungen bei Veranstaltungen und Sichtbarkeit auf unseren Plattformen", "fr": "Réductions lors des événements et visibilité sur nos plateformes", "en": "Event discounts and visibility on our platforms"}}
   ],
   "fees": [
@@ -45,14 +45,14 @@
         [{"de": "100 bis 999.99 Mio. CHF", "fr": "100 à 999,99 millions de CHF", "en": "CHF 100 to 999.99 million"}, 6000],
         [{"de": "50 bis 99.99 Mio. CHF", "fr": "50 à 99,99 millions de CHF", "en": "CHF 50 to 99.99 million"}, 3000],
         [{"de": "5 bis 49.99 Mio. CHF", "fr": "5 à 49,99 millions de CHF", "en": "CHF 5 to 49.99 million"}, 1500],
-        [{"de": "0.5 bis 4.99 Mio. CHF, auch Landwirtschaftsbetriebe (ÖLN)", "fr": "0,5 à 4,99 millions de CHF, y compris exploitations agricoles (PER)", "en": "CHF 0.5 to 4.99 million, including farms (PEP)"}, 500],
+        [{"de": "Unter 5 Mio. CHF, auch Landwirtschaftsbetriebe (ÖLN)", "fr": "Moins de 5 millions de CHF, y compris exploitations agricoles (PER)", "en": "Under CHF 5 million, including farms (PEP)"}, 500],
         [{"de": "Unter 0.5 Mio. CHF und höchstens 3 Vollzeitstellen", "fr": "Moins de 0,5 million de CHF et au plus 3 EPT", "en": "Under CHF 0.5 million and at most 3 FTE"}, 150]
       ]
     },
     {
       "title": {"de": "Start-ups", "fr": "Start-up", "en": "Start-ups"},
       "rows": [
-        [{"de": "Erstes Geschäftsjahr", "fr": "Première année d'activité", "en": "First year in business"}, 0],
+        [{"de": "Erstes Geschäftsjahr", "fr": "Première année d'activité", "en": "First year in business"}, {"de": "kostenlos", "fr": "gratuit", "en": "free"}],
         [{"de": "Zweites und drittes Geschäftsjahr", "fr": "Deuxième et troisième années", "en": "Second and third year"}, {"de": "nach Umsatz wie Firmen", "fr": "selon le chiffre d'affaires, comme les entreprises", "en": "by turnover, as companies"}],
         [{"de": "Doppelmitgliedschaft mit Crowdfoods, erstes bis drittes Jahr", "fr": "Double adhésion avec Crowdfoods, de la première à la troisième année", "en": "Double membership with Crowdfoods, first to third year"}, 200]
       ]
@@ -65,7 +65,7 @@
         [{"de": "Bis zu 3 Institute oder Labore", "fr": "Jusqu'à 3 instituts ou laboratoires", "en": "Up to 3 institutes or labs"}, 5000],
         [{"de": "Bis zu 5 Institute oder Labore", "fr": "Jusqu'à 5 instituts ou laboratoires", "en": "Up to 5 institutes or labs"}, 8000],
         [{"de": "Bis zu 10 Institute oder Labore", "fr": "Jusqu'à 10 instituts ou laboratoires", "en": "Up to 10 institutes or labs"}, 14000],
-        [{"de": "Mehr als 10 Institute oder Labore", "fr": "Plus de 10 instituts ou laboratoires", "en": "More than 10 institutes or labs"}, 20000]
+        [{"de": "Mehr als 10 Institute oder Labore (nach Absprache)", "fr": "Plus de 10 instituts ou laboratoires (à discuter)", "en": "More than 10 institutes or labs (to be agreed)"}, 20000]
       ]
     },
     {
@@ -103,18 +103,18 @@
     {"name": "Ronald Herculeijns", "role": {"de": "Sales & Marketing, Swiss Alpine Fish AG", "fr": "Sales & Marketing, Swiss Alpine Fish AG", "en": "Sales & Marketing, Swiss Alpine Fish AG"},
      "quote": {"de": "Kleine Start-ups mit geringen finanziellen Ressourcen können gerade von solchen Netzwerken profitieren, wo Erfahrungen ausgetauscht werden.",
                "fr": "Les petites start-up aux ressources financières limitées profitent justement de ces réseaux où l'on échange des expériences.",
-               "en": "Small start-ups with limited financial resources benefit most from networks like this, where experience is shared."}},
-    {"name": "Dr. Susanne Vogelgsang", "role": {"de": "Leiterin Forschungsgruppe Ökologischer Pflanzenschutz im Ackerbau, Agroscope", "fr": "Responsable du groupe de recherche Protection écologique des cultures, Agroscope", "en": "Head of the Ecological Plant Protection in Arable Crops research group, Agroscope"},
+               "en": "Small start-ups with limited financial resources can benefit especially from networks like this, where experience is shared."}},
+    {"name": "Dr. Susanne Vogelgsang", "role": {"de": "Leiterin Forschungsgruppe Ökologischer Pflanzenschutz im Ackerbau, Agroscope", "fr": "Responsable du groupe de recherche Protection écologique des végétaux en grandes cultures, Agroscope", "en": "Head of the Ecological Plant Protection in Arable Crops research group, Agroscope"},
      "quote": {"de": "Swiss Food Research begleitet uns bei der Lancierung von Projekten, die den nachhaltigen Getreideanbau unterstützen und der Schweizer Land- und Ernährungswirtschaft neue Differenzierungsmöglichkeiten geben.",
                "fr": "Swiss Food Research nous accompagne dans le lancement de projets qui soutiennent une culture durable des céréales et ouvrent de nouvelles possibilités de différenciation à la filière agroalimentaire suisse.",
                "en": "Swiss Food Research supports us in launching projects that promote sustainable cereal growing and give Swiss agriculture and food new ways to stand out."}},
     {"name": "Prof. Dr. Susanne Miescher Schwenninger", "role": {"de": "Forschungsgruppe Lebensmittel-Biotechnologie, ZHAW Life Sciences", "fr": "Groupe de recherche Biotechnologie alimentaire, ZHAW Life Sciences", "en": "Food Biotechnology research group, ZHAW Life Sciences"},
      "quote": {"de": "Der Einsatz von funktionellen Kulturen in klassischen und neuen Anwendungen führt zu Produkten mit gesteigerter Wertigkeit. In verschiedenen Innovationsgruppen von Swiss Food Research fliesst dieses Know-how ein und führt zu neuen Projekten.",
                "fr": "L'utilisation de cultures fonctionnelles dans des applications classiques et nouvelles donne des produits à plus forte valeur. Ce savoir-faire nourrit plusieurs groupes d'innovation de Swiss Food Research et débouche sur de nouveaux projets.",
-               "en": "Using functional cultures in classic and new applications leads to products of higher value. This know-how feeds into several Swiss Food Research innovation groups and leads to new projects."}},
+               "en": "Using functional cultures in classic and new applications leads to products of higher value. This know-how feeds into several Swiss Food Research Innovation Groups and leads to new projects."}},
     {"name": "Ralf Schönung", "role": {"de": "CEO, Vitarbo AG, Arbon", "fr": "CEO, Vitarbo AG, Arbon", "en": "CEO, Vitarbo AG, Arbon"},
      "quote": {"de": "Das Projekt «Proteingewinnung aus Moringa» nimmt Fahrt auf, auch dank der Vernetzung in den Innovationsgruppen. Wir sind Swiss Food Research sehr dankbar für die Begleitung auf dem Weg.",
                "fr": "Le projet « Extraction de protéines à partir du moringa » prend de l'élan, notamment grâce aux contacts noués dans les groupes d'innovation. Nous remercions Swiss Food Research de nous accompagner sur ce chemin.",
-               "en": "The project \"Protein extraction from moringa\" is gathering speed, partly thanks to the contacts made in the innovation groups. We are very grateful to Swiss Food Research for its support along the way."}}
+               "en": "The project \"Protein extraction from moringa\" is gathering speed, partly thanks to the contacts made in the Innovation Groups. We are very grateful to Swiss Food Research for its support along the way."}}
   ]
 }

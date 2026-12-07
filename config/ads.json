@@ -5,7 +5,7 @@
   "membership": {
     "enabled": true,
     "label": "Swiss Food Research membership",
-    "headline": "Your organisation in 12 Innovation Groups, with 280+ member organisations",
+    "headline": "Your organisation in 12 Innovation Groups, with 290+ member organisations",
     "body": "Members join every Innovation Group meeting at no extra cost, open the presentations, and get coaching, funding support and Radicle – Knowledge. Non-members attend twice for free.",
     "cta": "Become a member",
     "href": "/membership/"
@@ -17,7 +17,7 @@
       "headline": "A neutral expert who sharpens your innovation question",
       "body": "You leave with clear next steps, contacts and funding options.",
       "cta": "Book a session",
-      "href": "https://www.swissfoodresearch.ch/de/agro-food-innovations-services/coaching/"
+      "href": "/en/services/#book"
     },
     "funding": {
       "enabled": true,
@@ -25,7 +25,7 @@
       "headline": "Over 100 funding instruments in Switzerland. We help you find the right one and win it",
       "body": "Bring your project idea to a coaching session. We match it to the scheme and review your proposal before you submit.",
       "cta": "Book a session",
-      "href": "https://www.swissfoodresearch.ch/de/agro-food-innovations-services/coaching/"
+      "href": "/en/services/#book"
     },
     "novel_food": {
       "enabled": true,
@@ -33,7 +33,7 @@
       "headline": "Find out early whether your food needs novel-food authorisation",
       "body": "Bring a short product description. We check it against the EU and Swiss rules and document the result.",
       "cta": "Book a session",
-      "href": "https://www.swissfoodresearch.ch/de/agro-food-innovations-services/coaching/"
+      "href": "/en/services/#book"
     },
     "maas": {
       "enabled": true,
@@ -81,7 +81,7 @@
       "headline": "A map of the partners your idea needs, and warm introductions to them",
       "body": "We break your idea into the roles it needs, find candidates for each and introduce you.",
       "cta": "Book a session",
-      "href": "https://www.swissfoodresearch.ch/de/agro-food-innovations-services/coaching/"
+      "href": "/en/services/#book"
     }
   },
   "general": ["coaching", "funding"],

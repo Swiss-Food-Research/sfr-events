@@ -27,7 +27,7 @@
  },
  "innovation_groups": {
   "eyebrow": "Our core business",
-  "title": "Innovation groups: where innovation starts.",
+  "title": "Innovation Groups: where innovation starts.",
   "text": "In twelve topic groups, firms, researchers and startups meet twice a year, often at a member's site. They share problems, test ideas and start joint projects, with our help on partners and funding.",
   "facts": [
    {
@@ -57,7 +57,7 @@
    "Proteins4Future",
    "Sustainable Nutrition"
   ],
-  "button": "All innovation groups",
+  "button": "All Innovation Groups",
   "guest_note": "Not a member yet? Join twice as a guest, free of charge."
  },
  "links": {
@@ -108,11 +108,11 @@
  },
  "services": {
   "ig": {
-   "title": "Innovation groups",
+   "title": "Innovation Groups",
    "line": "Meet the companies and researchers working on your problem, in twelve topic groups that turn shared challenges into joint projects.",
    "audience": "Members; guests twice for free",
    "blurb": "Twelve groups, from insects to coffee, bring firms, research and startups to one table twice a year, often at a member's site. They share problems, test ideas and start joint projects. More than 1'000 participants a year.",
-   "button": "See the innovation groups"
+   "button": "See the Innovation Groups"
   },
   "coach": {
    "title": "1:1 coaching",
@@ -204,7 +204,7 @@
    "title": "AgrarMarktPionier",
    "line": "Six months to test a farm idea on the market.",
    "audience": "Farms",
-   "blurb": "Up to twelve coaching sessions and real customer conversations. The next round is planned for 2027."
+   "blurb": "Up to twelve coaching sessions and real customer conversations. A new round may open in 2027; the decision is still open."
   },
   "nextgen": {
    "title": "Next Gen",

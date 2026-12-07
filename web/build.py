@@ -296,6 +296,29 @@ def ver(name: str) -> str:
     return "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:10] if f.exists() else ""
 
 
+_FR_PUNCT = re.compile(r"(&[#\w]+;)|(?<=[\w\u00bb)%\u2019'])[ \u00a0]?([;:!?])(?=[\s]|$)")
+
+
+def fr_typography(html: str) -> str:
+    """French pages: a narrow no-break space before ; : ! ? in visible text (Swiss French typography), applied
+    once at the end so every source (config files, i18n, inline texts) follows it. Tags, scripts, styles,
+    entities, times (9:30) and addresses (https:) stay as they are."""
+    out, skip = [], False
+    for part in re.split(r"(<[^>]+>)", html):
+        if part.startswith("<"):
+            low = part[:8].lower()
+            if low.startswith(("<script", "<style")):
+                skip = True
+            elif low.startswith(("</scrip", "</style")):
+                skip = False
+            out.append(part)
+        elif skip or not part.strip():
+            out.append(part)
+        else:
+            out.append(_FR_PUNCT.sub(lambda m: m.group(1) or "\u202f" + m.group(2), part))
+    return "".join(out)
+
+
 def shell(title: str, body: str, depth: int, description: str = "", tab: str = "events",
           scripts: tuple[str, ...] = (), styles: tuple[str, ...] = (), body_class: str = "",
           lang: str = "en", page: str | None = None) -> str:
@@ -362,7 +385,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     body_attr = f' class="{body_class}"' if body_class else ""
     T = lambda k: tr(k, lang)  # noqa: E731
     cfg = json.dumps({"supabaseUrl": SUPABASE_URL, "key": PUBLISHABLE_KEY, "lang": lang, "up": up})
-    return f"""<!doctype html>
+    html = f"""<!doctype html>
 <html lang="{HTML_LANG[lang] if multi else 'en'}">
 <head>
 <meta charset="utf-8">
@@ -438,6 +461,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 </body>
 </html>
 """
+    return fr_typography(html) if lang == "fr" and multi else html
 
 
 # --------------------------------------------------------------------------- listing
@@ -624,7 +648,7 @@ def services_page(data: dict | None = None, home: dict | None = None, lang: str 
         if svcs[k].get("member_advantage"):
             out.append(f'<span class="svc-badge svc-badge-member">{esc(ui["member_badge"])}</span>')
         if svcs[k].get("pilot"):
-            out.append('<span class="svc-badge svc-badge-pilot">Pilot</span>')
+            out.append(f'<span class="svc-badge svc-badge-pilot">{"Pilote" if lang == "fr" else "Pilot"}</span>')
         return f'<span class="svc-badges">{"".join(out)}</span>' if out else ""
 
     def card(k: str, best: bool = False, compact: bool = False, plain: bool = False) -> str:
@@ -1375,7 +1399,7 @@ presentations of their event. A registration leaves the hub when it is removed t
 registered, once at least five member organisations have. Registrations from other organisations are
 only counted. No person is named. A member organisation that does not want to appear can write to
 <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
-<p>The members page lists the member organisations of {ORG} with their logo, website, innovation groups
+<p>The members page lists the member organisations of {ORG} with their logo, website, Innovation Groups
 and sector, copied once a week from the association's member records in monday.com. Individual members
 (natural persons) are never listed. Logos belong to the members and are shown only to document their membership.</p>
 <p>The ti.to and Eventbrite sign-up forms load only when you open them on an event page; their own

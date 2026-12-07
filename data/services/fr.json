@@ -97,7 +97,7 @@
   },
   "farm": {
    "label": "Je gère une exploitation agricole.",
-   "hint": "De l'idée à la ferme au projet",
+   "hint": "De l'idée agricole au projet",
    "heading": "Un accompagnement pour votre exploitation"
   },
   "rules": {
@@ -148,7 +148,7 @@
   },
   "farm": {
    "title": "Accompagnement des agricultrices et agriculteurs",
-   "line": "Un soutien confidentiel, de l'idée à la ferme jusqu'au projet financé.",
+   "line": "Un soutien confidentiel, de l'idée agricole jusqu'au projet financé.",
    "audience": "Exploitations agricoles",
    "blurb": "Une première rencontre à la ferme clarifie le problème, la solution, les partenaires et le financement. Nous signons un accord de confidentialité et restons à vos côtés jusqu'au lancement du projet."
   },
@@ -185,7 +185,7 @@
    "line": "Des professionnels de la restauration vous aident à développer un produit ou à améliorer une recette.",
    "audience": "Entreprises alimentaires",
    "blurb": "Des cuisinières et cuisiniers testent votre produit en cuisine professionnelle et donnent un retour franc sur le goût et la manipulation.",
-   "when": "Quand: la restauration est votre canal. Complète MaaS et Route2Market."
+   "when": "Quand: si la restauration est votre canal. Complète MaaS et Route2Market."
   },
   "eco": {
    "title": "Ecosystem Map",
@@ -204,7 +204,7 @@
    "title": "AgrarMarktPionier",
    "line": "Six mois pour tester de manière structurée une idée agricole sur le marché.",
    "audience": "Exploitations agricoles",
-   "blurb": "Jusqu'à douze séances de coaching et de vrais entretiens avec des clients. La prochaine édition est prévue pour 2027."
+   "blurb": "Jusqu'à douze séances de coaching et de vrais entretiens avec des clients. Une nouvelle édition est possible en 2027; la décision n'est pas encore prise."
   },
   "nextgen": {
    "title": "Next Gen",

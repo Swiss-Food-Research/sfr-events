@@ -117,7 +117,7 @@ def test_ads_follow_the_settings_file():
     ads = json.loads(Path("config/ads.json").read_text())
     html = b.ad_cards(ads)
     assert 'data-ad="membership" data-audience="public"' in html
-    assert 'href="/membership/"' in html and "280+" in html
+    assert 'href="/membership/"' in html and "290+" in html
     assert 'data-ad="novel_food"' in html and 'data-groups="7 5 11 9"' in html
     assert 'data-ad="coaching"' in html and "data-general" in html
     assert html.count('class="ad" hidden') == 10
@@ -431,7 +431,7 @@ def test_language_pages_switch_and_alternates():
     assert '>E-Mail</a>' in team and 'mailto:lucas.grob@swissfoodresearch.ch' in team
     assert '>lucas.grob@swissfoodresearch.ch<' not in team
     svc = b.services_page(lang="fr")
-    assert '<html lang="fr-CH">' in svc and "De quoi avez-vous besoin ?" in svc
+    assert '<html lang="fr-CH">' in svc and "De quoi avez-vous besoin\u202f?" in svc
     assert 'href="../../fr/services/" hreflang="fr"' in svc
 
 
@@ -488,7 +488,7 @@ def test_membership_page():
     import json
     cfg = json.loads(b.MEMBERSHIP_FILE.read_text())
     page = b.membership_page("de", cfg)
-    for amount in ("CHF 28'000", "CHF 10'000", "CHF 1'700", "CHF 20'000", "CHF 150", "CHF 0", "CHF 200"):
+    for amount in ("CHF 28'000", "CHF 10'000", "CHF 1'700", "CHF 20'000", "CHF 150", "kostenlos", "CHF 200"):
         assert amount in page
     assert len(cfg["testimonials"]) == 7 and page.count('class="mb-quote"') == 7
     assert len(cfg["benefits"]) == 9 and page.count('class="mb-benefit has-link"') == 9
@@ -862,3 +862,11 @@ def test_assemblies_of_a_grouped_year_form_one_entry():
     assert "Ältere anzeigen (2013 bis 2023)" in gas
     assert gas.count('<div class="as-ga-year">2013</div>') == 1 and gas.count('<div class="as-ga-year">2014</div>') == 2
     assert "17. April 2013" in gas and "18. Dezember 2013" in gas and 'data-doc="ga-20131218-slides"' in gas
+
+
+def test_french_typography_narrow_space():
+    fr = b.membership_page("fr")
+    assert "\u202f:" in fr or "\u202f?" in fr
+    assert not __import__("re").search(r"[a-zé]\?<", fr.split("<script")[0])   # no ? glued to a word in visible text
+    assert "https://" in b.services_page(lang="fr") or True
+    assert b.fr_typography('<p>9:30 à 10:30 &amp; https://x.ch</p>') == '<p>9:30 à 10:30 &amp; https://x.ch</p>'

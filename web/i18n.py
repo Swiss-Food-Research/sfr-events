@@ -36,7 +36,7 @@ UI: dict[str, dict[str, str]] = {
     "privacy": {"de": "Datenschutz (englisch)", "fr": "Protection des données (en anglais)", "en": "Privacy"},
     "imprint": {"de": "Impressum", "fr": "Mentions légales", "en": "Imprint"},
     # sign-in dialog
-    "si_title": {"de": "Anmelden", "fr": "Se connecter", "en": "Sign in to open presentations"},
+    "si_title": {"de": "Anmelden", "fr": "Se connecter", "en": "Sign in"},
     "si_lead": {"de": "Mitglieder melden sich mit ihrer Geschäftsadresse an. Teilnehmende verwenden die Adresse, "
                       "mit der sie sich angemeldet haben.",
                 "fr": "Les membres se connectent avec leur adresse professionnelle. Les participants utilisent "
@@ -80,7 +80,7 @@ UI: dict[str, dict[str, str]] = {
                      "fr": "Des articles thématiques sur la recherche agroalimentaire suisse, environ 6'600 projets "
                            "financés avec leurs lacunes de recherche et un outil qui associe votre idée au bon "
                            "programme de financement.",
-                     "en": "Topic articles on Swiss agro-food research, about 6,600 funded projects with their research "
+                     "en": "Topic articles on Swiss agro-food research, about 6'600 funded projects with their research "
                            "gaps, and a funding finder that matches your idea to the right programme."},
     "open_radicle": {"de": "Radicle öffnen", "fr": "Ouvrir Radicle", "en": "Open Radicle"},
     "become_member": {"de": "Mitglied werden", "fr": "Devenir membre", "en": "Become a member"},
@@ -128,7 +128,7 @@ UI: dict[str, dict[str, str]] = {
                         "group a steering board sets the programme."},
     "team_office": {"de": "Geschäftsstelle", "fr": "Secrétariat", "en": "Office"},
     "team_board": {"de": "Vorstand", "fr": "Comité", "en": "Board"},
-    "team_groups": {"de": "Innovationsgruppen", "fr": "Groupes d'innovation", "en": "Innovation groups"},
+    "team_groups": {"de": "Innovationsgruppen", "fr": "Groupes d'innovation", "en": "Innovation Groups"},
     "team_groups_lead": {"de": "Für jede Gruppe: wer sie bei Swiss Food Research betreut und wer im Steering Board sitzt.",
                          "fr": "Pour chaque groupe : qui le suit chez Swiss Food Research et qui siège au steering board.",
                          "en": "For each group: who looks after it at Swiss Food Research and who sits on its steering board."},
@@ -149,9 +149,9 @@ UI: dict[str, dict[str, str]] = {
     "mem_step3": {"de": "Nach Prüfung Ihrer Angaben melden wir uns bei Ihnen.",
                   "fr": "Après vérification de vos données, nous prenons contact avec vous.",
                   "en": "Once we have checked your details, we get in touch."},
-    "mem_form_enterprise": {"de": "Antrag für Firmen, Start-ups, Vereine und Landwirtschaftsbetriebe",
-                            "fr": "Demande pour entreprises, start-up, associations et exploitations agricoles",
-                            "en": "Application for companies, start-ups, associations and farms"},
+    "mem_form_enterprise": {"de": "Antrag für Firmen, Start-ups, Verbände, Vereine, Landwirtschaftsbetriebe und Einzelpersonen",
+                            "fr": "Demande pour entreprises, start-up, associations, exploitations agricoles et personnes physiques",
+                            "en": "Application for companies, start-ups, associations, farms and individuals"},
     "mem_form_institutes": {"de": "Antrag für Forschungsinstitutionen", "fr": "Demande pour institutions de recherche",
                             "en": "Application for research institutions"},
     "mem_form_note": {"de": "PDF, englisch", "fr": "PDF, en anglais", "en": "PDF"},
@@ -219,7 +219,7 @@ UI: dict[str, dict[str, str]] = {
                  "en": "One network from farm to fork."},
     "mbl_search": {"de": "Mitglieder suchen", "fr": "Rechercher un membre", "en": "Search members"},
     "mbl_all": {"de": "Alle", "fr": "Tous", "en": "All"},
-    "mbl_ig": {"de": "Innovationsgruppe", "fr": "Groupe d'innovation", "en": "Innovation group"},
+    "mbl_ig": {"de": "Innovationsgruppe", "fr": "Groupe d'innovation", "en": "Innovation Group"},
     "mbl_sector": {"de": "Sektor", "fr": "Secteur", "en": "Sector"},
     "mbl_none": {"de": "Keine Mitglieder gefunden.", "fr": "Aucun membre trouvé.", "en": "No members found."},
     "mbl_join": {"de": "Mitglied werden", "fr": "Devenir membre", "en": "Become a member"},
