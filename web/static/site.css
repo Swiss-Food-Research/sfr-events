@@ -590,12 +590,12 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 @media (max-width: 900px) { .lang-switch { order: 2; margin-left: auto; } }
 
 /* ------------------------------------------------------------------ team page */
-.tm-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.tm-card { display: flex; gap: var(--space-4); align-items: flex-start; background: var(--surface-card); border: 1px solid var(--border-subtle);
+.tm-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.tm-card { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; background: var(--surface-card); border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-xs); }
-.tm-photo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; }
+.tm-photo { width: 144px; height: 144px; border-radius: 50%; object-fit: cover; flex: none; }
 .tm-initials { display: inline-flex; align-items: center; justify-content: center; background: var(--sfr-blue-01); color: var(--sfr-white);
-  font-weight: var(--weight-semibold); font-size: var(--text-md); letter-spacing: 0.02em; }
+  font-weight: var(--weight-semibold); font-size: var(--text-2xl); letter-spacing: 0.02em; }
 .tm-name { font-size: var(--text-md); margin: 0 0 2px; }
 .tm-role { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: var(--text-sm); }
 .tm-links { margin: 0; font-size: var(--text-xs); line-height: 1.6; overflow-wrap: anywhere; }
@@ -666,7 +666,7 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .mb-who strong { color: var(--text-heading); font-weight: var(--weight-semibold); }
 .mb-table td.mb-text { white-space: normal; font-weight: var(--weight-medium); max-width: 16ch; }
 .tm-with-photo { display: flex; align-items: center; gap: var(--space-3); }
-.tm-mphoto { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
+.tm-mphoto { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; }
 
 /* ------------------------------------------------------------------ sub-tabs (About: Team, Membership, Imprint) */
 .sub-tabs { border-top: 1px solid var(--border-subtle); background: var(--sfr-white); }
