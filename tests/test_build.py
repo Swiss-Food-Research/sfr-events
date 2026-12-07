@@ -440,6 +440,8 @@ def test_team_page():
         assert b.esc(p["name"]) in page and f'mailto:{p["email"]}' in page
     assert "Präsident" in page and "Wolfram Brück" in page
     assert page.index("Wolfram Brück") < page.index("Frank Burose")          # president first
+    assert 'class="tm-mphoto" src="../../assets/img/team/wolfram-bruck.jpg"' in page
+    assert page.count('class="tm-mphoto"') == 1                            # only the president has a photo
     for g in cfg["groups"]:
         assert f'id="ig-{g["key"]}"' in page
         for m in g["steering"]:

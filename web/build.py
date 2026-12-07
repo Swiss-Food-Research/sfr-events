@@ -1417,6 +1417,9 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
     def member(p: dict) -> str:
         badge = f' <span class="tm-badge">{T("team_president")}</span>' if p.get("president") else ""
         org = f'<span class="tm-org">{esc(p["org"])}</span>' if p.get("org") else ""
+        if p.get("photo"):
+            return (f'<li class="tm-with-photo"><img class="tm-mphoto" src="{up}assets/img/team/{esc(p["photo"])}" alt="" loading="lazy">'
+                    f'<span><span class="tm-mname">{esc(p["name"])}</span>{badge}{org}</span></li>')
         return f'<li><span class="tm-mname">{esc(p["name"])}</span>{badge}{org}</li>'
 
     def group(g: dict) -> str:

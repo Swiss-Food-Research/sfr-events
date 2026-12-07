@@ -730,3 +730,5 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
 .mb-who { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
 .mb-who strong { color: var(--text-heading); font-weight: var(--weight-semibold); }
 .mb-table td.mb-text { white-space: normal; font-weight: var(--weight-medium); max-width: 16ch; }
+.tm-with-photo { display: flex; align-items: center; gap: var(--space-3); }
+.tm-mphoto { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
