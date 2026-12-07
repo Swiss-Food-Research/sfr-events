@@ -1,5 +1,5 @@
 {
- "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (null shows initials). board: the association's board. groups: each innovation group with the SFR staff who lead it and its steering board, seeded from the monday board People (column Steering board) on 7 December 2026. Only what is public goes here: names, organisations and, for staff, email and LinkedIn. Change it by asking Claude; a push republishes the site in about 10 minutes.",
+ "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (square, 480 px; null shows initials; portraits come from the SFR photo library, 02_Photo Library/01_Portraits). board: the association's board. groups: each innovation group with the SFR staff who lead it and its steering board, seeded from the monday board People (column Steering board) on 7 December 2026. Only what is public goes here: names, organisations and, for staff, email and LinkedIn. Change it by asking Claude; a push republishes the site in about 10 minutes.",
  "staff": [
   {
    "name": "Dr. Lucas Grob",
@@ -10,7 +10,7 @@
    },
    "email": "lucas.grob@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/lugrob",
-   "photo": null
+   "photo": "lucas-grob.jpg"
   },
   {
    "name": "Marina Helm",
@@ -21,7 +21,7 @@
    },
    "email": "marina.helm@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/marina-helm-romaneschi/",
-   "photo": null
+   "photo": "marina-helm.jpg"
   },
   {
    "name": "Corinne Stämpfli",
@@ -32,7 +32,7 @@
    },
    "email": "corinne.staempfli@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/corinnestaempfli",
-   "photo": null
+   "photo": "corinne-stampfli.jpg"
   },
   {
    "name": "Jan Biehl",
@@ -43,7 +43,7 @@
    },
    "email": "jan.biehl@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/janbiehl/",
-   "photo": null
+   "photo": "jan-biehl.jpg"
   },
   {
    "name": "Helene Renaux",
@@ -54,7 +54,7 @@
    },
    "email": "helene.renaux@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/helene-renaux-88584a194/",
-   "photo": null
+   "photo": "helene-renaux.jpg"
   },
   {
    "name": "Leila Pamingle",
@@ -65,7 +65,7 @@
    },
    "email": "leila.pamingle@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/leilapamingle/",
-   "photo": null
+   "photo": "leila-pamingle.jpg"
   },
   {
    "name": "Fabian Bättig",
@@ -76,7 +76,7 @@
    },
    "email": "fabian.baettig@swissfoodresearch.ch",
    "linkedin": "https://www.linkedin.com/in/fabian-b%C3%A4ttig-707588196/",
-   "photo": null
+   "photo": "fabian-battig.jpg"
   },
   {
    "name": "Denise Arpogaus",
@@ -98,7 +98,7 @@
    },
    "email": "lena.broesamle@swissfoodresearch.ch",
    "linkedin": null,
-   "photo": null
+   "photo": "lena-brosamle.jpg"
   }
  ],
  "board": [
@@ -274,7 +274,20 @@
    "lead": [
     "Leila Pamingle"
    ],
-   "steering": []
+   "steering": [
+    {
+     "name": "Stefan Salentinig",
+     "org": "Université de Fribourg"
+    },
+    {
+     "name": "Samo Smrke",
+     "org": "ZHAW"
+    },
+    {
+     "name": "Chahan Yeretzian",
+     "org": "ZHAW"
+    }
+   ]
   },
   {
    "key": "digi",

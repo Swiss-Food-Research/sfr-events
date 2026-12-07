@@ -672,7 +672,7 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
   font-weight: var(--weight-semibold); font-size: var(--text-md); letter-spacing: 0.02em; }
 .tm-name { font-size: var(--text-md); margin: 0 0 2px; }
 .tm-role { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: var(--text-sm); }
-.tm-links { margin: 0; font-size: var(--text-xs); line-height: 1.6; word-break: break-word; }
+.tm-links { margin: 0; font-size: var(--text-xs); line-height: 1.6; overflow-wrap: anywhere; }
 .tm-contact { margin-top: var(--space-5); color: var(--text-muted); font-size: var(--text-sm); }
 .tm-list { list-style: none; margin: 0; padding: 0; }
 .tm-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); font-size: var(--text-sm); }

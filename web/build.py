@@ -1406,7 +1406,7 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
                if p.get("photo") else f'<span class="tm-photo tm-initials" aria-hidden="true">{esc(initials(p["name"]))}</span>')
         links = []
         if p.get("email"):
-            links.append(f'<a href="mailto:{esc(p["email"])}" data-track="team_click" data-ref="email: {esc(p["name"])}">{esc(p["email"])}</a>')
+            links.append(f'<a href="mailto:{esc(p["email"])}" data-track="team_click" data-ref="email: {esc(p["name"])}">{esc(p["email"]).replace("@", "@<wbr>")}</a>')
         if p.get("linkedin"):
             links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener" data-track="team_click" '
                          f'data-ref="linkedin: {esc(p["name"])}">LinkedIn <span aria-hidden="true">&#8599;</span></a>')

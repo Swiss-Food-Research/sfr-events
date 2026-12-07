@@ -446,7 +446,10 @@ def test_team_page():
             assert b.esc(m["name"]) in page
     # only staff carry email; steering board members show name and organisation
     assert "@bfh.ch" not in page and "@zhaw.ch" not in page and "@ethz" not in page
-    assert '<span class="tm-photo tm-initials" aria-hidden="true">LG</span>' in page
+    for p in cfg["staff"]:
+        if p.get("photo"):
+            assert (b.ROOT / "static" / "img" / "team" / p["photo"]).exists() and f'img/team/{p["photo"]}' in page
+    assert '<span class="tm-photo tm-initials" aria-hidden="true">DA</span>' in page      # no photo yet
     assert "Betreut von" in page and "Steering Board" in page
     assert "Équipe" in b.team_page("fr", cfg) and "Led by" in b.team_page("en", cfg)
     assert "—" not in page
