@@ -107,6 +107,28 @@ Deno.serve(async (req: Request) => {
       where kind = 'pl_filter' and ${W} group by 1 order by 2 desc limit 20`;
     const plSearches = await sql`select lower(ref) term, count(*)::int n from events.metric
       where kind = 'pl_search' and ${W} group by 1 order by 2 desc limit 20`;
+    // Pages in three languages (7.12.2026): views by section with /de/, /fr/, /en/ folded together, views by
+    // language, clicks on the team and membership pages, and language switches
+    const pages = await sql`select section, count(*)::int views from (
+        select case
+          when p = '/' then 'home' when p like '/services/%' then 'services' when p like '/team/%' then 'team'
+          when p like '/membership/%' then 'membership' when p like '/imprint/%' then 'imprint'
+          when p = '/events/' then 'events-list' when p like '/events/%' then 'event-pages'
+          when p like '/knowledge/%' then 'knowledge' when p like '/pulse/%' then 'pulse'
+          when p like '/privacy/%' then 'privacy' when p like '/connect/%' then 'connect'
+          when p like '/stats/%' then 'stats' else 'other' end section
+        from (select regexp_replace(coalesce(page, '/'), '^/(de|fr|en)/', '/') p
+              from events.metric where kind = 'view' and ${W}) v) x
+      group by 1 order by 2 desc`;
+    const languages = await sql`select case when page ~ '^/de/' then 'de' when page ~ '^/fr/' then 'fr'
+          when page ~ '^/en/' then 'en' else 'english-only' end lang, count(*)::int views
+      from events.metric where kind = 'view' and ${W} group by 1 order by 2 desc`;
+    const team = await sql`select ref action, count(*)::int clicks from events.metric
+      where kind = 'team_click' and ${W} group by 1 order by 2 desc limit 30`;
+    const membership = await sql`select ref action, count(*)::int clicks from events.metric
+      where kind = 'membership_click' and ${W} group by 1 order by 2 desc limit 20`;
+    const switches = await sql`select ref switch, count(*)::int n from events.metric
+      where kind = 'lang_switch' and ${W} group by 1 order by 2 desc limit 20`;
     // Radicle connector (MCP): per-person log in knowledge.mcp_log; only totals and organisations leave the database
     const [cx] = await sql`select count(*) filter (where ok and left(tool, 1) <> '_')::int calls,
         count(distinct email) filter (where ok and left(tool, 1) <> '_')::int people,
@@ -121,6 +143,7 @@ Deno.serve(async (req: Request) => {
       from knowledge.mcp_log l left join public.crm_members m on lower(m.domain) = l.domain
       where l.ok and left(l.tool, 1) <> '_' and ${W} group by l.domain order by 2 desc limit 20`;
     return json(req, 200, { from, to, totals, daily, roles, events, ads, mail, home, services, searches, filters,
+      pages, languages, team, membership, switches,
       knowledge: { ...kn, topics }, sources, devices: dev,
       pulse: { ...plTotals, stories_top: plStories, outlets: plOutlets, filters: plFilters, searches: plSearches },
       connector: { ...cx, tools: cxTools, organisations_top: cxOrgs } });

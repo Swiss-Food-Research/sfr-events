@@ -48,9 +48,20 @@
     if (withSource && document.referrer) { try { e.s = new URL(document.referrer).origin; } catch (x) { /* none */ } }
     mQueue.push(e);
     if (!mReady) return;
-    if (/click|register/.test(kind)) { clearTimeout(mTimer); mFlush(); }   // the visitor may be leaving
+    if (/click|register|lang_switch/.test(kind)) { clearTimeout(mTimer); mFlush(); }   // the visitor may be leaving
     else if (!mTimer) mTimer = setTimeout(mFlush, 800);
   }
+  /* Links and buttons that say what to count: data-track="<kind>" data-ref="<reference>" (team and membership pages) */
+  $$("[data-track]").forEach(function (a) {
+    a.addEventListener("click", function () { track(a.dataset.track, a.dataset.ref || null); });
+  });
+  /* Language switches: "<from>><to>"; on English-only pages "en><to> only" */
+  $$(".lang-switch [data-lang], #lang-note [data-lang]").forEach(function (a) {
+    a.addEventListener("click", function () { if (a.dataset.lang !== cfg.lang) track("lang_switch", (cfg.lang || "en") + ">" + a.dataset.lang); });
+  });
+  $$("[data-lang-only]").forEach(function (b) {
+    b.addEventListener("click", function () { track("lang_switch", "en>" + b.dataset.langOnly + " only"); });
+  });
   function mSetRole(access) {
     var a = access && access.access;
     mRole = a === "staff" || a === "member" || a === "participant" ? a : "visitor";

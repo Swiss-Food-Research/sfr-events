@@ -487,3 +487,24 @@ def test_interface_texts_complete():
             assert set(entry) == {"de", "fr", "en"}, key
             assert all(v.strip() for v in entry.values()), key
             assert not any("—" in v for v in entry.values()), key
+
+
+def test_new_pages_are_counted_and_kinds_agree():
+    import re
+    from pathlib import Path
+    mig = Path("supabase/migrations/20261207a_multilingual_metrics.sql").read_text()
+    fn = Path("supabase/functions/metric/index.ts").read_text()
+    kinds_db = set(re.findall(r"'([a-z_]+)'", mig.split("check (kind in (")[1]))
+    kinds_fn = set(re.findall(r'"([a-z_]+)"', fn.split("const KINDS = new Set([")[1].split("]")[0]))
+    assert kinds_db == kinds_fn and {"team_click", "membership_click", "lang_switch"} <= kinds_fn
+    team = b.team_page("de")
+    assert 'data-track="team_click" data-ref="email: Dr. Lucas Grob"' in team
+    assert 'data-track="team_click" data-ref="linkedin: Jan Biehl"' in team
+    mem = b.membership_page("fr")
+    for ref in ("form-enterprise", "form-institutes", "form-tab", "book", "mail"):
+        assert f'data-track="membership_click" data-ref="{ref}"' in mem
+    stats = Path("supabase/functions/stats/index.ts").read_text()
+    assert "pages, languages, team, membership, switches" in stats
+    js = (b.ROOT / "static" / "stats.js").read_text()
+    assert '"Pages and languages"' in js and '"Team and Membership"' in js
+    assert "switches between German, French and English" in b.privacy_page()

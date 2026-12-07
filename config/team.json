@@ -149,14 +149,16 @@
     "fr": "Aquaculture",
     "en": "Aquaculture"
    },
-   "lead": [],
+   "lead": [
+    "Fabian Bättig"
+   ],
    "steering": [
     {
      "name": "Mariluz Bagnoud",
      "org": "Agroscope"
     },
     {
-     "name": "Nicola Diserens",
+     "name": "Nicolas Diserens",
      "org": "Universität Bern, Zentrum für Fisch- und Wildtiermedizin"
     },
     {
@@ -189,7 +191,9 @@
     "fr": "Bioconversion",
     "en": "Bioconversion"
    },
-   "lead": [],
+   "lead": [
+    "Jan Biehl"
+   ],
    "steering": [
     {
      "name": "Benoît Bach",
@@ -339,7 +343,9 @@
     "fr": "Fungi & Fungal Systems",
     "en": "Fungi & Fungal Systems"
    },
-   "lead": [],
+   "lead": [
+    "Fabian Bättig"
+   ],
    "steering": [
     {
      "name": "Ruth Debernardi",
@@ -379,7 +385,9 @@
     "fr": "Céréales et boulangerie",
     "en": "Grains & Baked Goods"
    },
-   "lead": [],
+   "lead": [
+    "Fabian Bättig"
+   ],
    "steering": [
     {
      "name": "Peter Fischer",
@@ -419,7 +427,9 @@
     "fr": "Insectes",
     "en": "Insects"
    },
-   "lead": [],
+   "lead": [
+    "Fabian Bättig"
+   ],
    "steering": [
     {
      "name": "Stefan Diener",
@@ -447,7 +457,9 @@
     "fr": "Emballage",
     "en": "Packaging"
    },
-   "lead": [],
+   "lead": [
+    "Lucas Grob"
+   ],
    "steering": [
     {
      "name": "Selçuk Yildirim",
@@ -568,7 +580,7 @@
      "org": "Fondation Rurale Interjurassienne"
     },
     {
-     "name": "Stéphanie Mertenant",
+     "name": "Stéphanie Mertenat",
      "org": "Fondation O2"
     },
     {
@@ -623,7 +635,9 @@
     "fr": "Agriculture du futur Espace Mittelland",
     "en": "Future Proof Farming Espace Mittelland"
    },
-   "lead": [],
+   "lead": [
+    "Helene Renaux"
+   ],
    "steering": [
     {
      "name": "Lukas Aeschlimann",

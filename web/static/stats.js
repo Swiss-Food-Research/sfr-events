@@ -60,6 +60,17 @@
   var TOOL = { radicle_topics: "Topic list", radicle_topic: "Topic article", radicle_search: "Search",
     radicle_project: "Project", radicle_funding_programmes: "Funding programmes" };
 
+  var SECTION = { home: "Home", services: "Services", team: "Team", membership: "Membership", imprint: "Imprint",
+    "events-list": "Events list", "event-pages": "Event pages", knowledge: "Radicle \u2013 Knowledge", pulse: "Pulse",
+    privacy: "Privacy", connect: "Radicle connector setup", stats: "Statistics", other: "Other" };
+  var LANG = { de: "German", fr: "French", en: "English", "english-only": "English-only pages" };
+  var MB = { "form-enterprise": "Application downloaded: companies", "form-institutes": "Application downloaded: research",
+    "form-open": "Contact form opened", "form-tab": "Contact form in a new window", book: "Book a free 1:1", mail: "Email" };
+  function switchName(r) {
+    var m = /^(\w+)>(\w+)( only)?$/.exec(r || ""); if (!m) return r;
+    return m[3] ? "English-only page, asked for " + (LANG[m[2]] || m[2]) : (LANG[m[1]] || m[1]) + " to " + (LANG[m[2]] || m[2]);
+  }
+
   function render(d) {
     var t = d.totals || {};
     var pl = d.pulse || {};
@@ -158,6 +169,33 @@
             { label: "Action", get: function (r) { return svcAction(r.action); } },
             { label: "Clicks", num: true, get: function (r) { return fmt(r.clicks); } }
           ], d.services || [], "No clicks on the Services page in this period.")
+        ])],
+      ["languages", "Pages and languages", fmt(sum(d.switches, "n")) + " language switches",
+        two([
+          table("Views by page", [
+            { label: "Page", get: function (r) { return SECTION[r.section] || r.section; } },
+            { label: "Views", num: true, get: function (r) { return fmt(r.views); } }
+          ], d.pages || [], "No page views in this period."),
+          table("Views by language", [
+            { label: "Language", get: function (r) { return LANG[r.lang] || r.lang; } },
+            { label: "Views", num: true, get: function (r) { return fmt(r.views); } },
+            { label: "Share", num: true, get: function (r) { return pct(r.views, sum(d.languages, "views")); } }
+          ], d.languages || [], "No page views in this period."),
+          table("Language switches", [
+            { label: "Switch", get: function (r) { return switchName(r.switch); } },
+            { label: "Times", num: true, get: function (r) { return fmt(r.n); } }
+          ], d.switches || [], "No language switches in this period.")
+        ])],
+      ["people", "Team and Membership", fmt(sum(d.team, "clicks")) + " team page clicks \u00b7 " + fmt(sum(d.membership, "clicks")) + " membership page clicks",
+        two([
+          table("Team page", [
+            { label: "Link", get: function (r) { return String(r.action || "").replace(/^email: /, "Email: ").replace(/^linkedin: /, "LinkedIn: "); } },
+            { label: "Clicks", num: true, get: function (r) { return fmt(r.clicks); } }
+          ], d.team || [], "No clicks on the team page in this period."),
+          table("Membership page", [
+            { label: "Action", get: function (r) { return MB[r.action] || r.action; } },
+            { label: "Clicks", num: true, get: function (r) { return fmt(r.clicks); } }
+          ], d.membership || [], "No clicks on the membership page in this period.")
         ])],
       ["knowledge", "Radicle – Knowledge", fmt(t.knowledge) + " actions",
         two([

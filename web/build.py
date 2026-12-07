@@ -1284,7 +1284,9 @@ Nothing else is stored, and the choice never leaves your browser.</p>
 
 <h2>Usage counting</h2>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
-clicks on Register, on ads, on email buttons and on the home page's buttons, whether the 1:1 booking calendar was opened, searches and filters on the events list, in
+clicks on Register, on ads, on email buttons and on the home page's buttons, whether the 1:1 booking calendar was opened, searches and filters on the events list,
+clicks on the email and LinkedIn links of the team page (with the staff member's name, never an address), downloads of the
+membership applications and the opening of the membership form, switches between German, French and English, in
 Radicle \u2013 Knowledge the topics opened and how often the quick search and the Funding Finder are used, and in
 Pulse the stories opened, clicks to the original reports, Useful votes, and the filters and search terms used.</p>
 <p>Each count holds only the time, the page, the action, a short reference (for example the event, the ad, the Pulse story
@@ -1404,9 +1406,10 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
                if p.get("photo") else f'<span class="tm-photo tm-initials" aria-hidden="true">{esc(initials(p["name"]))}</span>')
         links = []
         if p.get("email"):
-            links.append(f'<a href="mailto:{esc(p["email"])}">{esc(p["email"])}</a>')
+            links.append(f'<a href="mailto:{esc(p["email"])}" data-track="team_click" data-ref="email: {esc(p["name"])}">{esc(p["email"])}</a>')
         if p.get("linkedin"):
-            links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">&#8599;</span></a>')
+            links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener" data-track="team_click" '
+                         f'data-ref="linkedin: {esc(p["name"])}">LinkedIn <span aria-hidden="true">&#8599;</span></a>')
         return (f'<li class="tm-card">{pic}<div class="tm-body"><h3 class="tm-name">{esc(p["name"])}</h3>'
                 f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>'
                 + (f'<p class="tm-links">{"<br>".join(links)}</p>' if links else "") + "</div></li>")
@@ -1500,15 +1503,15 @@ def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None
     <h2 id="h-apply" class="section-head">{T('mem_how')}</h2>
     <ol class="mb-steps">
       <li><span class="mb-step-n">1</span><div><p class="mb-step-t">{T('mem_step1')}</p>
-        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['enterprise'])}" download data-mb="form-enterprise">{T('mem_form_enterprise')}</a>
+        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['enterprise'])}" download data-track="membership_click" data-ref="form-enterprise">{T('mem_form_enterprise')}</a>
         <span class="mb-file">{T('mem_form_note')}</span></p>
-        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['institutes'])}" download data-mb="form-institutes">{T('mem_form_institutes')}</a>
+        <p><a class="btn btn-secondary btn-sm" href="{up}assets/{esc(forms['institutes'])}" download data-track="membership_click" data-ref="form-institutes">{T('mem_form_institutes')}</a>
         <span class="mb-file">{T('mem_form_note')}</span></p></div></li>
       <li><span class="mb-step-n">2</span><div><p class="mb-step-t">{T('mem_step2')}</p>
         <div class="mb-form" id="mb-form">
           <button class="btn btn-primary btn-sm" type="button" id="mb-form-load" data-url="{form}">{T('mem_show_form')}</button>
           <p class="mb-file">{T('mem_form_third')} <a href="{up}privacy/">{T('privacy')}</a> &middot;
-          <a href="{form}" target="_blank" rel="noopener" data-mb="form-tab">{T('mem_open_form')} <span aria-hidden="true">&#8599;</span></a></p>
+          <a href="{form}" target="_blank" rel="noopener" data-track="membership_click" data-ref="form-tab">{T('mem_open_form')} <span aria-hidden="true">&#8599;</span></a></p>
         </div></div></li>
       <li><span class="mb-step-n">3</span><div><p class="mb-step-t">{T('mem_step3')}</p></div></li>
     </ol>
@@ -1517,8 +1520,8 @@ def membership_page(lang: str = "en", cfg: dict | None = None, home: dict | None
   <section class="pl-card mb-questions" aria-labelledby="h-questions">
     <h2 id="h-questions">{T('mem_questions')}</h2>
     <p>{T('mem_questions_text')}</p>
-    <p><a class="btn btn-primary btn-sm" href="../services/#book">{T('hero_book')}</a>
-    <a class="btn btn-secondary btn-sm" href="mailto:{CONTACT}">{CONTACT}</a></p>
+    <p><a class="btn btn-primary btn-sm" href="../services/#book" data-track="membership_click" data-ref="book">{T('hero_book')}</a>
+    <a class="btn btn-secondary btn-sm" href="mailto:{CONTACT}" data-track="membership_click" data-ref="mail">{CONTACT}</a></p>
   </section>
 
   <section aria-labelledby="h-voices">
