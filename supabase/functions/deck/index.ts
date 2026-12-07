@@ -215,8 +215,8 @@ export function folderDate(name: string): string | null {
 export function fileKind(name: string): string | null {
   const n = name.toLowerCase();
   if (!/\.(pdf|pptx?|docx?|xlsx)$/.test(n)) return null;
-  // never shown: lists of people, proxies, drafts
-  if (/teilnehm|participant|anwesen|attendance|pr[aä]senz|vollmacht|proxy|procuration|adress|entwurf|draft|^~\$/.test(n)) return null;
+  // never shown: lists of people or voters, proxies, drafts, templates, board meetings
+  if (/teilnehm|participant|attendee|anwesen|attendance|pr[aä]senz|(^|[^a-z])tn([^a-z]|$)|(?<!traktanden)liste|\blist\b|register|stimmberecht|vollmacht|proxy|procuration|adress|doodle|entwurf|draft|vorlage|template|vorstand|board|^~\$/.test(n)) return null;
   if (/traktand|agenda|einladung|invitation|ordre du jour/.test(n)) return "agenda";
   if (/vote|abstimm|stimmen/.test(n)) return "votes";
   if (/protocol|protokoll|minutes|proc[eè]s/.test(n)) return "minutes";
@@ -228,6 +228,11 @@ export function fileKind(name: string): string | null {
 }
 
 const PREFERRED = /signed|unterzeichnet|unterschrieben|final|definitiv|\bdef\b/i;
+/** Which of two files of one kind to show: signed or final first, then a PDF, then the newest. */
+const rank = (it: Item) => (PREFERRED.test(it.name) ? 2 : 0) + (/\.pdf$/i.test(it.name) ? 1 : 0);
+/** Public: only a PDF agenda. Everything else of an assembly is for members. */
+export const isPublic = (kind: string, name: string) =>
+  kind === "agenda" && /\.pdf$/i.test(name) && /traktand|agenda|ordre du jour/i.test(name);
 
 async function scan(req: Request): Promise<Response> {
   const [last] = await sql`select at, ok from events.doc_scan order by at desc limit 1`;
@@ -262,9 +267,8 @@ async function scan(req: Request): Promise<Response> {
           continue;
         }
         const cur = best.get(kind);
-        const better = !cur || (PREFERRED.test(it.name) && !PREFERRED.test(cur.name)) ||
-          (PREFERRED.test(it.name) === PREFERRED.test(cur.name) &&
-           (it.lastModifiedDateTime ?? "") > (cur.lastModifiedDateTime ?? ""));
+        const better = !cur || rank(it) > rank(cur) ||
+          (rank(it) === rank(cur) && (it.lastModifiedDateTime ?? "") > (cur.lastModifiedDateTime ?? ""));
         if (cur && better) (note.ignored as string[]).push(`${f.name}/${cur.name} (older ${kind})`);
         else if (cur) (note.ignored as string[]).push(`${f.name}/${it.name} (older ${kind})`);
         if (better) best.set(kind, it);
@@ -276,7 +280,7 @@ async function scan(req: Request): Promise<Response> {
         files++;
         const r = await sql`
           insert into events.member_doc (key, drive_id, item_id, filename, public, assembly_date, kind, source, modified_at)
-          values (${key}, ${drive}, ${it.id}, ${it.name}, ${kind === "agenda" || kind === "report"}, ${day}, ${kind}, 'scan', ${it.lastModifiedDateTime ?? null})
+          values (${key}, ${drive}, ${it.id}, ${it.name}, ${isPublic(kind, it.name)}, ${day}, ${kind}, 'scan', ${it.lastModifiedDateTime ?? null})
           on conflict (key) do update set item_id = excluded.item_id, filename = excluded.filename,
             public = excluded.public, modified_at = excluded.modified_at
             where events.member_doc.source = 'scan'
