@@ -67,13 +67,20 @@ class Monday:
 
     def gql(self, query: str, variables: dict | None = None) -> dict:
         for attempt in range(5):
-            r = requests.post(
-                API,
-                json={"query": query, "variables": variables or {}},
-                headers={"Authorization": self.token, "API-Version": "2025-04",
-                         "Content-Type": "application/json"},
-                timeout=60,
-            )
+            try:
+                r = requests.post(
+                    API,
+                    json={"query": query, "variables": variables or {}},
+                    headers={"Authorization": self.token, "API-Version": "2025-04",
+                             "Content-Type": "application/json"},
+                    timeout=60,
+                )
+            except (requests.Timeout, requests.ConnectionError):
+                # monday did not answer (as on 2 Dec 2026): wait and ask again, like a busy reply
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt * 3)
+                continue
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(2 ** attempt * 3)
                 continue
