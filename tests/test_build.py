@@ -568,9 +568,11 @@ def test_steering_fetch_keeps_name_and_org_only_and_leaves_out_staff():
             _person(2, "Helene", "Renaux", "Swiss Food Research", "helene.renaux@swissfoodresearch.ch", "Digi")]},
         {"cursor": None, "items": [
             _person(3, "", "", "HES-SO", "x@hevs.ch", "BC", name="Manfred  Zinn"),
-            _person(4, "Ana", "Alpha", "ZHAW", "ana@zhaw.ch", "")]}])
+            _person(4, "Ana", "Alpha", "ZHAW", "ana@zhaw.ch", ""),
+            _person(5, "Gustav", "Nystro\u0308m", "Empa", "g@empa.ch", "Fungi")]}])
     got = st.fetch(mon)
     assert got == {"BC": [{"name": "Peter Fischer", "org": "ETH Zürich"}, {"name": "Manfred Zinn", "org": "HES-SO"}],
+                   "Fungi": [{"name": "Gustav Nystr\u00f6m", "org": "Empa"}],
                    "G&B": [{"name": "Peter Fischer", "org": "ETH Zürich"}]}
     assert "@" not in json.dumps(got) and mon.calls == 2
 

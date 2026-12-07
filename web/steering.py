@@ -19,6 +19,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +36,8 @@ _ITEM_FIELDS = (f'id name column_values(ids:["{COL_FIRST}","{COL_LAST}","{COL_OR
 
 
 def _clean(s: str | None) -> str:
-    return re.sub(r"\s+", " ", (s or "")).strip()
+    # monday sometimes stores accents decomposed (u + combining diaeresis); the page wants one character
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", (s or ""))).strip()
 
 
 def fetch(mon) -> dict[str, list[dict]]:
