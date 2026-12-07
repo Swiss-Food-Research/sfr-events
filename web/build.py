@@ -1367,7 +1367,7 @@ Radicle, that app's request for up to 20 minutes.</p>
 clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, the questions chosen,
 services opened and buttons used on the services page, whether the 1:1 booking calendar was opened (home and services
 pages), searches and filters on the events list,
-clicks on the email and LinkedIn links of the team page (with the staff member's name, never an address), downloads of the
+clicks on the email and LinkedIn links of the team page and on the photos that open a staff member's profile (with the staff member's name, never an address), downloads of the
 membership applications, the opening of the membership form and clicks on the membership page's benefits and booking
 button, clicks on a member's logo on the members page
 (with the organisation's name), switches between German, French and English, in
