@@ -216,8 +216,8 @@ export function folderDate(name: string): string | null {
 export function fileKind(name: string): string | null {
   const n = name.toLowerCase();
   if (!/\.(pdf|pptx?|docx?|xlsx)$/.test(n)) return null;
-  // never shown: lists of people or voters, proxies, drafts, templates, board meetings
-  if (/teilnehm|participant|attendee|anwesen|attendance|pr[aä]senz|(^|[^a-z])tn([^a-z]|$)|(?<!traktanden)liste|\blist\b|register|stimmberecht|vollmacht|proxy|procuration|adress|doodle|entwurf|draft|vorlage|template|vorstand|board|^~\$/.test(n)) return null;
+  // never shown: lists of people or voters, proxies, drafts, templates, board meetings, directions
+  if (/teilnehm|participant|attendee|anwesen|attendance|pr[aä]senz|(^|[^a-z])tn([^a-z]|$)|(?<!traktanden)liste|\blist\b|register|stimmberecht|vollmacht|proxy|procuration|adress|doodle|entwurf|draft|vorlage|template|vorstand|board|way to|anfahrt|wegbeschreib|lageplan|directions|^~\$/.test(n)) return null;
   if (/traktand|agenda|einladung|invitation|ordre du jour/.test(n)) return "agenda";
   if (/vote|abstimm|stimmen/.test(n)) return "votes";
   if (/protocol|protokoll|minutes|proc[eè]s/.test(n)) return "minutes";
