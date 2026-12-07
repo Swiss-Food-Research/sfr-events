@@ -665,8 +665,8 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .mb-who { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
 .mb-who strong { color: var(--text-heading); font-weight: var(--weight-semibold); }
 .mb-table td.mb-text { white-space: normal; font-weight: var(--weight-medium); max-width: 16ch; }
-.tm-with-photo { display: flex; align-items: center; gap: var(--space-3); }
-.tm-mphoto { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex: none; }
+.tm-with-photo { display: flex; align-items: center; gap: var(--space-5); grid-column: 1 / -1; }   /* the president: own row */
+.tm-mphoto { width: 144px; height: 144px; border-radius: 50%; object-fit: cover; flex: none; }   /* same as the office */
 
 /* ------------------------------------------------------------------ sub-tabs (About: Team, Membership, Imprint) */
 .sub-tabs { border-top: 1px solid var(--border-subtle); background: var(--sfr-white); }
