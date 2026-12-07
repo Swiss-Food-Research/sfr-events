@@ -816,6 +816,7 @@ def test_association_page_in_three_languages():
     assert "Enthaltungen" not in de and "as-results" not in de   # no vote counts on the page
     assert 'href="../team/#h-board"' in de and "association.js" in de and "One Planetary Health" in de
     assert "\u2014" not in de and "EIT" not in de
+    assert "Wissenschaftsrat" not in de   # removed from the bodies (Lucas, 7 December 2026)
     fr = b.association_page("fr", found=FOUND)
     assert "Assemblée des membres" in fr and "{n} membres issus" not in fr and "Membres issus de la recherche" in fr
     assert "massgebend" not in fr

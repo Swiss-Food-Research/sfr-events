@@ -30,8 +30,6 @@
    "text": {"de": "Geschäftsführer und Team. Führen die Geschäfte und setzen die Beschlüsse um.", "fr": "Le directeur et l'équipe. Gèrent les affaires et appliquent les décisions.", "en": "The managing director and team. Run the association and carry out its decisions."}},
   {"name": {"de": "Innovationsgruppen", "fr": "Groupes d'innovation", "en": "Innovation groups"}, "team": "h-groups",
    "text": {"de": "Vertreter aus Forschung und Wirtschaft. Konkretisieren den Forschungsbedarf und starten Projekte.", "fr": "Des représentants de la recherche et de l'économie. Précisent les besoins de recherche et lancent des projets.", "en": "People from research and industry. They define research needs and start projects."}},
-  {"name": {"de": "Wissenschaftsrat", "fr": "Conseil scientifique", "en": "Scientific council"},
-   "text": {"de": "Optionales Organ mit beratender Stimme, vom Vorstand bestimmt.", "fr": "Organe facultatif à voix consultative, désigné par le comité.", "en": "An optional advisory body, appointed by the board."}},
   {"name": {"de": "Revisionsstelle", "fr": "Organe de révision", "en": "Auditors"},
    "text": {"de": "Prüft die Jahresrechnung und berichtet der Vereinsversammlung.", "fr": "Vérifie les comptes annuels et fait rapport à l'assemblée des membres.", "en": "Audit the annual accounts and report to the members' assembly."}}
  ],
