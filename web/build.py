@@ -301,15 +301,22 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         cls = "hub-tab is-on" if on else "hub-tab"
         cur = ' aria-current="page"' if on else ""
         return f'<a class="{cls}" href="{href}"{cur}>{label}</a>'
-    tabs = (tab_link("services", f"{lroot}services/", tr("tab_services", lang))
-            + tab_link("events", f"{up}events/", tr("tab_events", lang))
+    about = ("team", "membership", "imprint")      # one tab "About" with sub-tabs for these pages
+    tabs = (tab_link("events", f"{up}events/", tr("tab_events", lang))
             + tab_link("knowledge", f"{up}knowledge/", tr("tab_knowledge", lang)))
     pulse_tab = tab_link("pulse", f"{up}pulse/", tr("tab_pulse", lang))
     # Pulse: a tab for everyone once it is open to members or the public (visitors see how to get access);
     # before that only signed-in staff see it
     tabs += pulse_tab if pulse_audience() != "staff" else pulse_tab.replace('<a class="', '<a hidden data-staff-only class="', 1)
-    tabs += (tab_link("team", f"{lroot}team/", tr("tab_team", lang))
-             + tab_link("membership", f"{lroot}membership/", tr("tab_membership", lang)))
+    tabs += tab_link("services", f"{lroot}services/", tr("tab_services", lang))
+    tabs += f'<a class="hub-tab{" is-on" if tab in about else ""}" href="{lroot}team/">{tr("tab_about", lang)}</a>'
+    subtabs = ""
+    if tab in about:
+        subtabs = ('<nav class="sub-tabs" aria-label="' + tr("nav_about", lang) + '"><div class="wrap">'
+                   + "".join(f'<a class="sub-tab{" is-on" if k == tab else ""}" href="{lroot}{k}/"'
+                             + (' aria-current="page"' if k == tab else "") + f'>{tr(label, lang)}</a>'
+                             for k, label in (("team", "tab_team"), ("membership", "tab_membership"), ("imprint", "imprint")))
+                   + "</div></nav>")
     # Statistics: in every page but hidden; app.js shows it to signed-in staff only
     tabs += tab_link("stats", f"{up}stats/", tr("tab_stats", lang)).replace('<a class="', '<a hidden data-staff-only class="', 1)
 
@@ -367,6 +374,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     </div>
   </div>
   {note}
+  {subtabs}
 </header>
 <main>
 {body}
@@ -1406,13 +1414,14 @@ def team_page(lang: str = "en", cfg: dict | None = None) -> str:
                if p.get("photo") else f'<span class="tm-photo tm-initials" aria-hidden="true">{esc(initials(p["name"]))}</span>')
         links = []
         if p.get("email"):
-            links.append(f'<a href="mailto:{esc(p["email"])}" data-track="team_click" data-ref="email: {esc(p["name"])}">{esc(p["email"]).replace("@", "@<wbr>")}</a>')
+            links.append(f'<a href="mailto:{esc(p["email"])}" title="{esc(p["email"])}" data-track="team_click" '
+                         f'data-ref="email: {esc(p["name"])}">{T("email")}</a>')
         if p.get("linkedin"):
             links.append(f'<a href="{esc(p["linkedin"])}" target="_blank" rel="noopener" data-track="team_click" '
                          f'data-ref="linkedin: {esc(p["name"])}">LinkedIn <span aria-hidden="true">&#8599;</span></a>')
         return (f'<li class="tm-card">{pic}<div class="tm-body"><h3 class="tm-name">{esc(p["name"])}</h3>'
                 f'<p class="tm-role">{esc(loc(p["role"], lang))}</p>'
-                + (f'<p class="tm-links">{"<br>".join(links)}</p>' if links else "") + "</div></li>")
+                + (f'<p class="tm-links">{" &middot; ".join(links)}</p>' if links else "") + "</div></li>")
 
     def member(p: dict) -> str:
         badge = f' <span class="tm-badge">{T("team_president")}</span>' if p.get("president") else ""
@@ -1641,7 +1650,7 @@ def imprint_page(lang: str = "en") -> str:
 <h2>{x['copyright']}</h2>
 <p>{x['c1']}</p>
 </div></div>"""
-    return shell(f"{tr('imp_title', lang)} | {ORG}", body, 2, f"{tr('imp_title', lang)}, {ORG}.", tab="",
+    return shell(f"{tr('imp_title', lang)} | {ORG}", body, 2, f"{tr('imp_title', lang)}, {ORG}.", tab="imprint",
                  lang=lang, page="imprint/")
 
 

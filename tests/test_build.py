@@ -410,8 +410,20 @@ def test_language_pages_switch_and_alternates():
         assert '"lang": "%s"' % lang in page and "window.SFR_T" in page
         assert "—" not in page
     de = b.home_page([], date(2026, 12, 7), lang="de")
-    assert '>Mitgliedschaft</a>' in de and '>Anmelden</button>' in de and "Unterstützt von" in de
-    assert 'href="../de/membership/"' in de and 'href="../de/imprint/">Impressum</a>' in de
+    assert '>Über uns</a>' in de and '>Anmelden</button>' in de and "Unterstützt von" in de
+    assert 'href="../de/team/">Über uns</a>' in de and 'href="../de/imprint/">Impressum</a>' in de
+    # tab order: Events, Knowledge, Pulse, Services, About
+    order = [de.index(f'>{x}</a>') for x in ("Events", "Knowledge", "Services", "Über uns")]
+    assert order == sorted(order) and 'class="sub-tabs"' not in de
+    # About pages carry the sub-tabs, the current one marked
+    team = b.team_page("de")
+    assert '<a class="hub-tab is-on" href="../../de/team/">Über uns</a>' in team
+    assert '<a class="sub-tab is-on" href="../../de/team/" aria-current="page">Team</a>' in team
+    assert '<a class="sub-tab" href="../../de/membership/">Mitgliedschaft</a>' in team
+    assert '<a class="sub-tab is-on" href="../../fr/imprint/" aria-current="page">Mentions légales</a>' in b.imprint_page("fr")
+    # staff email shown as a label, the address only in the link
+    assert '>E-Mail</a>' in team and 'mailto:lucas.grob@swissfoodresearch.ch' in team
+    assert '>lucas.grob@swissfoodresearch.ch<' not in team
     svc = b.services_page(lang="fr")
     assert '<html lang="fr-CH">' in svc and "De quoi avez-vous besoin ?" in svc
     assert 'href="../../fr/services/" hreflang="fr"' in svc

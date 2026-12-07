@@ -732,3 +732,11 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
 .mb-table td.mb-text { white-space: normal; font-weight: var(--weight-medium); max-width: 16ch; }
 .tm-with-photo { display: flex; align-items: center; gap: var(--space-3); }
 .tm-mphoto { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
+
+/* ------------------------------------------------------------------ sub-tabs (About: Team, Membership, Imprint) */
+.sub-tabs { border-top: 1px solid var(--border-subtle); background: var(--sfr-white); }
+.sub-tabs .wrap { display: flex; gap: var(--space-1); padding-top: var(--space-2); padding-bottom: var(--space-2); overflow-x: auto; }
+.sub-tab { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); text-decoration: none;
+  padding: 6px 12px; border-radius: var(--radius-pill); white-space: nowrap; transition: var(--transition-control); }
+.sub-tab:hover { color: var(--text-heading); background: var(--sfr-ink-04); }
+.sub-tab.is-on { color: var(--text-heading); background: var(--sfr-chip); }
