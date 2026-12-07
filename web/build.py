@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import functools
 import hashlib
 import html
 import json
@@ -283,6 +284,15 @@ def pulse_audience() -> str:
     return "members" if cfg.get("audience") == "members" else "staff"
 
 
+
+@functools.lru_cache(maxsize=None)
+def ver(name: str) -> str:
+    """'?v=<hash>' for a file in web/static: each change gets a new address, so a browser never pairs a
+    new page with an old stylesheet or script from its cache (GitHub Pages caches for up to 10 minutes)."""
+    f = ROOT / "static" / name
+    return "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:10] if f.exists() else ""
+
+
 def shell(title: str, body: str, depth: int, description: str = "", tab: str = "events",
           scripts: tuple[str, ...] = (), styles: tuple[str, ...] = (), body_class: str = "",
           lang: str = "en", page: str | None = None) -> str:
@@ -344,8 +354,8 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
         alternates = ""
     logo_href = f"{up}{lang}/" if multi else up
     imprint_href = f"{lroot}imprint/"
-    extra = "".join(f'<script src="{up}assets/{js}"></script>' for js in scripts)
-    extra_css = "".join(f'<link rel="stylesheet" href="{up}assets/{css}">' for css in styles)
+    extra = "".join(f'<script src="{up}assets/{js}{ver(js)}"></script>' for js in scripts)
+    extra_css = "".join(f'<link rel="stylesheet" href="{up}assets/{css}{ver(css)}">' for css in styles)
     body_attr = f' class="{body_class}"' if body_class else ""
     T = lambda k: tr(k, lang)  # noqa: E731
     cfg = json.dumps({"supabaseUrl": SUPABASE_URL, "key": PUBLISHABLE_KEY, "lang": lang, "up": up})
@@ -359,9 +369,9 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:site_name" content="{ORG}">
 {alternates}
-<link rel="stylesheet" href="{up}assets/fonts.css">
-<link rel="stylesheet" href="{up}assets/tokens.css">
-<link rel="stylesheet" href="{up}assets/site.css">
+<link rel="stylesheet" href="{up}assets/fonts.css{ver("fonts.css")}">
+<link rel="stylesheet" href="{up}assets/tokens.css{ver("tokens.css")}">
+<link rel="stylesheet" href="{up}assets/site.css{ver("site.css")}">
 {extra_css}
 <link rel="icon" href="{up}assets/img/favicon.svg" type="image/svg+xml">
 </head>
@@ -419,8 +429,8 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
   <p class="form-message" id="signin-message" role="status"></p>
 </dialog>
 <script>window.SFR_EVENTS = {cfg}; window.SFR_T = {json.dumps(js_strings(lang), ensure_ascii=False)};</script>
-<script src="{up}assets/supabase.js"></script>
-<script src="{up}assets/app.js"></script>
+<script src="{up}assets/supabase.js{ver("supabase.js")}"></script>
+<script src="{up}assets/app.js{ver("app.js")}"></script>
 {extra}
 </body>
 </html>
@@ -855,7 +865,7 @@ def forward_page(target: str, title: str) -> str:
   }}
   location.replace("{up}" + (pick || "{DEFAULT_LANG}") + "/{target}" + location.search + location.hash);
 }})();</script>
-<link rel="stylesheet" href="{up}assets/fonts.css"><link rel="stylesheet" href="{up}assets/tokens.css"><link rel="stylesheet" href="{up}assets/site.css">
+<link rel="stylesheet" href="{up}assets/fonts.css{ver("fonts.css")}"><link rel="stylesheet" href="{up}assets/tokens.css{ver("tokens.css")}"><link rel="stylesheet" href="{up}assets/site.css{ver("site.css")}">
 </head>
 <body><main class="wrap block"><p>{ORG}</p><ul class="lang-pick">{links}</ul></main></body>
 </html>

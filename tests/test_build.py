@@ -310,7 +310,7 @@ def test_events_list_lives_under_events(tmp_path):
     evs = [_event(3, "ig", d)]
     lst = b.index_page(evs, date(2026, 11, 25), ads={"enabled": False})
     assert 'href="e3/"' in lst and 'href="events/e3/"' not in lst            # relative to /events/
-    assert 'href="../assets/site.css"' in lst and '<a class="hub-tab is-on" href="../events/"' in lst
+    assert 'href="../assets/site.css?v=' in lst and '<a class="hub-tab is-on" href="../events/"' in lst
     ev = b.event_page(evs[0], date(2026, 11, 25))
     assert '<p class="crumbs"><a href="../../events/">All events</a></p>' in ev
     b.build(tmp_path / "s", evs, date(2026, 11, 25))
@@ -741,3 +741,10 @@ def test_membership_benefits_link_to_services():
     assert 'href="../services/?s=coach#svc-detail" data-track="membership_click" data-ref="benefit: coach"' in de
     assert 'href="../members/" data-track="membership_click" data-ref="benefit: members"' in de
     assert 'href="../../pulse/" data-track="membership_click" data-ref="benefit: pulse"' in de
+
+
+def test_assets_carry_a_content_version():
+    # a changed stylesheet or script gets a new address, so cached copies never meet a newer page
+    page = b.pulse_page()
+    for name in ("site.css", "tokens.css", "app.js", "pulse.js"):
+        assert f"assets/{name}{b.ver(name)}" in page and b.ver(name).startswith("?v=")
