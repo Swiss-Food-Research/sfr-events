@@ -368,7 +368,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <body{body_attr}>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="logo" href="{logo_href}" aria-label="{T('logo_home')}"><img src="{up}assets/img/logo-sfr-black.svg" alt="{ORG}" height="52"></a>
+    <a class="logo" href="{logo_href}" aria-label="{T('logo_home')}"><img src="{up}assets/img/logo-sfr-black-header.svg" alt="{ORG}" height="44"></a>
     <nav class="hub-tabs" aria-label="{T('nav_sections')}">{tabs}</nav>
     <nav class="lang-switch" aria-label="{T('nav_language')}">{switch}</nav>
     <div class="account" id="account">

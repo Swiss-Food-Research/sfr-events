@@ -28,7 +28,9 @@ a:hover { color: var(--text-link-hover); }
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--sfr-white); border-bottom: 1px solid var(--border-subtle); }
 .header-row { height: 76px; display: flex; align-items: center; gap: var(--space-6); }
 .logo { line-height: 0; }
-.logo img { height: 52px; width: auto; }
+/* header copy of the logo without the built-in clear space (logo-sfr-black-header.svg), so the mark
+   itself is 44 px high instead of about 26 px inside a 52 px frame */
+.logo img { height: 44px; width: auto; }
 .header-title { color: var(--text-muted); padding-left: var(--space-6); border-left: 1px solid var(--border-subtle); }
 .account { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-sm); }
 .account .who { color: var(--text-muted); max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -198,7 +200,7 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
   .hub-tabs { padding-left: var(--space-3); }
   .hub-tab { padding: 6px 8px; font-size: var(--text-xs); }
 }
-@media (max-width: 520px) { .logo img { height: 40px; } .hub-tabs { border-left: 0; padding-left: 0; } }
+@media (max-width: 520px) { .logo img { height: 34px; } .hub-tabs { border-left: 0; padding-left: 0; } }
 
 .hero-compact { padding: var(--space-10) 0 var(--space-8); }
 .hero-compact h1 { font-size: var(--text-3xl); max-width: 30ch; margin-bottom: var(--space-3); }
