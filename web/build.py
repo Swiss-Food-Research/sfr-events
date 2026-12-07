@@ -51,7 +51,7 @@ SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch") 
 # Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
 # else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
 # language: the one chosen before, else the browser's, else German.
-MULTI_PAGES = ("", "services/", "association/", "membership/", "members/", "team/", "imprint/")
+MULTI_PAGES = ("", "services/", "association/", "membership/", "members/", "team/", "imprint/", "newsletter/")
 MEMBERSHIP_URL = f"{SITE_BASE}membership/"
 HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and network events, "
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
@@ -432,7 +432,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     <img src="{up}assets/img/logo-sfr-white.svg" alt="{ORG}" height="48">
     <address class="footer-address">{ORG}<br>Technoparkstrasse 1<br>8005 Zürich<br>
       <a href="mailto:{CONTACT}">{CONTACT}</a></address>
-    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}association/">{T('tab_association')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}members/">{T('tab_members')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a></p>
+    <p class="sfr-note"><a href="{up}privacy/">{T('privacy')}</a> &middot; <a href="{imprint_href}">{T('imprint')}</a> &middot; <a href="{lroot}association/">{T('tab_association')}</a> &middot; <a href="{lroot}membership/">{T('tab_membership')}</a> &middot; <a href="{lroot}members/">{T('tab_members')}</a> &middot; <a href="{lroot}team/">{T('tab_team')}</a> &middot; <a href="{lroot}newsletter/">Newsletter</a></p>
   </div>
 </footer>
 <dialog id="signin" class="dialog" aria-labelledby="signin-title">
@@ -626,7 +626,7 @@ def service_cta(key: str, svc: dict, text: dict, links: dict, newsletter: str, l
     if key == "events":
         return T("cta_events"), f"{up}events/", ""
     if key == "news":
-        return T("subscribe"), newsletter, ext
+        return T("subscribe"), newsletter, ""
     if link == "radicle":
         return T("cta_radicle"), f"{up}knowledge/", ""
     if link == "ig":
@@ -688,7 +688,7 @@ def services_page(data: dict | None = None, home: dict | None = None, lang: str 
 
     def detail(k: str) -> str:
         x, sv = txt[k], svcs[k]
-        label, href, attrs = service_cta(k, sv, x, links, home["newsletter"]["url"], lang, up)
+        label, href, attrs = service_cta(k, sv, x, links, "../newsletter/", lang, up)
         parts = [f'<p class="svc-blurb">{esc(x["blurb"])}</p>']
         if x.get("when"):
             parts.append(f'<p class="svc-when">{esc(x["when"])}</p>')
@@ -762,7 +762,7 @@ HOME_FILE = ROOT.parent / "config" / "home.json"
 
 
 def load_home(path: Path = HOME_FILE) -> dict:
-    """config/home.json: hero text, the 1:1 booking link and topics, the newsletter link (texts in de, fr, en)."""
+    """config/home.json: hero text, the 1:1 booking link and topics, the newsletter card (texts in de, fr, en)."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -875,8 +875,7 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     <section class="pl-card home-newsletter" aria-labelledby="h-newsletter">
       <h2 id="h-newsletter">{esc(loc(news['title'], lang))}</h2>
       <p>{esc(loc(news['lead'], lang))}</p>
-      <a class="btn btn-secondary btn-sm" href="{esc(news['url'])}" target="_blank" rel="noopener" data-home="newsletter">{T('subscribe')}
-      <span aria-hidden="true">&#8599;</span></a>
+      <a class="btn btn-secondary btn-sm" href="newsletter/" data-home="newsletter">{T('subscribe')}</a>
     </section>
   </div>
 </div>"""
@@ -1437,7 +1436,19 @@ privacy policies then apply. Links to Google Maps open Google Maps only when you
 loads only when you click "Show available slots"; until then the page contacts no Calendly server. Once it
 loads, Calendly's own <a href="https://calendly.com/legal/privacy-notice">privacy notice</a> applies and Calendly
 may set cookies. The details you enter in the booking form go to Calendly and to {ORG} staff, who use them
-only to prepare and hold the session. The newsletter link opens a monday.com form, whose privacy terms apply.</p>
+only to prepare and hold the session.</p>
+
+<h2>Newsletter</h2>
+<p>The newsletter page asks for salutation, name, email address, organisation, role, preferred language, country
+(canton for Switzerland) and, if you wish, the Innovation Groups whose invitations you want. The form sends these
+details to an automation run by {ORG} on n8n (n8n GmbH, Germany), which passes them to Mailchimp (The Rocket Science
+Group LLC, an Intuit company, USA), where the mailing list is kept. Mailchimp then sends you an email with a
+confirmation link; until you click it you receive no newsletter, and Mailchimp records the time of your confirmation
+as proof of consent. Once confirmed, the same details are added to {ORG}'s contact records in monday.com, so that staff
+can invite you to the events you are interested in. Mailchimp's <a href="https://www.intuit.com/privacy/statement/">privacy
+statement</a> applies to the mailing; it counts opens and clicks of the newsletter. You can unsubscribe or change your
+details through the links in every newsletter, or by writing to <a href="mailto:{CONTACT}">{CONTACT}</a>; an
+unsubscribe is noted in the contact records, so you are not added again.</p>
 
 <h2>Applying for membership</h2>
 <p>The membership page offers the application forms as PDF files from the hub itself. The contact form for sending
@@ -2079,6 +2090,83 @@ def imprint_page(lang: str = "en") -> str:
                  lang=lang, page="imprint/")
 
 
+NEWSLETTER_FILE = ROOT.parent / "config" / "newsletter.json"
+
+
+def newsletter_page(lang: str = "en", cfg: dict | None = None) -> str:
+    """/<lang>/newsletter/: the newsletter sign-up form (config/newsletter.json). It posts to the n8n workflow
+    'Newsletter: hub sign-up to Mailchimp (double opt-in)', which sets new contacts to pending in Mailchimp, so
+    Mailchimp sends the confirmation email; confirmed sign-ups reach monday People through a second workflow.
+    Every field but the Innovation Groups is required; a hidden field and the time taken keep bots out."""
+    cfg = cfg or json.loads(NEWSLETTER_FILE.read_text(encoding="utf-8"))
+    L = lambda k: loc(cfg["labels"][k], lang)  # noqa: E731
+    fr = (lambda t: fr_typography(t)) if lang == "fr" else (lambda t: t)  # noqa: E731
+    groups = [g for g in json.loads(TEAM_FILE.read_text(encoding="utf-8"))["groups"]
+              if g["name"]["en"] in cfg["mailchimp_groups"]]
+    groups.sort(key=lambda g: loc(g["name"], lang).lower())
+
+    def options(d: dict, chosen: str = "", placeholder: bool = True) -> str:
+        first = f'<option value="">{esc(L("choose"))}</option>' if placeholder else ""
+        return first + "".join(f'<option value="{k}"{" selected" if k == chosen else ""}>{esc(loc(v, lang))}</option>'
+                               for k, v in d.items())
+
+    def field(name: str, control: str, wide: bool = False, extra: str = "") -> str:
+        return (f'<div class="nl-field{" nl-wide" if wide else ""}"{extra}><label for="nl-{name}">{esc(L(name))}</label>'
+                f'{control}</div>')
+
+    def text_input(name: str, kind: str = "text", auto: str = "") -> str:
+        return (f'<input id="nl-{name}" name="{name}" type="{kind}" required maxlength="100"'
+                + (f' autocomplete="{auto}"' if auto else "") + ">")
+
+    langs = {"de": {"de": "Deutsch", "fr": "Deutsch", "en": "Deutsch"},
+             "fr": {"de": "Français", "fr": "Français", "en": "Français"},
+             "en": {"de": "English", "fr": "English", "en": "English"}}
+    cantons = ("AG AI AR BE BL BS FR GE GL GR JU LU NE NW OW SG SH SO SZ TG TI UR VD VS ZG ZH").split()
+    privacy = f'<a href="../../privacy/">{esc(L("privacy_link"))}</a>'
+    ig_boxes = "".join(f'<label class="nl-check"><input type="checkbox" name="igs" value="{esc(g["name"]["en"])}">'
+                       f'<span>{esc(loc(g["name"], lang))}</span></label>' for g in groups)
+    msgs = {k: fr(loc(v, lang)).replace("{contact}", CONTACT) for k, v in cfg["messages"].items()}
+    msgs["sending"] = L("sending")
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{ORG}</p>
+  <h1>{esc(loc(cfg['title'], lang))}</h1>
+  <p class="lead">{esc(loc(cfg['lead'], lang))}</p>
+</div></section>
+<div class="wrap block">
+  <form id="nl-form" class="pl-card nl-form" data-endpoint="{esc(cfg['endpoint'])}">
+    <div class="nl-grid">
+      {field("salutation", f'<select id="nl-salutation" name="salutation" required>{options(cfg["salutations"])}</select>')}
+      <div class="nl-field nl-spacer" aria-hidden="true"></div>
+      {field("first_name", text_input("first_name", auto="given-name"))}
+      {field("last_name", text_input("last_name", auto="family-name"))}
+      {field("email", text_input("email", "email", "email"))}
+      {field("company", text_input("company", auto="organization"))}
+      {field("function", f'<select id="nl-function" name="function" required>{options(cfg["functions"])}</select>')}
+      {field("language", f'<select id="nl-language" name="language" required>{options({k: v for k, v in langs.items()}, lang, False)}</select>')}
+      {field("country", f'<select id="nl-country" name="country" required>{options(cfg["countries"], "CH", False)}</select>')}
+      {field("canton", f'<select id="nl-canton" name="canton" required>{options({c: {"de": c, "fr": c, "en": c} for c in cantons})}</select>', extra=' id="nl-canton-field"')}
+    </div>
+    <fieldset class="nl-igs">
+      <legend>{esc(L("igs"))}</legend>
+      <p class="muted">{esc(L("igs_help"))}</p>
+      <div class="nl-checks">{ig_boxes}</div>
+    </fieldset>
+    <div class="nl-hp" aria-hidden="true"><label for="nl-website">Website</label><input id="nl-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <p class="muted nl-small">{esc(L("required"))} {esc(L("consent")).replace("{privacy}", privacy)}</p>
+    <button class="btn btn-primary" type="submit">{tr("subscribe", lang)}</button>
+    <p class="form-message" id="nl-message" role="status" aria-live="polite"></p>
+  </form>
+  <div class="pl-card nl-done" id="nl-done" hidden tabindex="-1">
+    <h2 id="nl-done-title"></h2>
+    <p id="nl-done-text"></p>
+  </div>
+  <script type="application/json" id="nl-text">{json.dumps(msgs, ensure_ascii=False)}</script>
+</div>"""
+    return shell(f"{loc(cfg['title'], lang)} | {ORG}", body, 2, loc(cfg["lead"], lang), tab="newsletter",
+                 scripts=("newsletter.js",), lang=lang, page="newsletter/")
+
+
 # --------------------------------------------------------------------------- build
 
 def public_json(events: list[dict]) -> list[dict]:
@@ -2110,7 +2198,7 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     for lang in LANGS:
         pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
                  "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang),
-                 "members/": members_page(lang, m_tiles, m_count), "association/": association_page(lang, members=m_count, found=assemblies, linked=linked)}
+                 "members/": members_page(lang, m_tiles, m_count), "newsletter/": newsletter_page(lang), "association/": association_page(lang, members=m_count, found=assemblies, linked=linked)}
         for path, html_text in pages.items():
             (out / lang / path).mkdir(parents=True, exist_ok=True)
             (out / lang / path / "index.html").write_text(html_text)

@@ -26,6 +26,7 @@ def pages():
         out[f"{lang}/members/"] = b.members_page(lang, TILES, 1)
         out[f"{lang}/team/"] = b.team_page(lang)
         out[f"{lang}/imprint/"] = b.imprint_page(lang)
+        out[f"{lang}/newsletter/"] = b.newsletter_page(lang)
     out["privacy/"] = b.privacy_page()
     return out
 
@@ -74,7 +75,7 @@ def test_every_text_in_three_languages():
         elif isinstance(node, list):
             for i, v in enumerate(node):
                 walk(v, f"{where}[{i}]")
-    for name in ("home", "membership", "association", "team"):
+    for name in ("home", "membership", "association", "team", "newsletter"):
         walk(json.loads((ROOT / "config" / f"{name}.json").read_text(encoding="utf-8")), name)
     keys = [set(json.loads((ROOT / "data" / "services" / f"{x}.json").read_text(encoding="utf-8"))) for x in ("de", "fr", "en")]
     assert keys[0] == keys[1] == keys[2], "service texts: same keys in de, fr, en"
@@ -82,7 +83,7 @@ def test_every_text_in_three_languages():
 
 def test_internal_links_resolve():
     known = set(PAGES) | {"events/", "knowledge/", "pulse/", "", "services/", "association/", "membership/",
-                          "members/", "team/", "imprint/", "stats/", "connect/"}
+                          "members/", "team/", "imprint/", "newsletter/", "stats/", "connect/"}
     ids = {p: {e.get("id") for e in BeautifulSoup(h, "html.parser").find_all(id=True)} for p, h in PAGES.items()}
     for path, html in PAGES.items():
         base = Path("/") / path

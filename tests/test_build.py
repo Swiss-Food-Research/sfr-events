@@ -1,5 +1,6 @@
 """Pure helpers of the site builder: sign-up links, map links, IG assets."""
 import json
+import re
 from pathlib import Path
 
 from web import build as b
@@ -291,9 +292,9 @@ def test_home_page_keeps_calendly_and_pulse_off_until_asked():
     # Pulse block hidden in the HTML; home.js shows it only when the function serves the visitor
     assert 'id="home-news" aria-labelledby="h-news" data-audience="' in page and 'data-audience="public"' not in page
     assert "assets/home.js" in page and "No meetings are scheduled yet" in page
-    # Radicle card for everyone; newsletter goes to the monday form; hero picture from the Design System
+    # Radicle card for everyone; newsletter goes to the hub's own sign-up page; hero picture from the Design System
     assert 'href="../knowledge/"' in page and 'href="membership/" data-home="radicle-member"' in page
-    assert cfg["newsletter"]["url"] in page
+    assert 'href="newsletter/" data-home="newsletter"' in page and "forms.monday.com/forms/9e88" not in page
     assert f'--hero-img:url({b.SITE_BASE}assets/img/ig-art/{cfg["hero"]["image"]}-wide.jpg)' in page
     assert (b.ROOT / "static" / "img" / "ig-art" / f'{cfg["hero"]["image"]}-wide.jpg').exists()
 
@@ -364,7 +365,7 @@ def test_services_page_content_and_buttons():
     assert 'href="../../knowledge/" data-svc-cta="radicle"' in page
     assert 'href="../../events/?type=ig" data-svc-cta="ig"' in page
     assert 'href="../../events/" data-svc-cta="events"' in page
-    assert b.load_home()["newsletter"]["url"] in page
+    assert 'href="../newsletter/" data-svc-cta="news"' in page
     assert 'data-svc-cta="amp">Talk to us' in page                            # no button of its own
     assert 'id="svc-mine" aria-labelledby="h-mine" hidden' in page            # members only, via JS
     n_member = sum(1 for v in st["services"].values() if v.get("member_advantage"))
@@ -897,3 +898,31 @@ def test_team_bios_open_in_a_dialog():
         page = b.team_page(lang)
         assert page.count('class="tm-dialog"') == 9 and page.count('data-bio="bio-') == 9
         assert 'id="bio-denise-arpogaus"' in page and word in page and "team.js" in page
+
+
+def test_newsletter_page_form():
+    """The sign-up form: every field the People board needs is required, the keys match what the n8n workflow
+    accepts, the canton only matters for Switzerland, bots meet a hidden field, and the old monday form is gone."""
+    import json as _j
+    cfg = _j.loads(b.NEWSLETTER_FILE.read_text(encoding="utf-8"))
+    for lang, submit in (("de", "Abonnieren"), ("fr", "S'abonner"), ("en", "Subscribe")):
+        page = b.newsletter_page(lang)
+        assert f'data-endpoint="{cfg["endpoint"]}"' in page and "assets/newsletter.js" in page
+        for name in ("salutation", "first_name", "last_name", "email", "company", "function", "language", "country", "canton"):
+            tag = re.search(rf'<(?:input|select) id="nl-{name}" name="{name}"[^>]*>', page)
+            assert tag and " required" in tag.group(0), name
+        assert page.count(' required') >= 9
+        assert 'name="website" type="text" tabindex="-1"' in page                # honeypot
+        assert page.count('name="igs"') == len(cfg["mailchimp_groups"])            # only groups Mailchimp knows
+        assert '<option value="CH" selected>' in page and f'<option value="{lang}" selected>' in page
+        assert submit in page and 'href="../../privacy/"' in page
+        assert "forms.monday.com" not in page
+    assert set(cfg["functions"]) == {"ceo", "cxo", "rd", "research", "pm", "innovation", "bizdev", "marketing", "sales",
+                                     "consulting", "farming", "student", "other"}
+    assert set(cfg["countries"]) == {"CH", "DE", "FR", "IT", "AT", "LI", "OTHER"}
+    assert set(cfg["salutations"]) == {"frau", "herr", "none"}
+    fr = b.newsletter_page("fr")
+    assert "confirmation\u202f;" in fr
+    # every multilingual page links to the newsletter page in the footer
+    assert 'href="../../de/newsletter/">Newsletter</a>' in b.team_page("de")
+    assert "newsletter/" in b.MULTI_PAGES

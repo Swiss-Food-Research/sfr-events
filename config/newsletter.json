@@ -1,0 +1,97 @@
+{
+  "_help": "Texts of the newsletter page /<lang>/newsletter/ in de, fr, en. The form sends to the n8n workflow 'Newsletter: hub sign-up to Mailchimp (double opt-in)' at `endpoint`; keys of `functions`, `countries` and `salutations` are what the workflow expects, so change only the labels. Innovation Groups come from config/team.json (groups that exist in Mailchimp). See docs/operations.md, section Newsletter, in sfr-hub-internal.",
+  "endpoint": "https://swissfoodresearch.app.n8n.cloud/webhook/newsletter-signup",
+  "title": {"de": "Newsletter abonnieren", "fr": "S'abonner à la newsletter", "en": "Subscribe to the newsletter"},
+  "lead": {
+    "de": "Nächste Treffen, Ausschreibungen und News aus dem Netzwerk, direkt in Ihr Postfach. Nach dem Absenden erhalten Sie eine E-Mail mit einem Bestätigungslink; erst mit dem Klick darauf ist die Anmeldung abgeschlossen.",
+    "fr": "Prochaines rencontres, appels à projets et nouvelles du réseau, dans votre boîte mail. Après l'envoi, vous recevez un e-mail avec un lien de confirmation ; l'inscription n'est complète qu'une fois ce lien cliqué.",
+    "en": "Upcoming meetings, calls for proposals and news from the network, in your inbox. After you send the form you receive an email with a confirmation link; the sign-up is complete only once you click it."
+  },
+  "labels": {
+    "salutation": {"de": "Anrede", "fr": "Civilité", "en": "Salutation"},
+    "first_name": {"de": "Vorname", "fr": "Prénom", "en": "First name"},
+    "last_name": {"de": "Nachname", "fr": "Nom", "en": "Last name"},
+    "email": {"de": "E-Mail", "fr": "E-mail", "en": "Email"},
+    "company": {"de": "Organisation", "fr": "Organisation", "en": "Organisation"},
+    "function": {"de": "Funktion", "fr": "Fonction", "en": "Role"},
+    "language": {"de": "Bevorzugte Sprache", "fr": "Langue préférée", "en": "Preferred language"},
+    "country": {"de": "Land", "fr": "Pays", "en": "Country"},
+    "canton": {"de": "Kanton", "fr": "Canton", "en": "Canton"},
+    "choose": {"de": "Bitte wählen", "fr": "Veuillez choisir", "en": "Please choose"},
+    "igs": {"de": "Innovationsgruppen (freiwillig)", "fr": "Groupes d'innovation (facultatif)", "en": "Innovation Groups (optional)"},
+    "igs_help": {
+      "de": "Wählen Sie die Gruppen, zu deren Treffen Sie eingeladen werden möchten.",
+      "fr": "Choisissez les groupes dont vous souhaitez recevoir les invitations.",
+      "en": "Choose the groups whose meetings you want to be invited to."
+    },
+    "required": {
+      "de": "Alle Felder ausser den Innovationsgruppen sind Pflichtfelder.",
+      "fr": "Tous les champs sont obligatoires, sauf les groupes d'innovation.",
+      "en": "All fields except the Innovation Groups are required."
+    },
+    "consent": {
+      "de": "Mit dem Absenden willigen Sie ein, dass Swiss Food Research Ihnen den Newsletter und Einladungen zu den gewählten Innovationsgruppen per E-Mail schickt. Abmelden können Sie sich jederzeit über den Link in jeder E-Mail. Mehr dazu im {privacy}.",
+      "fr": "En envoyant ce formulaire, vous acceptez que Swiss Food Research vous adresse la newsletter et les invitations des groupes d'innovation choisis par e-mail. Vous pouvez vous désinscrire à tout moment par le lien figurant dans chaque e-mail. Plus d'informations dans la {privacy}.",
+      "en": "By sending the form you agree that Swiss Food Research may email you the newsletter and invitations from the Innovation Groups you chose. You can unsubscribe at any time through the link in every email. More in the {privacy}."
+    },
+    "privacy_link": {"de": "Datenschutz", "fr": "politique de confidentialité", "en": "privacy notice"},
+    "sending": {"de": "Wird gesendet", "fr": "Envoi en cours", "en": "Sending"}
+  },
+  "salutations": {
+    "frau": {"de": "Frau", "fr": "Madame", "en": "Ms"},
+    "herr": {"de": "Herr", "fr": "Monsieur", "en": "Mr"},
+    "none": {"de": "Keine Angabe", "fr": "Sans indication", "en": "Prefer not to say"}
+  },
+  "functions": {
+    "ceo": {"de": "Geschäftsleitung (CEO)", "fr": "Direction générale (CEO)", "en": "Chief executive (CEO)"},
+    "cxo": {"de": "Weitere Geschäftsleitung (CTO, CFO, COO)", "fr": "Autre membre de la direction (CTO, CFO, COO)", "en": "Other executive (CTO, CFO, COO)"},
+    "rd": {"de": "Forschung und Entwicklung (Unternehmen)", "fr": "Recherche et développement (entreprise)", "en": "Research and development (company)"},
+    "research": {"de": "Forschung (Hochschule, Institut)", "fr": "Recherche (haute école, institut)", "en": "Research (university, institute)"},
+    "pm": {"de": "Projektleitung", "fr": "Gestion de projet", "en": "Project management"},
+    "innovation": {"de": "Innovationsmanagement", "fr": "Gestion de l'innovation", "en": "Innovation management"},
+    "bizdev": {"de": "Business Development", "fr": "Développement commercial", "en": "Business development"},
+    "marketing": {"de": "Marketing", "fr": "Marketing", "en": "Marketing"},
+    "sales": {"de": "Verkauf", "fr": "Vente", "en": "Sales"},
+    "consulting": {"de": "Beratung", "fr": "Conseil", "en": "Consulting"},
+    "farming": {"de": "Landwirtschaft", "fr": "Agriculture", "en": "Farming"},
+    "student": {"de": "Studium", "fr": "Études", "en": "Student"},
+    "other": {"de": "Andere", "fr": "Autre", "en": "Other"}
+  },
+  "countries": {
+    "CH": {"de": "Schweiz", "fr": "Suisse", "en": "Switzerland"},
+    "DE": {"de": "Deutschland", "fr": "Allemagne", "en": "Germany"},
+    "FR": {"de": "Frankreich", "fr": "France", "en": "France"},
+    "IT": {"de": "Italien", "fr": "Italie", "en": "Italy"},
+    "AT": {"de": "Österreich", "fr": "Autriche", "en": "Austria"},
+    "LI": {"de": "Liechtenstein", "fr": "Liechtenstein", "en": "Liechtenstein"},
+    "OTHER": {"de": "Anderes Land", "fr": "Autre pays", "en": "Other country"}
+  },
+  "mailchimp_groups": ["Aquaculture", "Bioconversion", "Cocoa & Chocolate", "Coffee", "Digitalization", "Fungi & Fungal Systems",
+                       "Grains & Baked Goods", "Insects", "Packaging", "Proteins4Future", "Future Proof Farming"],
+  "messages": {
+    "pending_title": {"de": "Fast geschafft", "fr": "Presque terminé", "en": "Almost done"},
+    "pending": {
+      "de": "Wir haben eine E-Mail an {email} geschickt. Bitte klicken Sie auf den Link darin, um die Anmeldung zu bestätigen. Falls nichts ankommt, sehen Sie im Spam-Ordner nach.",
+      "fr": "Nous avons envoyé un e-mail à {email}. Cliquez sur le lien qu'il contient pour confirmer l'inscription. Si rien n'arrive, regardez dans le dossier des indésirables.",
+      "en": "We have sent an email to {email}. Please click the link in it to confirm the sign-up. If nothing arrives, check your spam folder."
+    },
+    "updated_title": {"de": "Sie sind bereits angemeldet", "fr": "Vous êtes déjà inscrit", "en": "You are already subscribed"},
+    "updated": {
+      "de": "Die gewählten Innovationsgruppen sind ergänzt. Ihre übrigen Angaben ändern Sie über den Link «Profil aktualisieren» in jedem Newsletter.",
+      "fr": "Les groupes d'innovation choisis ont été ajoutés. Vos autres données se modifient par le lien « mettre à jour le profil » de chaque newsletter.",
+      "en": "The Innovation Groups you chose have been added. To change your other details, use the 'update profile' link in any newsletter."
+    },
+    "fields": {"de": "Bitte prüfen Sie die markierten Felder.", "fr": "Veuillez vérifier les champs signalés.", "en": "Please check the marked fields."},
+    "email": {"de": "Diese E-Mail-Adresse wird nicht angenommen. Bitte prüfen Sie sie.", "fr": "Cette adresse e-mail n'est pas acceptée. Veuillez la vérifier.", "en": "This email address is not accepted. Please check it."},
+    "blocked": {
+      "de": "Diese Adresse kann nicht online angemeldet werden. Bitte schreiben Sie uns an {contact}.",
+      "fr": "Cette adresse ne peut pas être inscrite en ligne. Écrivez-nous à {contact}.",
+      "en": "This address cannot be signed up online. Please write to us at {contact}."
+    },
+    "error": {
+      "de": "Das hat nicht geklappt. Bitte versuchen Sie es später noch einmal oder schreiben Sie an {contact}.",
+      "fr": "L'envoi n'a pas abouti. Réessayez plus tard ou écrivez à {contact}.",
+      "en": "That did not work. Please try again later or write to {contact}."
+    }
+  }
+}
