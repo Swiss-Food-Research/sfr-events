@@ -1788,13 +1788,8 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
         if ev and ev.get("slug"):
             docs.append(f'<a class="as-file" href="{up}events/{esc(ev["slug"])}/">{T("as_event")} <span aria-hidden="true">&rarr;</span></a>')
         place = a.get("place") or (ev or {}).get("location") or ""
-        results = ""
-        if a.get("results"):
-            results = ('<ul class="as-results">' + "".join(
-                f'<li>{L(r["item"])} <span class="as-votes">{esc(T("as_votes").replace("{y}", str(r["votes"][0])).replace("{n}", str(r["votes"][1])).replace("{a}", str(r["votes"][2])))}</span></li>'
-                for r in a["results"]) + "</ul>")
         return (f'<li class="as-ga"><div class="as-ga-year">{d.year}</div><div class="as-ga-body">'
-                f'<p class="as-ga-when">{esc(fmt_long(d, lang))}{" &middot; " + L(place) if place else ""}</p>{results}'
+                f'<p class="as-ga-when">{esc(fmt_long(d, lang))}{" &middot; " + L(place) if place else ""}</p>'
                 f'<p class="as-ga-docs">{"".join(docs)}</p></div></li>')
 
     listed = {a["date"] for a in cfg["assemblies"]}

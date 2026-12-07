@@ -809,7 +809,8 @@ def test_association_page_in_three_languages():
     # an assembly found only on SharePoint is listed with its documents; a future one is not yet
     assert "ga-2026-financial" not in de   # only agenda, minutes and presentation are shown
     assert "1. Februar 2024" in de and 'data-doc="ga-20240201-agenda" data-public' in de and "2027" not in de.split("as-gas")[1][:4000].split("</ol>")[0]
-    assert 'href="../../assets/files/association/statutes-de.pdf"' in de and "Ja 27, Nein 0, Enthaltungen 0" in de
+    assert 'href="../../assets/files/association/statutes-de.pdf"' in de
+    assert "Enthaltungen" not in de and "as-results" not in de   # no vote counts on the page
     assert 'href="../team/#h-board"' in de and "association.js" in de and "One Planetary Health" in de
     assert "\u2014" not in de and "EIT" not in de
     fr = b.association_page("fr", found=FOUND)

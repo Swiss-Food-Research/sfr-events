@@ -1,5 +1,5 @@
 {
- "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place, the vote results and a public agenda in the repository (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
+ "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place and a public agenda in the repository (no vote results, Lucas, 7 December 2026) (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
  "title": {"de": "Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.", "fr": "Le plus grand réseau d'innovation de l'agroalimentaire suisse.", "en": "The largest innovation network in Swiss agro-food."},
  "lead": {"de": "{n} Mitglieder aus Forschung, Unternehmen und Start-ups. Swiss Food Research ist ein gemeinnütziger Verein nach Schweizer Recht und das Nationale Thematische Innovationsnetzwerk für die Wertschöpfungskette von Agro-Food und Ernährung.",
           "fr": "{n} membres issus de la recherche, des entreprises et des start-up. Swiss Food Research est une association d'utilité publique de droit suisse et le réseau thématique national d'innovation pour la chaîne de valeur de l'agroalimentaire et de la nutrition.",
@@ -89,13 +89,7 @@
               "en": ["the minutes of the last assembly", "the annual report and accounts", "membership fees", "the election of the president, the board and the auditors", "the discharge of the president, the board and the office", "changes to the statutes and the business regulations", "members' motions", "dissolution of the association"]}
  },
  "assemblies": [
-  {"date": "2026-09-07", "place": "PROGR Turnhalle, Bern", "agenda": "agenda-2026.pdf",
-   "results": [
-    {"item": {"de": "Protokoll der Versammlung 2025 genehmigt", "fr": "Procès-verbal de l'assemblée 2025 approuvé", "en": "Minutes of the 2025 assembly approved"}, "votes": [27, 0, 0]},
-    {"item": {"de": "Jahresbericht 2025 genehmigt", "fr": "Rapport annuel 2025 approuvé", "en": "Annual report 2025 approved"}, "votes": [26, 0, 1]},
-    {"item": {"de": "Finanzbericht 2025 genehmigt", "fr": "Rapport financier 2025 approuvé", "en": "Financial report 2025 approved"}, "votes": [25, 1, 1]},
-    {"item": {"de": "Entlastung von Geschäftsstelle und Vorstand", "fr": "Décharge du secrétariat et du comité", "en": "Discharge of the office and the board"}, "votes": [21, 0, 0]}
-   ]},
+  {"date": "2026-09-07", "place": "PROGR Turnhalle, Bern", "agenda": "agenda-2026.pdf"},
   {"date": "2025-09-08", "place": "Technopark, Zürich", "agenda": "agenda-2025.pdf"},
   {"date": "2024-09-10", "place": "INNOSpace, Bern-Wabern", "agenda": "agenda-2024.pdf"},
   {"date": "2023-09-19", "place": "Technopark, Zürich", "agenda": "agenda-2023.pdf"},
