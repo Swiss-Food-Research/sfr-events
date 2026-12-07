@@ -1,4 +1,5 @@
 """Pure helpers of the site builder: sign-up links, map links, IG assets."""
+import json
 from pathlib import Path
 
 from web import build as b
@@ -447,7 +448,8 @@ def test_forward_pages_pick_stored_then_browser_then_german():
 
 def test_team_page():
     import json
-    cfg = json.loads(b.TEAM_FILE.read_text())
+    from web import steering as st
+    cfg = st.apply(json.loads(b.TEAM_FILE.read_text()), st.load())
     page = b.team_page("de", cfg)
     for p in cfg["staff"]:
         assert b.esc(p["name"]) in page and f'mailto:{p["email"]}' in page
@@ -534,3 +536,79 @@ def test_new_pages_are_counted_and_kinds_agree():
     js = (b.ROOT / "static" / "stats.js").read_text()
     assert '"Pages and languages"' in js and '"Team and Membership"' in js
     assert "switches between German, French and English" in b.privacy_page()
+
+
+# --------------------------------------------------------------------------- steering boards from monday
+
+class _FakeMonday:
+    """Two pages of the People board as monday's items_page / next_items_page return them."""
+    def __init__(self, pages):
+        self.pages, self.calls = pages, 0
+
+    def gql(self, query, variables=None):
+        page = self.pages[self.calls]
+        self.calls += 1
+        key = "next_items_page" if "next_items_page" in query else None
+        return {key: page} if key else {"boards": [{"items_page": page}]}
+
+
+def _person(i, first, last, org, email, labels, name=None):
+    cols = {"text__1": first, "nachname___nom___name__1": last, "text8__1": org, "e_mail__1": email,
+            "drop_down6__1": labels}
+    return {"id": str(i), "name": name or f"{first} {last}", "column_values": [{"id": k, "text": v} for k, v in cols.items()]}
+
+
+def test_steering_fetch_keeps_name_and_org_only_and_leaves_out_staff():
+    from web import steering as st
+    mon = _FakeMonday([
+        {"cursor": "c1", "items": [
+            _person(1, "Peter", "Fischer", "ETH  Zürich", "peter.fischer@ethz.ch", "G&B, BC"),
+            _person(2, "Helene", "Renaux", "Swiss Food Research", "helene.renaux@swissfoodresearch.ch", "Digi")]},
+        {"cursor": None, "items": [
+            _person(3, "", "", "HES-SO", "x@hevs.ch", "BC", name="Manfred  Zinn"),
+            _person(4, "Ana", "Alpha", "ZHAW", "ana@zhaw.ch", "")]}])
+    got = st.fetch(mon)
+    assert got == {"BC": [{"name": "Peter Fischer", "org": "ETH Zürich"}, {"name": "Manfred Zinn", "org": "HES-SO"}],
+                   "G&B": [{"name": "Peter Fischer", "org": "ETH Zürich"}]}
+    assert "@" not in json.dumps(got) and mon.calls == 2
+
+
+def test_steering_refresh_keeps_last_copy_when_monday_fails_or_shrinks(tmp_path):
+    from web import steering as st
+    cache = tmp_path / "steering.json"
+    old = {"BC": [{"name": f"P{i}", "org": "X"} for i in range(9)], "Coffee": [{"name": "A", "org": "Y"}, {"name": "B", "org": "Y"}]}
+    cache.write_text(json.dumps(old))
+
+    class Broken:
+        def gql(self, *a, **k):
+            raise RuntimeError("monday down")
+    assert st.refresh(Broken(), cache) and json.loads(cache.read_text()) == old
+    # a group that had members is suddenly empty: keep the last copy
+    assert st.problems({"BC": old["BC"]}, old) == ["Coffee: had 2 members, now none"]
+    # members fall by more than 30 percent: keep the last copy
+    assert st.problems({"BC": old["BC"][:3], "Coffee": old["Coffee"]}, old)
+    # one member more or less is a normal change
+    assert st.problems({"BC": old["BC"][:8], "Coffee": old["Coffee"]}, old) == []
+
+
+def test_steering_apply_maps_labels_and_organisations():
+    from web import steering as st
+    team = {"org_display": {"HAFL": "BFH-HAFL"}, "groups": [
+        {"key": "bc", "monday": "BC"},
+        {"key": "zgl", "regions": [{"key": "zgl-em", "monday": "ZGL ESPACE MITTELLAND"}, {"key": "zgl-x", "monday": "ZGL X"}]}]}
+    steering = {"BC": [{"name": "A B", "org": "HAFL"}], "ZGL ESPACE MITTELLAND": [{"name": "C D", "org": "Bio Bern"}],
+                "Tea": [{"name": "E F", "org": "Z"}]}
+    out = st.apply(team, steering)
+    assert out["groups"][0]["steering"] == [{"name": "A B", "org": "BFH-HAFL"}]
+    assert out["groups"][1]["regions"][0]["steering"] == [{"name": "C D", "org": "Bio Bern"}]
+    assert out["groups"][1]["regions"][1]["steering"] == []
+    assert st.unmapped(steering, team) == ["Tea"]
+    # the live config: every monday label it names has a copy, and nothing on the copy is unclaimed
+    live = json.loads(st.TEAM_FILE.read_text())
+    assert st.unmapped(st.load(), live) == []
+    assert "@" not in st.CACHE.read_text()
+
+
+def test_sync_workflow_copies_and_saves_the_steering_boards():
+    wf = (Path(".github/workflows/sync.yml")).read_text()
+    assert "python -m web.steering --refresh data/steering.json" in wf and "data/steering.json" in wf.split("git add")[1]

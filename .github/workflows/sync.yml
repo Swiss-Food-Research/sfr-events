@@ -81,6 +81,8 @@ jobs:
         run: test -f report.md && cat report.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Copy the services from the website's service finder
         run: python -m web.services --refresh data/services
+      - name: Copy the steering boards from monday People
+        run: python -m web.steering --refresh data/steering.json
       - name: Build the page
         id: build
         run: |
@@ -106,7 +108,7 @@ jobs:
         run: |
           git config user.name "sfr-events bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/events.json data/site-hash.txt data/services
+          git add data/events.json data/site-hash.txt data/services data/steering.json
           git diff --cached --quiet && exit 0
           git commit -m "Update public event list"
           for wait in 10 30 60; do

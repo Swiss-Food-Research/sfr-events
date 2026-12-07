@@ -1404,8 +1404,11 @@ def chf(amount) -> str:
 
 def team_page(lang: str = "en", cfg: dict | None = None) -> str:
     """/<lang>/team/: the office (photo or initials, role, email, LinkedIn), the board, and per innovation
-    group the SFR staff who lead it and its steering board (config/team.json)."""
-    cfg = json.loads(TEAM_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
+    group the SFR staff who lead it (config/team.json) and its steering board (monday People, copied by
+    web/steering.py into data/steering.json)."""
+    if cfg is None:
+        from web import steering as st
+        cfg = st.apply(json.loads(TEAM_FILE.read_text(encoding="utf-8")), st.load())
     T = lambda k: tr(k, lang)  # noqa: E731
     up = "../../"
 
