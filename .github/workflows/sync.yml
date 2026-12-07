@@ -92,17 +92,32 @@ jobs:
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Keep the public event list in the repo
-        if: steps.build.outputs.changed == 'true' && !inputs.dry_run
-        run: |
-          git config user.name "sfr-events bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/events.json data/site-hash.txt data/services
-          git diff --cached --quiet || { git commit -m "Update public event list" && { git push || { git pull --rebase -X theirs origin main && git push; }; }; }
+      # The built page goes up first, so a failed save to the repo below never holds back publishing.
       - uses: actions/upload-pages-artifact@v5
         if: steps.build.outputs.changed == 'true' && !inputs.dry_run
         with:
           path: _site
+      # Saving the event list back is bookkeeping: if GitHub refuses the push three times (as on
+      # 5 Dec 2026, "fatal error in commit_refs_rules", a fault on GitHub's side), the run warns and
+      # still publishes. The site hash then stays stale in the repo, so the next run saves it again.
+      - name: Keep the public event list in the repo
+        if: steps.build.outputs.changed == 'true' && !inputs.dry_run
+        continue-on-error: true
+        run: |
+          git config user.name "sfr-events bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/events.json data/site-hash.txt data/services
+          git diff --cached --quiet && exit 0
+          git commit -m "Update public event list"
+          for wait in 10 30 60; do
+            git push && exit 0
+            echo "Push refused; trying again in ${wait} s."
+            sleep "$wait"
+            git pull --rebase -X theirs origin main || true
+          done
+          git push && exit 0
+          echo "::warning::Could not save the public event list to the repo after four tries; the page was still published, and the next run will save it."
+          exit 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
