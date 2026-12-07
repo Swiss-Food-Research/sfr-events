@@ -2,3 +2,4 @@ requests>=2.31
 psycopg[binary]>=3.1
 pytest>=8
 Pillow>=10
+beautifulsoup4>=4.12
