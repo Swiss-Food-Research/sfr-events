@@ -807,6 +807,8 @@ def test_association_page_in_three_languages():
     assert "291 Mitglieder aus Forschung" in de and 'aria-current="page">Verein</a>' in de
     assert 'data-doc="ga-2026-minutes"' in de and 'data-doc="annual-report-2022" data-public' in de
     # an assembly found only on SharePoint is listed with its documents; a future one is not yet
+    assert '<span class="as-report-year">2017</span> </li>' in de   # no report for 2017, row stays empty
+    assert 'annual-report-2023-en.pdf' in de
     assert "ga-2026-financial" not in de   # only agenda, minutes and presentation are shown
     assert "1. Februar 2024" in de and 'data-doc="ga-20240201-agenda" data-public' in de and "2027" not in de.split("as-gas")[1][:4000].split("</ol>")[0]
     assert 'href="../../assets/files/association/statutes-de.pdf"' in de
@@ -847,3 +849,13 @@ def test_event_page_shows_assembly_documents():
     assert "Members' assembly" in html and 'data-doc="ga-20240201-minutes"' in html and "association.js" in html
     e.pop("assembly_docs")
     assert "association.js" not in b.event_page(e, _d(2026, 12, 7))
+
+
+def test_assemblies_of_a_grouped_year_form_one_entry():
+    found = {"dates": {_d(2013, 4, 17), _d(2013, 12, 18), _d(2014, 5, 20), _d(2014, 12, 3)},
+             "docs": {_d(2013, 4, 17): [dict(key="ga-20130417-minutes", kind="minutes", public=False)],
+                      _d(2013, 12, 18): [dict(key="ga-20131218-slides", kind="slides", public=False)]}}
+    de = b.association_page("de", found=found)
+    gas = de.split('class="as-gas"')[1].split("</ol>")[0]
+    assert gas.count('<div class="as-ga-year">2013</div>') == 1 and gas.count('<div class="as-ga-year">2014</div>') == 2
+    assert "17. April 2013" in gas and "18. Dezember 2013" in gas and 'data-doc="ga-20131218-slides"' in gas

@@ -1788,13 +1788,24 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
         if ev and ev.get("slug"):
             docs.append(f'<a class="as-file" href="{up}events/{esc(ev["slug"])}/">{T("as_event")} <span aria-hidden="true">&rarr;</span></a>')
         place = a.get("place") or (ev or {}).get("location") or ""
-        return (f'<li class="as-ga"><div class="as-ga-year">{d.year}</div><div class="as-ga-body">'
-                f'<p class="as-ga-when">{esc(fmt_long(d, lang))}{" &middot; " + L(place) if place else ""}</p>'
-                f'<p class="as-ga-docs">{"".join(docs)}</p></div></li>')
+        return (f'<p class="as-ga-when">{esc(fmt_long(d, lang))}{" &middot; " + L(place) if place else ""}</p>'
+                f'<p class="as-ga-docs">{"".join(docs)}</p>')
 
     listed = {a["date"] for a in cfg["assemblies"]}
     extra = [{"date": d.isoformat()} for d in found["dates"] if d.isoformat() not in listed and d <= date.today()]
-    past = "".join(assembly(a) for a in sorted(cfg["assemblies"] + extra, key=lambda a: a["date"], reverse=True))
+    # one entry per assembly; the years in "group_years" (2013: five meetings) as one entry with every date
+    grouped = set(cfg.get("group_years", []))
+    entries: list[tuple[int, list[dict]]] = []
+    for a in sorted(cfg["assemblies"] + extra, key=lambda a: a["date"], reverse=True):
+        y = int(a["date"][:4])
+        if y in grouped and entries and entries[-1][0] == y:
+            entries[-1][1].append(a)
+        else:
+            entries.append((y, [a]))
+    past = "".join(
+        f'<li class="as-ga"><div class="as-ga-year">{y}</div><div class="as-ga-body'
+        f'{" as-ga-group" if len(items) > 1 else ""}">{"".join(assembly(a) for a in items)}</div></li>'
+        for y, items in entries)
     docs = cfg["documents"]
     reports = "".join(
         f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(

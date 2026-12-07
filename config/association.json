@@ -1,5 +1,5 @@
 {
- "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place and a public agenda in the repository (no vote results, Lucas, 7 December 2026) (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
+ "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place and a public agenda in the repository (no vote results, Lucas, 7 December 2026); 'group_years' shows all assemblies of those years as one entry (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
  "title": {"de": "Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.", "fr": "Le plus grand réseau d'innovation de l'agroalimentaire suisse.", "en": "The largest innovation network in Swiss agro-food."},
  "lead": {"de": "{n} Mitglieder aus Forschung, Unternehmen und Start-ups. Swiss Food Research ist ein gemeinnütziger Verein nach Schweizer Recht und das Nationale Thematische Innovationsnetzwerk für die Wertschöpfungskette von Agro-Food und Ernährung.",
           "fr": "{n} membres issus de la recherche, des entreprises et des start-up. Swiss Food Research est une association d'utilité publique de droit suisse et le réseau thématique national d'innovation pour la chaîne de valeur de l'agroalimentaire et de la nutrition.",
@@ -88,6 +88,7 @@
               "fr": ["le procès-verbal de la dernière assemblée", "le rapport annuel et les comptes annuels", "les cotisations des membres", "l'élection du président, du comité et de l'organe de révision", "la décharge du président, du comité et du secrétariat", "les modifications des statuts et le règlement de gestion", "les propositions des membres", "la dissolution de l'association"],
               "en": ["the minutes of the last assembly", "the annual report and accounts", "membership fees", "the election of the president, the board and the auditors", "the discharge of the president, the board and the office", "changes to the statutes and the business regulations", "members' motions", "dissolution of the association"]}
  },
+ "group_years": [2013],
  "assemblies": [
   {"date": "2026-09-07", "place": "PROGR Turnhalle, Bern", "agenda": "agenda-2026.pdf"},
   {"date": "2025-09-08", "place": "Technopark, Zürich", "agenda": "agenda-2025.pdf"},
@@ -113,11 +114,13 @@
   "annual_reports": [
    {"year": 2025, "items": [{"lang": "EN", "file": "annual-report-2025-en.pdf"}]},
    {"year": 2024, "items": [{"lang": "EN", "file": "annual-report-2024-en.pdf"}]},
+   {"year": 2023, "items": [{"lang": "EN", "file": "annual-report-2023-en.pdf"}]},
    {"year": 2022, "items": [{"lang": "EN", "doc": "annual-report-2022"}]},
    {"year": 2021, "items": [{"lang": "EN", "file": "annual-report-2021-en.pdf"}]},
    {"year": 2020, "items": [{"lang": "DE", "file": "annual-report-2020-de.pdf"}]},
    {"year": 2019, "items": [{"lang": "DE", "file": "annual-report-2019-de.pdf"}, {"lang": "EN", "file": "annual-report-2019-en.pdf"}]},
    {"year": 2018, "items": [{"lang": "DE", "file": "annual-report-2018-de.pdf"}, {"lang": "EN", "file": "annual-report-2018-en.pdf"}]},
+   {"year": 2017, "items": []},
    {"year": 2016, "items": [{"lang": "DE", "file": "annual-report-2016-de.pdf"}]}
   ]
  }

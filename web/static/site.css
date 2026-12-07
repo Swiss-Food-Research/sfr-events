@@ -896,6 +896,7 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .as-ga-year { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--text-heading); line-height: 1; }
 .as-ga-when { margin: 0 0 var(--space-2); color: var(--text-muted); }
 .as-ga-docs { margin: 0; }
+.as-ga-group .as-ga-docs + .as-ga-when { margin-top: var(--space-3); }
 .as-docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); }
 .as-docs .muted { font-size: var(--text-sm); }
 .as-reports { list-style: none; padding: 0; margin: 0; }
