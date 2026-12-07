@@ -754,3 +754,12 @@ a.pl-tile:hover { color: var(--sfr-white); transform: translateY(-4px); box-shad
 .tm-steer summary:hover .tm-k, .tm-steer summary:focus-visible .tm-k { color: var(--text-heading); }
 .tm-count { font-size: var(--text-3xs); font-weight: var(--weight-semibold); background: var(--sfr-chip); color: var(--text-heading);
   border-radius: var(--radius-pill); padding: 1px 8px; }
+
+/* a group with regions (Future Proof Farming): one wide card, a sub-card per region */
+.tm-group-wide { grid-column: 1 / -1; }
+.tm-group-wide .tm-group-pic { aspect-ratio: 16 / 3; }
+.tm-regions { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.tm-region { background: var(--surface-page); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); }
+.tm-region h4 { font-size: var(--text-sm); margin: 0; }
+.tm-region .tm-steer { margin-top: var(--space-2); }

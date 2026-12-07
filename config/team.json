@@ -1,5 +1,5 @@
 {
- "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (square, 480 px; null shows initials; portraits come from the SFR photo library, 02_Photo Library/01_Portraits). board: the association's board. groups: each innovation group with the SFR staff who lead it and its steering board, seeded from the monday board People (column Steering board) on 7 December 2026. Only what is public goes here: names, organisations and, for staff, email and LinkedIn. Change it by asking Claude; a push republishes the site in about 10 minutes.",
+ "_help": "Team page (/de/team/, /fr/team/, /en/team/; web/build.py team_page). staff: the office, in this order; photo is a file name in web/static/img/team/ (square, 480 px; null shows initials; portraits come from the SFR photo library, 02_Photo Library/01_Portraits). board: the association's board. groups: each innovation group with the SFR staff who lead it and its steering board; a group with regions (Future Proof Farming) lists them under regions, each with its own lead and steering board, seeded from the monday board People (column Steering board) on 7 December 2026. Only what is public goes here: names, organisations and, for staff, email and LinkedIn. Change it by asking Claude; a push republishes the site in about 10 minutes.",
  "staff": [
   {
    "name": "Dr. Lucas Grob",
@@ -566,112 +566,123 @@
    ]
   },
   {
-   "key": "zgl-ju",
+   "key": "zgl",
    "asset": "future-oriented-farming",
    "name": {
-    "de": "Zukunftsgerichtete Landwirtschaft beide Jura",
-    "fr": "Agriculture du futur Jura",
-    "en": "Future Proof Farming Jura"
+    "de": "Zukunftsgerichtete Landwirtschaft",
+    "fr": "Agriculture du futur",
+    "en": "Future Proof Farming"
    },
    "lead": [
     "Helene Renaux"
    ],
-   "steering": [
+   "regions": [
     {
-     "name": "Romain Bürki",
-     "org": "APPR"
+     "key": "zgl-lu",
+     "name": {
+      "de": "Luzern",
+      "fr": "Lucerne",
+      "en": "Lucerne"
+     },
+     "lead": [
+      "Helene Renaux"
+     ],
+     "steering": [
+      {
+       "name": "Kilian Greter",
+       "org": "LBBZ Schluechthof Cham"
+      },
+      {
+       "name": "Meryl Meyer",
+       "org": "BBZN Schüpfheim"
+      },
+      {
+       "name": "Thomas Meyer",
+       "org": "Landwirtschaft und Wald Kanton Luzern"
+      },
+      {
+       "name": "Bruno Stadelmann",
+       "org": "Landwirt, Vorstand LBV"
+      },
+      {
+       "name": "Thomas Steinsberger",
+       "org": "Agroscope"
+      }
+     ]
     },
     {
-     "name": "Jérémy Forney",
-     "org": "Fondation Rurale Interjurassienne"
+     "key": "zgl-ju",
+     "name": {
+      "de": "Beide Jura",
+      "fr": "Jura",
+      "en": "Jura"
+     },
+     "lead": [
+      "Helene Renaux"
+     ],
+     "steering": [
+      {
+       "name": "Romain Bürki",
+       "org": "APPR"
+      },
+      {
+       "name": "Jérémy Forney",
+       "org": "Fondation Rurale Interjurassienne"
+      },
+      {
+       "name": "Olivier Girardin",
+       "org": "Fondation Rurale Interjurassienne"
+      },
+      {
+       "name": "Olivier Lapaire",
+       "org": "Fondation Rurale Interjurassienne"
+      },
+      {
+       "name": "Stéphanie Mertenat",
+       "org": "Fondation O2"
+      },
+      {
+       "name": "François Monin",
+       "org": "AgriJura"
+      },
+      {
+       "name": "Christian Tschanz",
+       "org": ""
+      }
+     ]
     },
     {
-     "name": "Olivier Girardin",
-     "org": "Fondation Rurale Interjurassienne"
-    },
-    {
-     "name": "Olivier Lapaire",
-     "org": "Fondation Rurale Interjurassienne"
-    },
-    {
-     "name": "Stéphanie Mertenat",
-     "org": "Fondation O2"
-    },
-    {
-     "name": "François Monin",
-     "org": "AgriJura"
-    },
-    {
-     "name": "Christian Tschanz",
-     "org": ""
-    }
-   ]
-  },
-  {
-   "key": "zgl-lu",
-   "asset": "future-oriented-farming",
-   "name": {
-    "de": "Zukunftsgerichtete Landwirtschaft Luzern",
-    "fr": "Agriculture du futur Lucerne",
-    "en": "Future Proof Farming Lucerne"
-   },
-   "lead": [
-    "Helene Renaux"
-   ],
-   "steering": [
-    {
-     "name": "Kilian Greter",
-     "org": "LBBZ Schluechthof Cham"
-    },
-    {
-     "name": "Meryl Meyer",
-     "org": "BBZN Schüpfheim"
-    },
-    {
-     "name": "Thomas Meyer",
-     "org": "Landwirtschaft und Wald Kanton Luzern"
-    },
-    {
-     "name": "Bruno Stadelmann",
-     "org": "Landwirt, Vorstand LBV"
-    },
-    {
-     "name": "Thomas Steinsberger",
-     "org": "Agroscope"
-    }
-   ]
-  },
-  {
-   "key": "zgl-em",
-   "asset": "future-oriented-farming",
-   "name": {
-    "de": "Zukunftsgerichtete Landwirtschaft Espace Mittelland",
-    "fr": "Agriculture du futur Espace Mittelland",
-    "en": "Future Proof Farming Espace Mittelland"
-   },
-   "lead": [
-    "Helene Renaux"
-   ],
-   "steering": [
-    {
-     "name": "Lukas Aeschlimann",
-     "org": "Regio Food Hub"
-    },
-    {
-     "name": "Andreas Hirschi",
-     "org": "Bio Bern"
-    },
-    {
-     "name": "Johannes Schaufelberger",
-     "org": "Bio Bern"
-    },
-    {
-     "name": "Sabine Vogt",
-     "org": "Berner Bio-Offensive"
-    },
-    {
-     "name": "Simon Winzenried",
-     "org": "BFH-HAFL"
+     "key": "zgl-em",
+     "name": {
+      "de": "Espace Mittelland",
+      "fr": "Espace Mittelland",
+      "en": "Espace Mittelland"
+     },
+     "lead": [
+      "Helene Renaux"
+     ],
+     "steering": [
+      {
+       "name": "Lukas Aeschlimann",
+       "org": "Regio Food Hub"
+      },
+      {
+       "name": "Andreas Hirschi",
+       "org": "Bio Bern"
+      },
+      {
+       "name": "Johannes Schaufelberger",
+       "org": "Bio Bern"
+      },
+      {
+       "name": "Sabine Vogt",
+       "org": "Berner Bio-Offensive"
+      },
+      {
+       "name": "Simon Winzenried",
+       "org": "BFH-HAFL"
+      }
+     ]
     }
    ]
   }

@@ -457,8 +457,13 @@ def test_team_page():
     assert page.count('class="tm-mphoto"') == 1                            # only the president has a photo
     for g in cfg["groups"]:
         assert f'id="ig-{g["key"]}"' in page
-        for m in g["steering"]:
-            assert b.esc(m["name"]) in page
+        for unit in g.get("regions") or [g]:
+            assert f'id="ig-{unit["key"]}"' in page
+            for m in unit["steering"]:
+                assert b.esc(m["name"]) in page
+    # Future Proof Farming: one wide card with three regions
+    assert page.count('class="tm-region"') == 3 and 'class="tm-group tm-group-wide" id="ig-zgl"' in page
+    assert ">Zukunftsgerichtete Landwirtschaft</h3>" in page and "<h4>Espace Mittelland</h4>" in page
     # only staff carry email; steering board members show name and organisation
     assert "@bfh.ch" not in page and "@zhaw.ch" not in page and "@ethz" not in page
     for p in cfg["staff"]:
@@ -466,7 +471,8 @@ def test_team_page():
             assert (b.ROOT / "static" / "img" / "team" / p["photo"]).exists() and f'img/team/{p["photo"]}' in page
     assert '<span class="tm-photo tm-initials" aria-hidden="true">DA</span>' in page      # no photo yet
     assert "Betreut von" in page and "Steering Board" in page
-    assert page.count('<details class="tm-steer">') == sum(1 for g in cfg["groups"] if g["steering"])
+    units = [u for g in cfg["groups"] for u in (g.get("regions") or [g])]
+    assert page.count('<details class="tm-steer">') == sum(1 for u in units if u["steering"])
     assert page.count('class="tm-group-pic"') == len(cfg["groups"])        # every group has its picture
     assert "Équipe" in b.team_page("fr", cfg) and "Led by" in b.team_page("en", cfg)
     assert "—" not in page
