@@ -506,6 +506,22 @@ def list_item(e: dict, today: date, base: str = "") -> str:
 ADS_FILE = ROOT.parent / "config" / "ads.json"
 
 
+# Member organisations as monday counts them (events.member_item, set by build()); monday always wins over a
+# figure written in a text (Lucas, 7 December 2026). 0 = unknown: texts stay as written.
+LIVE_MEMBERS = 0
+_MEMBER_CLAIM = re.compile(r"\b(über|Über|plus de|Plus de|more than|More than) [12]?\d{2,3}(?=\s+(Mitglied|Organisation|member|organisation|membre))"
+                           r"|\b[12]?\d{2,3}\+(?=\s+(Mitglied|Organisation|member|organisation|membre))")
+
+
+def members_claim(text: str, count: int | None = None) -> str:
+    """'über 290 Mitgliedsorganisationen' / '290+ member organisations' -> the live count rounded down to tens."""
+    n = LIVE_MEMBERS if count is None else count
+    if not n or not text:
+        return text
+    r = n // 10 * 10
+    return _MEMBER_CLAIM.sub(lambda m: f"{m.group(1)} {r}" if m.group(1) else f"{r}+", text)
+
+
 def load_ads(path: Path = ADS_FILE) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -532,8 +548,8 @@ def ad_cards(ads: dict) -> str:
         target = ' target="_blank" rel="noopener"' if ext else ""
         return f"""<li class="ad" hidden data-ad="{esc(key)}" data-audience="{audience}"{attrs}>
   <p class="ad-label">{esc(ad.get("label"))}</p>
-  <p class="ad-head">{esc(ad.get("headline"))}</p>
-  <p class="ad-body">{esc(ad.get("body"))}</p>
+  <p class="ad-head">{esc(members_claim(ad.get("headline") or ""))}</p>
+  <p class="ad-body">{esc(members_claim(ad.get("body") or ""))}</p>
   <a class="btn btn-primary btn-sm" href="{esc(href)}"{target}>{esc(ad.get("cta"))}</a>
 </li>"""
 
@@ -736,8 +752,8 @@ def services_page(data: dict | None = None, home: dict | None = None, lang: str 
 
   {booking_block(home['booking'], up, lang=lang)}
 </div>"""
-    return shell(f"Services | {ORG}", body, 2, t.get("about", {}).get("summary", ""), tab="services",
-                 scripts=("services.js", "booking.js"), lang=lang, page="services/")
+    return members_claim(shell(f"Services | {ORG}", body, 2, t.get("about", {}).get("summary", ""), tab="services",
+                 scripts=("services.js", "booking.js"), lang=lang, page="services/"))
 
 
 # --------------------------------------------------------------------------- home page
@@ -1328,8 +1344,8 @@ def privacy_page() -> str:
 </div></section>
 <div class="wrap block"><div class="prose">
 <p class="lead">This page explains what the Swiss Food Research hub (Events, Radicle \u2013 Knowledge, Pulse and the presentation
-archive) does with personal data. It adds to the general
-<a href="https://www.swissfoodresearch.ch/en/privacy-policy/">privacy policy of {ORG}</a>, which applies too.</p>
+archive) does with personal data. For personal data that {ORG} processes outside the hub, for example in its
+member administration, write to <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 
 <h2>Who is responsible</h2>
 <p>{ORG}, Technoparkstrasse 1, Postfach 140, 8005 Z\u00fcrich, Switzerland.
@@ -1340,15 +1356,20 @@ Questions and requests: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 from the hub itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
 servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
-<p>The home, services, membership, members, team and imprint pages exist in German, French and English. The language you
-choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language next time.
-Nothing else is stored, and the choice never leaves your browser.</p>
+<p>The home, services, association, membership, members, team and imprint pages exist in German, French and English.
+The language you choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language
+next time. Besides your sign-in (see below), the hub stores only two other things in your browser, and neither leaves it:
+the open topic tabs of Radicle \u2013 Knowledge for the current browser session, and, while you connect an AI app to
+Radicle, that app's request for up to 20 minutes.</p>
 
 <h2>Usage counting</h2>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
-clicks on Register, on ads, on email buttons and on the home page's buttons, whether the 1:1 booking calendar was opened, searches and filters on the events list,
+clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, the questions chosen,
+services opened and buttons used on the services page, whether the 1:1 booking calendar was opened (home and services
+pages), searches and filters on the events list,
 clicks on the email and LinkedIn links of the team page (with the staff member's name, never an address), downloads of the
-membership applications and the opening of the membership form, clicks on a member's logo on the members page
+membership applications, the opening of the membership form and clicks on the membership page's benefits and booking
+button, clicks on a member's logo on the members page
 (with the organisation's name), switches between German, French and English, in
 Radicle \u2013 Knowledge the topics opened and how often the quick search and the Funding Finder are used, and in
 Pulse the stories opened, clicks to the original reports, Useful votes, and the filters and search terms used.</p>
@@ -1360,8 +1381,9 @@ Radicle \u2013 Knowledge, including project ideas, is never counted. Counts are 
 Only {ORG} staff can see the totals.</p>
 
 <h2>Signing in</h2>
-<p>To open presentations or Radicle \u2013 Knowledge you sign in with Microsoft or with a link or code sent
-to your email address. The hub then stores your email address and the times you signed in. Your
+<p>To open presentations, the members' documents of the association, Pulse or Radicle \u2013 Knowledge you sign
+in with Microsoft or with a link or code sent to your email address. The sign-in email is sent from
+{CONTACT} through {ORG}'s Microsoft 365. The hub then stores your email address and the times you signed in. Your
 sign-in is kept in your browser's local storage (not a cookie) until you sign out. With Microsoft
 sign-in, Microsoft confirms your address under its own privacy terms. The sign-in service also keeps
 a record of sign-ins with the network (IP) address used, to protect accounts against misuse.
@@ -1403,11 +1425,15 @@ only counted. No person is named. A member organisation that does not want to ap
 <p>The members page lists the member organisations of {ORG} with their logo, website, Innovation Groups
 and sector, copied once a week from the association's member records in monday.com. Individual members
 (natural persons) are never listed. Logos belong to the members and are shown only to document their membership.</p>
+<p>The team page shows, for each Innovation Group, the members of its steering board with name and organisation, and
+event pages show the speakers of the programme with name and organisation. Both are copied from {ORG}'s event and
+contact records in monday.com on every update. Anyone who does not want to appear can write to
+<a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 <p>The ti.to and Eventbrite sign-up forms load only when you open them on an event page; their own
 privacy policies then apply. Links to Google Maps open Google Maps only when you click them.</p>
 
 <h2>Booking a 1:1 session</h2>
-<p>The home page offers a free 1:1 session booked through Calendly (Calendly LLC, USA). The booking calendar
+<p>The home and services pages offer a free 1:1 session booked through Calendly (Calendly LLC, USA). The booking calendar
 loads only when you click "Show available slots"; until then the page contacts no Calendly server. Once it
 loads, Calendly's own <a href="https://calendly.com/legal/privacy-notice">privacy notice</a> applies and Calendly
 may set cookies. The details you enter in the booking form go to Calendly and to {ORG} staff, who use them
@@ -1430,9 +1456,16 @@ projects and funding programmes come from public sources and from {ORG}'s own re
 member marks a story as useful, the hub stores the member's email address with the story, so that each
 member counts once and can withdraw the vote. Others see only the number of votes. Votes are deleted on request.</p>
 
+<h2>Translations</h2>
+<p>Event titles and descriptions written in German or French are translated into English with the Claude API of
+Anthropic (Anthropic PBC, USA). Only the title and description of the event are sent, once per change, under
+Anthropic's commercial terms.</p>
+
 <h2>Where data is kept</h2>
-<p>The hub's database and functions run on Supabase, in its Zurich data centre. Event data comes from
-monday.com. Presentations are held in Microsoft SharePoint. Like any web service, Supabase keeps
+<p>The hub's database and functions run on Supabase, in its Zurich data centre: sign-ins, the usage counts, the
+access logs of presentations, association documents and the Radicle connector, Pulse votes, the copies of the
+member list with logos, of registrations and of steering boards, and the index of documents. Event data comes from
+monday.com. Presentations and the association's documents are held in Microsoft SharePoint. Like any web service, Supabase keeps
 technical request logs for a few days, which can include IP addresses and the addresses of the
 requests; {ORG} uses them only to fix faults.</p>
 
@@ -1647,7 +1680,7 @@ IMPRINT = {
     "de": dict(
         contact="Kontakt", register="Handelsregistereintrag", reg_name="Eingetragener Firmenname",
         number="Nummer", office="Handelsregisteramt", vat="Mehrwertsteuernummer", mgmt="Verantwortliche Personen",
-        director="Geschäftsführer", president="Präsident", hosting="Hosting",
+        director="CEO", president="Präsident", hosting="Hosting",
         hosting_text="Die Seiten werden über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Anmeldung, Präsentationen "
                      "und Statistik laufen über Supabase im Rechenzentrum Zürich.",
         disclaimer="Haftungsausschluss",
@@ -1670,7 +1703,7 @@ IMPRINT = {
     "fr": dict(
         contact="Contact", register="Inscription au registre du commerce", reg_name="Raison sociale",
         number="Numéro", office="Office du registre du commerce", vat="Numéro de TVA", mgmt="Personnes responsables",
-        director="Directeur", president="Président", hosting="Hébergement",
+        director="CEO", president="Président", hosting="Hébergement",
         hosting_text="Les pages sont servies par GitHub Pages (GitHub, Inc., États-Unis). La connexion, les "
                      "présentations et les statistiques passent par Supabase, dans son centre de données de Zurich.",
         disclaimer="Exclusion de responsabilité",
@@ -1691,7 +1724,7 @@ IMPRINT = {
     "en": dict(
         contact="Contact information", register="Commercial register entry", reg_name="Registered name",
         number="Number", office="Commercial register office", vat="VAT number", mgmt="Management",
-        director="Managing Director", president="President", hosting="Hosting",
+        director="CEO", president="President", hosting="Hosting",
         hosting_text="The pages are served by GitHub Pages (GitHub, Inc., USA). Sign-in, presentations and statistics "
                      "run on Supabase, in its Zurich data centre.",
         disclaimer="Disclaimer",
@@ -2000,7 +2033,7 @@ def imprint_page(lang: str = "en") -> str:
 </div></section>
 <div class="wrap block"><div class="prose">
 <h2>{x['contact']}</h2>
-<p>{ORG}<br>Technoparkstrasse 1<br>CH-8005 Zürich<br>Mobile: +41 79 766 87 59<br>
+<p>{ORG}<br>Technoparkstrasse 1<br>CH-8005 Zürich<br>{"Mobil" if lang == "de" else "Mobile"}: +41 79 766 87 59<br>
 <a href="mailto:{CONTACT}">{CONTACT}</a></p>
 
 <h2>{x['register']}</h2>
@@ -2051,6 +2084,8 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     for d, e in linked.items():
         e["assembly_docs"] = assemblies["docs"].get(d, [])
     m_tiles, m_files, m_count = members or ([], {}, 0)
+    global LIVE_MEMBERS
+    LIVE_MEMBERS = m_count
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)

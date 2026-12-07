@@ -246,7 +246,7 @@ def test_footer_supported_by_and_imprint():
     assert "Technoparkstrasse 1<br>8005 Zürich" in page and "Postfach" not in page
     assert '<a href="../en/imprint/">Imprint</a>' in page
     imp = b.imprint_page()
-    for part in ("CHE-371.512.462", "CHE-371.512.462 MWST", "Dr Lucas Grob, Managing Director", "Wolfram Brück, President",
+    for part in ("CHE-371.512.462", "CHE-371.512.462 MWST", "Dr Lucas Grob, CEO", "Wolfram Brück, President",
                  "+41 79 766 87 59", "mailto:contact@swissfoodresearch.ch", "Liability for links", "Copyright"):
         assert part in imp
     assert "peter.braun" not in imp and "Postfach" not in imp and "—" not in imp
@@ -490,7 +490,7 @@ def test_membership_page():
     page = b.membership_page("de", cfg)
     for amount in ("CHF 28'000", "CHF 10'000", "CHF 1'700", "CHF 20'000", "CHF 150", "kostenlos", "CHF 200"):
         assert amount in page
-    assert len(cfg["testimonials"]) == 7 and page.count('class="mb-quote"') == 7
+    assert len(cfg["testimonials"]) == 6 and page.count('class="mb-quote"') == 6
     assert len(cfg["benefits"]) == 9 and page.count('class="mb-benefit has-link"') == 9
     for f in cfg["forms"].values():
         assert f'href="../../assets/{f}" download' in page and (b.ROOT / "static" / f).exists()
@@ -877,3 +877,16 @@ def test_members_sector_filter_translated():
     de = b.members_page("de", tiles, 1)
     assert '>Forschung und Bildung</button>' in de and 'data-s="Research &amp; Education"' in de
     assert '>Research &amp; Education</button>' in b.members_page("en", tiles, 1)
+
+
+def test_member_count_from_monday_wins():
+    assert b.members_claim("Über 290 Mitgliedsorganisationen", 276) == "Über 270 Mitgliedsorganisationen"
+    assert b.members_claim("in front of 290+ organisations", 276) == "in front of 270+ organisations"
+    assert b.members_claim("über 250 Projekte", 276) == "über 250 Projekte"
+    assert b.members_claim("Über 290 Mitgliedsorganisationen", 0) == "Über 290 Mitgliedsorganisationen"
+
+
+def test_ceo_everywhere():
+    for lang in ("de", "fr", "en"):
+        assert "Managing Director" not in b.imprint_page(lang) and "Geschäftsführer" not in b.imprint_page(lang)
+        assert "Geschäftsführer" not in b.association_page(lang)

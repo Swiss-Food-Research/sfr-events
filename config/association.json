@@ -27,7 +27,7 @@
   {"name": {"de": "Vorstand", "fr": "Comité", "en": "Board"}, "team": "h-board",
    "text": {"de": "Präsident und mindestens sieben Mitglieder, für drei Jahre gewählt. Verantwortet die Strategie.", "fr": "Le président et au moins sept membres, élus pour trois ans. Responsable de la stratégie.", "en": "The president and at least seven members, elected for three years. Responsible for strategy."}},
   {"name": {"de": "Geschäftsstelle", "fr": "Secrétariat", "en": "Office"}, "team": "h-office",
-   "text": {"de": "Geschäftsführer und Team. Führen die Geschäfte und setzen die Beschlüsse um.", "fr": "Le directeur et l'équipe gèrent les affaires et appliquent les décisions.", "en": "The managing director and team. Run the association and carry out its decisions."}},
+   "text": {"de": "Der CEO und das Team führen die Geschäfte und setzen die Beschlüsse um.", "fr": "Le CEO et l'équipe gèrent les affaires et appliquent les décisions.", "en": "The CEO and team run the association and carry out its decisions."}},
   {"name": {"de": "Innovationsgruppen", "fr": "Groupes d'innovation", "en": "Innovation Groups"}, "team": "h-groups",
    "text": {"de": "Vertreter aus Forschung und Wirtschaft. Konkretisieren den Forschungsbedarf und starten Projekte.", "fr": "Des représentants de la recherche et de l'économie précisent les besoins de recherche et lancent des projets.", "en": "People from research and industry. They define research needs and start projects."}},
   {"name": {"de": "Revisionsstelle", "fr": "Organe de révision", "en": "Auditors"},
