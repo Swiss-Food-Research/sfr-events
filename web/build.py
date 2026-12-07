@@ -1921,6 +1921,21 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
                  page="association/", scripts=("association.js",))
 
 
+# Sector labels of monday Mitglieder (English there) for the members page filter; unknown labels show as they are
+SECTOR = {
+    "Food & Beverage Production": {"de": "Lebensmittel- und Getränkeproduktion", "fr": "Production d'aliments et de boissons"},
+    "Primary Production": {"de": "Primärproduktion", "fr": "Production primaire"},
+    "Research & Education": {"de": "Forschung und Bildung", "fr": "Recherche et formation"},
+    "Ingredients & Raw Materials": {"de": "Zutaten und Rohstoffe", "fr": "Ingrédients et matières premières"},
+    "Digital & Data": {"de": "Digital und Daten", "fr": "Numérique et données"},
+    "Services & Consulting": {"de": "Dienstleistungen und Beratung", "fr": "Services et conseil"},
+    "Networks & Public Sector": {"de": "Netzwerke und öffentlicher Sektor", "fr": "Réseaux et secteur public"},
+    "Technology & Equipment": {"de": "Technologie und Ausrüstung", "fr": "Technologies et équipements"},
+    "Trade, Logistics & Distribution": {"de": "Handel, Logistik und Vertrieb", "fr": "Commerce, logistique et distribution"},
+    "Packaging & Materials": {"de": "Verpackung und Materialien", "fr": "Emballages et matériaux"},
+}
+
+
 def members_page(lang: str = "en", tiles: list[dict] | None = None, count: int = 0) -> str:
     """/<lang>/members/: every member organisation with its logo, searchable and filtered by innovation
     group and sector, as on the former logo wall (data: events.member_item, see web/members.py)."""
@@ -1929,7 +1944,7 @@ def members_page(lang: str = "en", tiles: list[dict] | None = None, count: int =
     tiles = tiles or []
     groups = {g["key"]: loc(g["name"], lang) for g in json.loads(TEAM_FILE.read_text(encoding="utf-8"))["groups"]}
     igs = sorted({k for t in tiles for k in t["ig"] if k in groups}, key=lambda k: groups[k].casefold())
-    sectors = sorted({x for t in tiles for x in t["s"]}, key=str.casefold)
+    sectors = sorted({x for t in tiles for x in t["s"]}, key=lambda x: SECTOR.get(x, {}).get(lang, x).casefold())
 
     def chips(name, label, values):
         return (f'<div class="mbl-filter" role="group" aria-label="{esc(label)}"><span class="mbl-label">{esc(label)}</span>'
@@ -1964,7 +1979,7 @@ def members_page(lang: str = "en", tiles: list[dict] | None = None, count: int =
     <a class="btn btn-secondary" href="../membership/">{T('mbl_join')}</a>
   </div>
   {chips("ig", T("mbl_ig"), [(k, groups[k]) for k in igs])}
-  {chips("s", T("mbl_sector"), [(x, x) for x in sectors])}
+  {chips("s", T("mbl_sector"), [(x, SECTOR.get(x, {}).get(lang, x)) for x in sectors])}
   <p class="mbl-status muted" id="mbl-status" aria-live="polite"></p>
   <ul class="mbl-grid">{"".join(tile(t) for t in tiles)}</ul>
   <p class="mbl-empty muted" hidden>{T('mbl_none')}</p>

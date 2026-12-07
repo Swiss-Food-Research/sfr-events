@@ -62,7 +62,8 @@ def fetch(mon) -> dict[str, list[dict]]:
             break
         page = mon.gql(nxt, {"cursor": page["cursor"]})["next_items_page"]
     for people in out.values():
-        people.sort(key=lambda p: (p["name"].split()[-1].lower() if p["name"] else "", p["name"].lower()))
+        fold = lambda x: unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode().lower()  # noqa: E731  Š sorts as S
+        people.sort(key=lambda p: (fold(p["name"].split()[-1]) if p["name"] else "", fold(p["name"])))
     return dict(sorted(out.items()))
 
 

@@ -476,11 +476,11 @@ def test_team_page():
         if p.get("photo"):
             assert (b.ROOT / "static" / "img" / "team" / p["photo"]).exists() and f'img/team/{p["photo"]}' in page
     assert '<span class="tm-photo tm-initials" aria-hidden="true">DA</span>' in page      # no photo yet
-    assert "Betreut von" in page and "Steering Board" in page
+    assert "Betreut von" in page and "Steuerboard" in page
     units = [u for g in cfg["groups"] for u in (g.get("regions") or [g])]
     assert page.count('<details class="tm-steer">') == sum(1 for u in units if u["steering"])
     assert page.count('class="tm-group-pic"') == len(cfg["groups"])        # every group has its picture
-    assert "Équipe" in b.team_page("fr", cfg) and "Led by" in b.team_page("en", cfg)
+    assert "Équipe" in b.team_page("fr", cfg) and "Looked after by" in b.team_page("en", cfg)
     assert "—" not in page
 
 
@@ -870,3 +870,10 @@ def test_french_typography_narrow_space():
     assert not __import__("re").search(r"[a-zé]\?<", fr.split("<script")[0])   # no ? glued to a word in visible text
     assert "https://" in b.services_page(lang="fr") or True
     assert b.fr_typography('<p>9:30 à 10:30 &amp; https://x.ch</p>') == '<p>9:30 à 10:30 &amp; https://x.ch</p>'
+
+
+def test_members_sector_filter_translated():
+    tiles = [dict(n="A AG", f=None, u=None, ig=[], s=["Research & Education"], d=False)]
+    de = b.members_page("de", tiles, 1)
+    assert '>Forschung und Bildung</button>' in de and 'data-s="Research &amp; Education"' in de
+    assert '>Research &amp; Education</button>' in b.members_page("en", tiles, 1)

@@ -141,6 +141,10 @@
    "org": "Agroscope"
   },
   {
+   "name": "Dejan Šeatović",
+   "org": "Ostschweizer Fachhochschule"
+  },
+  {
    "name": "Burkhard Stiller",
    "org": "UZH"
   },
@@ -151,10 +155,6 @@
   {
    "name": "Christian Wilda",
    "org": "BLW"
-  },
-  {
-   "name": "Dejan Šeatović",
-   "org": "Ostschweizer Fachhochschule"
   }
  ],
  "Fungi": [

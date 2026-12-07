@@ -203,17 +203,17 @@
       if (!panel) {
         panel = document.createElement("div");
         panel.className = "mail-alt";
-        panel.innerHTML = '<p>No email window opened? Write it here instead:</p>' +
-          '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" data-k="outlook">Outlook on the web</a>' +
+        panel.innerHTML = '<p>' + T("mail_alt", "No email window opened? Write it here instead:") + '</p>' +
+          '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" data-k="outlook">' + T("mail_outlook", "Outlook on the web") + '</a>' +
           '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" data-k="gmail">Gmail</a>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-k="copy">Copy address and text</button>';
+          '<button type="button" class="btn btn-ghost btn-sm" data-k="copy">' + T("mail_copy", "Copy address and text") + '</button>';
         a.insertAdjacentElement("afterend", panel);
         $('[data-k="outlook"]', panel).href = "https://outlook.office.com/mail/deeplink/compose?" + q({ to: to, subject: subject, body: body });
         $('[data-k="gmail"]', panel).href = "https://mail.google.com/mail/?" + q({ view: "cm", to: to, su: subject, body: body });
         $('[data-k="copy"]', panel).addEventListener("click", function () {
-          var text = "To: " + to + (subject ? "\nSubject: " + subject : "") + (body ? "\n\n" + body : "");
-          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Copied: " + to); });
-          else prompt("Copy this:", text);
+          var text = T("mail_to", "To") + ": " + to + (subject ? "\n" + T("mail_subject", "Subject") + ": " + subject : "") + (body ? "\n\n" + body : "");
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(T("mail_copied", "Copied: ") + to); });
+          else prompt(T("mail_copy_this", "Copy this:"), text);
         });
       }
       panel.hidden = false;
@@ -241,7 +241,7 @@
     var m = (err && (err.message || err.error_description)) || T("error", "Something went wrong. Please try again.");
     if (/rate limit|security purposes/i.test(m)) return T("wait", "Please wait a minute before requesting another link.");
     if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) return T("badcode", "This code is not valid or has expired. Request a new link.");
-    return m;
+    return (window.SFR_EVENTS || {}).lang && window.SFR_EVENTS.lang !== "en" ? T("error", m) : m;   // German and French pages never show raw English
   };
   var openDialog = function () {
     $("#signin-email").hidden = false; $("#signin-code").hidden = true; say("");
@@ -280,7 +280,7 @@
     var h = new URLSearchParams(location.hash.replace(/^#/, "") || location.search);
     var desc = h.get("error_description");
     if (desc) {
-      openDialog(); say(desc.replace(/\+/g, " "), true);
+      openDialog(); say(cfg.lang && cfg.lang !== "en" ? T("error", desc.replace(/\+/g, " ")) : desc.replace(/\+/g, " "), true);
       history.replaceState(null, "", location.pathname + location.search.replace(/[?&]error[^&]*/g, ""));
     }
   })();
