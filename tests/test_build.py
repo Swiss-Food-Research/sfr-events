@@ -204,7 +204,11 @@ def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
     pl = b.pulse_page()
     assert 'name="robots" content="noindex"' in pl
     assert "assets/pulse.js" in pl and 'id="pl-list"' in pl and 'id="pl-story"' in pl
-    assert 'id="pl-tiles"' in pl and 'id="pl-grid"' in pl and 'id="pl-hero-art"' in pl
+    # newspaper front page: masthead, section links, front page, the rows below
+    assert 'class="np-mast" id="pl-hero"' in pl and 'id="pl-front"' in pl and 'id="pl-igs"' in pl
+    assert 'data-scope="swiss"' in pl and 'id="np-date"' in pl
+    pjs = (b.ROOT / "static" / "pulse.js").read_text()
+    assert "function frontHtml" in pjs and "np-cols" in pjs and "Most useful this week" in pjs
     # every Innovation Group art file the page script asks for ships with the site
     js = (b.ROOT / "static" / "pulse.js").read_text()
     import re

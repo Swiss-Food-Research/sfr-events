@@ -50,7 +50,6 @@
     "agroscope.ch": "Agroscope", "blv.admin.ch": "BLV", "blw.admin.ch": "BLW", "agridea.ch": "Agridea",
     "bauernzeitung.ch": "BauernZeitung", "fibl.org": "FiBL"
   };
-  var CROPS = 4, GRID = 9;
 
   var session = null, access = null, data = null, can = false, started = false;
   var state = { scope: "all", ig: "", q: "", sort: "new" };
@@ -63,7 +62,7 @@
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
   var lastTerm = "";
   var heroHead = $("#pl-hero-head") ? $("#pl-hero-head").innerHTML : "";
-  var used = {};   // crops already on screen, per artwork, so one picture does not repeat
+  var used = {};
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -124,61 +123,48 @@
     var a = g && IG[g] ? IG[g][2] : "";
     return BASE + "assets/img/ig-art/" + (a || "general-dark") + "-" + size + ".jpg";
   }
-  function crop(s, g) {   // a fixed crop per story; the next free one if that crop is already on screen
-    var key = g || "-", start = parseInt(String(s.id).slice(0, 6), 16) % CROPS || 0;
-    used[key] = used[key] || {};
-    for (var i = 0; i < CROPS; i++) {
-      var c = (start + i) % CROPS;
-      if (!used[key][c]) { used[key][c] = true; return c; }
-    }
-    return start;
-  }
-  function picture(s, cls) {
-    var g = mainIg(s), noArt = !g || !IG[g][2];
-    return '<div class="pl-pic ' + (cls || "") + '"><div class="pl-pic-in">' +
-      '<img class="pl-img crop-' + crop(s, g) + '" src="' + artUrl(g, "card") + '" alt="" loading="lazy" decoding="async">' +
-      (noArt && g ? '<span class="pl-pic-icon">' + icon(IG[g][1]) + "</span>" : "") + "</div>" +
-      (g ? '<span class="pl-pic-tag">' + icon(IG[g][1]) + esc(IG[g][0]) + "</span>" : "") + "</div>";
-  }
-
   /* ------------------------------------------------------------------ pieces */
   function chipsFor(s, also) {
     return igsOf(s).filter(function (g) { return g !== state.ig; }).map(function (g) {
       return '<span class="pl-igchip">' + icon(IG[g][1]) + (also ? "Also " : "") + esc(IG[g][0]) + "</span>";
     }).join("");
   }
-  function alsoChips(s) {   // the story's other groups, after the one on the picture
-    var m = mainIg(s), c = igsOf(s).filter(function (g) { return g !== m; }).map(function (g) {
-      return '<span class="pl-igchip">' + icon(IG[g][1]) + "Also " + esc(IG[g][0]) + "</span>";
-    }).join("");
-    return c ? '<p class="item-meta pl-also">' + c + "</p>" : "";
-  }
-  function leadHtml(s) {
+  function kicker(s, withIg) {   // "Switzerland · Packaging" above a headline
+    var k = [];
+    if (SCOPE[s.scope]) k.push(SCOPE[s.scope]);
     var g = mainIg(s);
-    return '<article class="pl-lead pl-in">' +
-      '<div class="pl-lead-pic pl-pic"><div class="pl-pic-in"><img class="pl-img" src="' + artUrl(g, "wide") + '" alt="">' +
-      (g && !IG[g][2] ? '<span class="pl-pic-icon">' + icon(IG[g][1]) + "</span>" : "") + "</div>" +
-      (g ? '<span class="pl-pic-tag">' + icon(IG[g][1]) + esc(IG[g][0]) + "</span>" : "") + "</div>" +
-      '<div class="pl-lead-body"><p class="pl-kicker">Top story' + (SCOPE[s.scope] ? " · " + SCOPE[s.scope] : "") + "</p>" +
-      '<a class="pl-lead-title" href="' + storyHref(s) + '" data-open="' + esc(s.id) + '">' + esc(s.title) + "</a>" +
-      '<p class="item-meta">' + meta(s) + ' · <span class="pl-added">' + added(s.added) + "</span></p>" +
-      '<p class="pl-lead-summary">' + esc(s.summary) + "</p>" +
-      alsoChips(s) +
-      '<div class="pl-actions">' + original(s, "Read the original") + voteBtn(s) + "</div></div></article>";
+    if (withIg !== false && g) k.push(IG[g][0]);
+    return k.length ? '<p class="np-kicker">' + esc(k.join(" · ")) + "</p>" : "";
   }
-  function cardHtml(s, i) {
-    return '<article class="pl-tcard pl-in" style="--i:' + i + '">' + picture(s) +
-      '<div class="pl-tcard-body"><p class="item-meta">' + (SCOPE[s.scope] ? SCOPE[s.scope] + " · " : "") + meta(s) +
-      ' · <span class="pl-added">' + added(s.added) + "</span></p>" +
-      '<a class="pl-tcard-title" href="' + storyHref(s) + '" data-open="' + esc(s.id) + '">' + esc(s.title) + "</a>" +
-      '<p class="pl-clamp">' + esc(s.summary) + "</p>" +
-      alsoChips(s) +
-      '<div class="pl-actions">' + original(s) + voteBtn(s) + "</div></div></article>";
+  function age(s) { return added(s.added).replace("Added ", ""); }
+  function headline(s, cls) {
+    return '<a class="np-hl ' + (cls || "") + '" href="' + storyHref(s) + '" data-open="' + esc(s.id) + '">' + esc(s.title) + "</a>";
+  }
+  function leadHtml(s, related) {
+    var g = mainIg(s), others = igsOf(s).filter(function (x) { return x !== g; }).map(function (x) { return IG[x][0]; });
+    var pic = '<figure class="np-lead-pic"><img src="' + artUrl(g, "card") + '" alt="" decoding="async">' +
+      (g && !IG[g][2] ? '<span class="pl-pic-icon">' + icon(IG[g][1]) + "</span>" : "") + "</figure>";
+    return '<article class="np-lead pl-in"><div class="np-lead-text">' + kicker(s) + headline(s, "np-hl-lead") +
+      '<p class="np-lead-sum">' + esc(s.summary) + "</p>" +
+      '<p class="np-meta">' + meta(s) + " · " + age(s) + (others.length ? " · also " + esc(others.join(", ")) : "") + "</p>" +
+      '<div class="pl-actions">' + original(s, "Read the original") + voteBtn(s) + "</div>" +
+      (related.length ? '<ul class="np-related">' + related.map(function (r) {
+        return "<li>" + headline(r, "np-hl-sm") + ' <span class="np-meta np-nowrap">· ' + esc(IG[mainIg(r)] ? IG[mainIg(r)][0] : SCOPE[r.scope] || "") + "</span></li>";
+      }).join("") + "</ul>" : "") +
+      "</div>" + pic + "</article>";
+  }
+  function storyHtml(s) {   // a story in the ruled columns: kicker, headline, two lines of summary, source
+    return '<article class="np-story pl-in">' + kicker(s) + headline(s) +
+      '<p class="np-sum">' + esc(s.summary) + "</p>" +
+      '<p class="np-meta">' + meta(s) + " · " + age(s) + "</p></article>";
+  }
+  function briefHtml(s) {
+    return '<li class="np-brief">' + headline(s, "np-hl-sm") + '<p class="np-meta">' + esc([SCOPE[s.scope], IG[mainIg(s)] ? IG[mainIg(s)][0] : "", srcName(s.source)].filter(Boolean).join(" · ")) + "</p></li>";
   }
   function rowHtml(s, i) {
     var chips = chipsFor(s, !!state.ig);
     return '<article class="pl-row pl-in" style="--i:' + Math.min(i, 8) + '">' +
-      '<div class="pl-row-when"><span class="pl-added">' + added(s.added).replace("Added ", "").replace(/^./, function (c) { return c.toUpperCase(); }) +
+      '<div class="pl-row-when"><span class="pl-added">' + age(s).replace(/^./, function (c) { return c.toUpperCase(); }) +
       "</span>" + (SCOPE[s.scope] ? '<span class="muted">' + SCOPE[s.scope] + "</span>" : "") + "</div>" +
       '<div class="pl-row-main"><a class="pl-row-title" href="' + storyHref(s) + '" data-open="' + esc(s.id) + '">' + esc(s.title) + "</a>" +
       '<p class="pl-summary">' + esc(s.summary) + "</p>" +
@@ -186,56 +172,71 @@
       '<div class="pl-actions pl-row-act">' + original(s) + voteBtn(s) + "</div></article>";
   }
 
-  /* ------------------------------------------------------------------ hero and tiles */
-  function best(list, scope) {
-    return list.filter(function (s) { return s.scope === scope; })
-      .sort(function (a, b) { return sc(b) - sc(a) || (a.added < b.added ? 1 : -1); })[0];
+  /* ------------------------------------------------------------------ front page */
+  function byScore(a, b) { return sc(b) - sc(a) || (a.added < b.added ? 1 : -1); }
+  function frontHtml(list) {
+    var taken = {}, take = function (s) { if (s) taken[s.id] = true; return s; };
+    var free = function (s) { return !taken[s.id]; };
+    var thisWeek = list.filter(function (s) { return dayDiff(s.added) < 7; });
+    var lead = take(pickLead(list, {}));
+    if (!lead) return "";
+    var lg = igsOf(lead);
+    var related = thisWeek.filter(function (s) { return free(s) && igsOf(s).some(function (g) { return lg.indexOf(g) >= 0; }); })
+      .sort(byScore).slice(0, 2).map(take);
+    var useful = thisWeek.filter(function (s) { return (s.votes || 0) > 0; })
+      .sort(function (a, b) { return b.votes - a.votes || byScore(a, b); }).slice(0, 5);
+    useful.forEach(take);
+    var briefs = thisWeek.filter(function (s) { return free(s) && s.scope !== "swiss"; }).sort(byScore).slice(0, 4).map(take);
+    var cols = list.filter(free).slice(0, 9).map(take);
+    var per = Math.ceil(cols.length / 3), col = function (i) { return cols.slice(i * per, i * per + per).map(storyHtml).join(""); };
+    var signedIn = !!session;
+    var side = '<aside class="np-side">' +
+      '<h2 class="np-side-head">Most useful this week</h2>' +
+      (useful.length ? '<ol class="np-useful">' + useful.map(function (s) {
+        return "<li>" + headline(s, "np-hl-sm") + '<p class="np-meta">' + esc(IG[mainIg(s)] ? IG[mainIg(s)][0] : "") + " · " +
+          s.votes + (s.votes === 1 ? " member" : " members") + "</p></li>";
+      }).join("") + "</ol>" : '<p class="np-meta np-none">No votes yet. Members mark stories useful.</p>') +
+      '<h2 class="np-side-head">Europe and world</h2><ul class="np-briefs">' + briefs.map(briefHtml).join("") + "</ul>" +
+      '<div class="np-members"><p class="np-kicker">Members only</p><p class="np-members-t">Funding calls and tenders</p>' +
+      '<p class="np-meta">Open calls and public tenders matched to your Innovation Groups are coming to Pulse for members.</p>' +
+      '<p class="np-members-act">' + (signedIn ? "" : '<button class="btn btn-sm btn-secondary" type="button" data-pl-signin>Sign in</button> ') +
+      '<a href="' + esc(root.dataset.membership || "") + '">Become a member</a></p></div></aside>';
+    // one block per Innovation Group with its three newest stories, busiest groups first
+    var n = {};
+    thisWeek.forEach(function (s) { igsOf(s).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
+    var groups = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 8);
+    var band = groups.map(function (g) {
+      var top = list.filter(function (s) { return igsOf(s).indexOf(g) >= 0; }).slice(0, 3);
+      return '<section class="np-group"><h3 class="np-group-head"><a href="?g=' + g + '" data-ig="' + g + '">' + icon(IG[g][1]) +
+        esc(IG[g][0]) + ' <span aria-hidden="true">&rsaquo;</span></a></h3><ul>' +
+        top.map(function (s) { return "<li>" + headline(s, "np-hl-sm") + "</li>"; }).join("") + "</ul></section>";
+    }).join("");
+    front.shown = taken;
+    return '<div class="np-top"><div class="np-main">' + leadHtml(lead, related) +
+      '<div class="np-cols"><div class="np-col">' + col(0) + '</div><div class="np-col">' + col(1) + '</div><div class="np-col">' + col(2) + "</div></div>" +
+      "</div>" + side + "</div>" +
+      (band ? '<div class="np-band">' + band + "</div>" : "");
   }
-  function tiles() {   // the week at a glance: top story per region and the most useful; follows the group filter
-    var pool = data.stories.filter(function (s) { return !state.ig || (s.igs || []).indexOf(state.ig) >= 0; });
-    var span = state.ig ? data.days : 7;
-    pool = pool.filter(function (s) { return dayDiff(s.added) < span; });
-    var useful = pool.filter(function (s) { return (s.votes || 0) > 0; })
-      .sort(function (a, b) { return b.votes - a.votes || sc(b) - sc(a); })[0];
-    var what = state.ig ? " on " + IG[state.ig][0] : "";
-    var when = state.ig ? " in the last two weeks." : " this week.";
-    return [
-      ["Top in Switzerland", best(pool, "swiss"), "No Swiss story" + what + when],
-      ["Top in Europe", best(pool, "europe"), "No European story" + what + when],
-      ["Top worldwide", best(pool, "global"), "No story from beyond Europe" + what + when],
-      ["Most useful", useful, "No votes yet. Members can mark stories useful."]
-    ];
-  }
-  function tileHtml(t, i) {
-    var s = t[1], pics = !state.ig;
-    if (!s) return '<div class="pl-tile is-empty pl-in" style="--i:' + i + '"><span class="pl-tile-kicker">' + t[0] +
-      '</span><p class="pl-tile-title">' + esc(t[2]) + "</p></div>";
-    var m = t[0] === "Most useful" ? s.votes + (s.votes === 1 ? " member" : " members") : srcName(s.source) + " · " + added(s.added);
-    return '<a class="pl-tile' + (pics ? " has-pic" : "") + ' pl-in" style="--i:' + i + '" href="' + storyHref(s) + '" data-open="' + esc(s.id) + '">' +
-      (pics ? picture(s, "pl-tile-pic") : "") +
-      '<span class="pl-tile-kicker">' + t[0] + '</span><span class="pl-tile-text"><span class="pl-tile-meta">' + esc(m) +
-      '</span><span class="pl-tile-title">' + esc(s.title) + "</span></span></a>";
-  }
+  var front = { shown: {} };
+
+  /* ------------------------------------------------------------------ masthead */
   function renderHero(mode, s) {   // mode: feed, group or story
-    var hero = $("#pl-hero"), art = $("#pl-hero-art"), head = $("#pl-hero-head"), box = $("#pl-tiles");
+    var hero = $("#pl-hero"), head = $("#pl-hero-head");
     var g = mode === "group" ? state.ig : mode === "story" ? mainIg(s) : "";
-    hero.classList.toggle("pl-hero-group", mode === "group");
-    hero.classList.toggle("hero-compact", mode === "story");
-    hero.classList.toggle("has-art", !!g);
-    art.hidden = !g;
-    if (g) art.src = artUrl(g, "wide");
+    hero.classList.toggle("np-mast-group", mode === "group");
+    hero.classList.toggle("np-mast-story", mode === "story");
     if (mode === "group") {
-      head.innerHTML = '<div class="pl-hero-text"><p class="pl-back-all"><a href="./" data-ig="">&larr; All of Pulse</a></p>' +
-        '<p class="sfr-sub01 eyebrow pl-eyebrow-ig">' + icon(IG[g][1]) + "Pulse · Innovation Group</p>" +
-        "<h1>" + esc(IG[g][0]) + '</h1><p class="lead">' + esc(IG[g][3]) + "</p></div>";
+      head.innerHTML = '<p class="np-title np-title-sm"><a href="./" data-ig="">Pulse</a></p>' +
+        '<h1 class="np-group-title">' + icon(IG[g][1]) + esc(IG[g][0]) + '</h1><p class="np-tagline">' + esc(IG[g][3]) + "</p>";
     } else if (mode === "story") {
-      head.innerHTML = '<div class="pl-hero-text"><p class="sfr-sub01 eyebrow pl-eyebrow-ig">' + (g ? icon(IG[g][1]) : "") +
-        "Pulse" + (g ? " · " + esc(IG[g][0]) : "") + "</p></div>";
+      head.innerHTML = '<p class="np-title np-title-sm"><a href="./" data-back>Pulse</a>' + (g ? ' <span class="np-title-ig">· ' + esc(IG[g][0]) + "</span>" : "") + "</p>";
     } else {
       head.innerHTML = heroHead;
     }
-    box.hidden = mode === "story";
-    box.innerHTML = mode === "story" ? "" : tiles().map(tileHtml).join("");
+    var now = new Date();
+    $("#np-date").textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var wk = data ? data.stories.filter(function (x) { return dayDiff(x.added) < 7; }).length : 0;
+    $("#np-count").textContent = wk ? wk + " stories in the last seven days" : "";
   }
 
   /* ------------------------------------------------------------------ feed */
@@ -264,42 +265,35 @@
     data.stories.forEach(function (s) { igsOf(s).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
     var keys = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; });
     var box = $("#pl-igs");
-    box.innerHTML = '<button type="button" class="chip' + (state.ig ? "" : " is-on") + '" data-ig="" aria-pressed="' + (!state.ig) + '">All Innovation Groups</button>' +
-      keys.map(function (g) {
+    box.innerHTML = keys.map(function (g) {
         var on = state.ig === g;
-        return '<button type="button" class="chip' + (on ? " is-on" : "") + '" data-ig="' + g + '" aria-pressed="' + on + '">' + esc(IG[g][0]) + "</button>";
+        return '<button type="button" class="np-link' + (on ? " is-on" : "") + '" data-ig="' + (on ? "" : g) + '" aria-pressed="' + on + '">' + esc(IG[g][0]) + "</button>";
       }).join("");
     box.hidden = !keys.length;
+    var on = $(".np-link.is-on", box), bar = box.parentNode;   // keep the chosen group in view in the scrolling bar
+    if (on && bar) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - bar.clientWidth / 3);
   }
   function rowsHtml(list, byWeek) {
     if (!list.length) return "";
     if (!byWeek) return '<section class="pl-week">' + list.map(rowHtml).join("") + "</section>";
-    var heads = ["This week", "Last week", "Earlier"], groups = [[], [], []];
+    var heads = ["More this week", "Last week", "Earlier"], groups = [[], [], []];
     list.forEach(function (s) { groups[week(s.added)].push(s); });
     return groups.map(function (g, w) {
-      return g.length ? '<section class="pl-week"><h2 class="section-head pl-week-head">' + heads[w] + "</h2>" + g.map(rowHtml).join("") + "</section>" : "";
+      return g.length ? '<section class="pl-week"><h2 class="np-section-head pl-week-head">' + heads[w] + "</h2>" + g.map(rowHtml).join("") + "</section>" : "";
     }).join("");
   }
   function renderFeed() {
     used = {};
     renderHero(state.ig ? "group" : "feed");
     var list = sorted(data.stories.filter(matches));
-    var pictures = !state.ig && !state.q;   // one group or a search: a text list, so no picture repeats
     var plain = !state.ig && !state.q && state.scope === "all" && state.sort === "new";
-    var skip = {};
-    if (plain) tiles().forEach(function (t) { if (t[1]) skip[t[1].id] = true; });
-    var lead = plain ? pickLead(list, skip) : null;
-    if (lead) skip[lead.id] = true;
-    var grid = pictures ? list.filter(function (s) { return !plain || !skip[s.id]; }).slice(0, GRID) : [];
-    var shown = {};
-    if (lead) shown[lead.id] = true;
-    grid.forEach(function (s) { shown[s.id] = true; });
-    var rest = list.filter(function (s) { return !shown[s.id]; });
-    $("#pl-lead").innerHTML = lead ? leadHtml(lead) : "";
-    $("#pl-grid").innerHTML = grid.map(cardHtml).join("");
+    var fr = $("#pl-front");
+    fr.innerHTML = plain ? frontHtml(list) : "";
+    fr.hidden = !plain;
+    var rest = plain ? list.filter(function (s) { return !front.shown[s.id]; }) : list;
     var head = $("#pl-grid-head");
-    head.hidden = !grid.length;
-    head.textContent = plain ? "More this week" : state.sort === "votes" ? "Most useful" : state.sort === "rel" ? "Most relevant" : "Latest";
+    head.hidden = plain || !list.length || state.sort === "new";   // newest: the week headings do the job
+    head.textContent = state.sort === "votes" ? "Most useful" : state.sort === "rel" ? "Most relevant" : state.q ? "Search results" : "Latest";
     $("#pl-list").innerHTML = rowsHtml(rest, state.sort === "new");
     $("#pl-empty").hidden = list.length > 0;
   }
@@ -318,6 +312,8 @@
       '<p class="pl-back"><a href="./" data-back>&larr; Back to Pulse</a></p>' +
       '<p class="item-meta">' + (SCOPE[s.scope] ? SCOPE[s.scope] + " · " : "") + meta(s) + ' · <span class="pl-added">' + added(s.added) + "</span></p>" +
       '<h2 class="pl-story-title">' + esc(s.title) + "</h2>" +
+      '<figure class="np-story-pic"><img src="' + artUrl(mainIg(s), "wide") + '" alt="" decoding="async">' +
+      (mainIg(s) && !IG[mainIg(s)][2] ? '<span class="pl-pic-icon">' + icon(IG[mainIg(s)][1]) + "</span>" : "") + "</figure>" +
       '<section class="pl-card pl-summary-card"><p class="pl-ai"><span class="pl-badge">AI summary</span> Written by AI from the reports below. Check the originals before you quote it.</p>' +
       '<p class="pl-lead-summary">' + esc(s.summary) + "</p>" +
       (igs.length ? '<p class="pl-small muted">Innovation Groups: ' + esc(igs.join(", ")) + "</p>" : "") + "</section>" +
