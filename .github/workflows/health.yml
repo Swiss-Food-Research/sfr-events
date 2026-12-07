@@ -21,6 +21,25 @@ jobs:
           echo "signed-out deck request returns HTTP $code (expect 401)"
           curl -s -m 30 "$base?health=1" | grep -q '"graph":"ok"'
 
+  newsletter:
+    # The two n8n webhooks of the newsletter sign-up answer: a bot-like entry (hidden field filled) gets the silent
+    # OK without touching Mailchimp, and an unknown confirmation code is forwarded to the hub's "invalid" note.
+    # A failure fails the run, so GitHub sends the usual failure email. Two n8n executions a day.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign-up webhook
+        run: |
+          out=$(curl -s -m 30 -X POST --data-urlencode "website=health-check" --data-urlencode "t=0" \
+            "https://swissfoodresearch.app.n8n.cloud/webhook/newsletter-signup")
+          echo "sign-up: $out"
+          echo "$out" | grep -q '"ok":true'
+      - name: Confirmation webhook
+        run: |
+          loc=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{redirect_url}' \
+            "https://swissfoodresearch.app.n8n.cloud/webhook/newsletter-confirm?k=health-check")
+          echo "confirm: $loc"
+          echo "$loc" | grep -Eq '^30[127] .*state=invalid'
+
   links:
     # Mondays (or by hand): every link on the public multilingual pages, internal and external. A broken
     # link fails the run, so GitHub sends the usual failure email. LinkedIn blocks robots and is skipped.

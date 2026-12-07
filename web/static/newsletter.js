@@ -1,6 +1,6 @@
 /* Newsletter page (/<lang>/newsletter/): shows the canton only for Switzerland, checks the required fields and
    sends the form to the n8n sign-up workflow as a plain form post (no preflight, no cookies). n8n checks every
-   field again and puts the address into Mailchimp as pending; Mailchimp then sends the confirmation email. */
+   field again and emails a confirmation link; the link leads back here with ?state=... once it has been used. */
 (function () {
   "use strict";
   var form = document.getElementById("nl-form");
@@ -42,6 +42,14 @@
     form.hidden = true;
     done.hidden = false;
     done.focus();
+  }
+
+  /* Back from the confirmation link in our email: ?state=confirmed|already|mailchimp|expired|invalid|error */
+  var state = (new URLSearchParams(location.search).get("state") || "").replace(/[^a-z]/g, "");
+  if (state === "confirmed" || state === "already" || state === "mailchimp") finish(state, "");
+  else if (state === "error" || state === "expired" || state === "invalid") {
+    say(state === "error" ? text.confirm_error : text[state], true);
+    message.scrollIntoView({ block: "center" });
   }
 
   form.addEventListener("submit", function (e) {

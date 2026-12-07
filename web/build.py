@@ -1441,14 +1441,16 @@ only to prepare and hold the session.</p>
 <h2>Newsletter</h2>
 <p>The newsletter page asks for salutation, name, email address, organisation, role, preferred language, country
 (canton for Switzerland) and, if you wish, the Innovation Groups whose invitations you want. The form sends these
-details to an automation run by {ORG} on n8n (n8n GmbH, Germany), which passes them to Mailchimp (The Rocket Science
-Group LLC, an Intuit company, USA), where the mailing list is kept. Mailchimp then sends you an email with a
-confirmation link; until you click it you receive no newsletter, and Mailchimp records the time of your confirmation
-as proof of consent. Once confirmed, the same details are added to {ORG}'s contact records in monday.com, so that staff
-can invite you to the events you are interested in. Mailchimp's <a href="https://www.intuit.com/privacy/statement/">privacy
-statement</a> applies to the mailing; it counts opens and clicks of the newsletter. You can unsubscribe or change your
-details through the links in every newsletter, or by writing to <a href="mailto:{CONTACT}">{CONTACT}</a>; an
-unsubscribe is noted in the contact records, so you are not added again.</p>
+details to an automation run by {ORG} on n8n (n8n GmbH, Germany), which keeps them for up to 30 days and emails you a
+confirmation link from {CONTACT} through Microsoft 365. Until you click it nothing else happens, and unconfirmed
+entries are deleted after 30 days. When you click, your details go to Mailchimp (The Rocket Science Group LLC, an
+Intuit company, USA), where the mailing list is kept, together with the time and the IP address of the sign-up and of
+the confirmation as proof of consent, and you receive a welcome email. The same details are then added to {ORG}'s
+contact records in monday.com, so that staff can invite you to the events you are interested in. Mailchimp's
+<a href="https://www.intuit.com/privacy/statement/">privacy statement</a> applies to the mailing; it counts opens and
+clicks of the newsletter. You can unsubscribe or change your details through the links in every newsletter, or by
+writing to <a href="mailto:{CONTACT}">{CONTACT}</a>; an unsubscribe is noted in the contact records, so you are not
+added again.</p>
 
 <h2>Applying for membership</h2>
 <p>The membership page offers the application forms as PDF files from the hub itself. The contact form for sending
