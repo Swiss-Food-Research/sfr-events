@@ -783,23 +783,33 @@ def test_association_config_complete():
     assert "\u2014" not in text and "EIT" not in text and " SFR" not in text
     names = [m for m in set(__import__("re").findall(r"[a-z0-9-]+\.pdf", json.dumps(ASSOC)))]
     assert names and all((ASSOC_FILES / n).is_file() for n in names), [n for n in names if not (ASSOC_FILES / n).is_file()]
-    keys = [k for a in ASSOC["assemblies"] for k in a.get("docs", [])]
-    assert len(keys) == len(set(keys)) and all(__import__("re").fullmatch(r"ga-\d{4}-[a-z]+", k) for k in keys)
-    for k in keys:
-        assert b.tr("doc_" + k.rsplit("-", 1)[1], "en"), k
+    assert all("docs" not in a for a in ASSOC["assemblies"])   # documents come from SharePoint
+    for kind in b.DOC_ORDER:
+        assert b.tr("as_agenda" if kind == "agenda" else "doc_" + kind, "fr"), kind
     dates = [a["date"] for a in ASSOC["assemblies"]]
     assert dates == sorted(dates, reverse=True)
 
 
+from datetime import date as _d
+
+FOUND = {"dates": {_d(2026, 9, 7), _d(2025, 9, 8), _d(2027, 9, 6), _d(2024, 2, 1)},
+         "docs": {_d(2026, 9, 7): [dict(key="ga-2026-minutes", kind="minutes", public=False),
+                                   dict(key="ga-2026-slides", kind="slides", public=False)],
+                  _d(2024, 2, 1): [dict(key="ga-20240201-agenda", kind="agenda", public=True),
+                                   dict(key="ga-20240201-minutes", kind="minutes", public=False)]}}
+
+
 def test_association_page_in_three_languages():
-    de = b.association_page("de", members=291)
+    de = b.association_page("de", members=291, found=FOUND)
     assert "<h1>Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.</h1>" in de
     assert "291 Mitglieder aus Forschung" in de and 'aria-current="page">Verein</a>' in de
     assert 'data-doc="ga-2026-minutes"' in de and 'data-doc="annual-report-2022" data-public' in de
+    # an assembly found only on SharePoint is listed with its documents; a future one is not yet
+    assert "1. Februar 2024" in de and 'data-doc="ga-20240201-agenda" data-public' in de and "2027" not in de.split("as-gas")[1][:4000].split("</ol>")[0]
     assert 'href="../../assets/files/association/statutes-de.pdf"' in de and "Ja 27, Nein 0, Enthaltungen 0" in de
     assert 'href="../team/#h-board"' in de and "association.js" in de and "One Planetary Health" in de
     assert "\u2014" not in de and "EIT" not in de
-    fr = b.association_page("fr")
+    fr = b.association_page("fr", found=FOUND)
     assert "Assemblée des membres" in fr and "{n} membres issus" not in fr and "Membres issus de la recherche" in fr
     assert "massgebend" not in fr
     en = b.association_page("en")
@@ -811,3 +821,25 @@ def test_association_page_in_three_languages():
 
 def test_privacy_mentions_association_documents():
     assert "Association documents" in b.privacy_page()
+
+
+def test_assembly_matched_to_event_by_folder_date_and_title():
+    ga = dict(id=1, kind="sfr", date=_d(2026, 9, 7), title="General Assembly 2026", slug="2026-09-07-general-assembly", location="PROGR, Bern")
+    afif = dict(id=2, kind="sfr", date=_d(2026, 9, 7), title="AFIF: Farming Healthy Diets", slug="afif", location="Bern")
+    other = dict(id=3, kind="external", date=_d(2025, 9, 8), title="GV Brennpunkt Nahrung", slug=None, location=None)
+    gv = dict(id=4, kind="sfr", date=_d(2025, 9, 8), title="GA & AFIF: 2030 - 5 years to go", slug="ga-afif", location="Zürich")
+    linked = b.assembly_events([afif, ga, other, gv], FOUND["dates"])
+    assert linked == {_d(2026, 9, 7): ga, _d(2025, 9, 8): gv}
+    assert b.assembly_events([afif], FOUND["dates"]) == {}
+    en = b.association_page("en", found=FOUND, linked=linked)
+    assert 'href="../../events/2026-09-07-general-assembly/">Event page' in en
+
+
+def test_event_page_shows_assembly_documents():
+    e = dict(id=9, slug="ga", kind="sfr", ig=None, title="General Assembly 2026", summary="", date=_d(2026, 9, 7),
+             year=2026, start=None, end=None, location="Bern", url=None, source="monday", sessions=[], decks=[],
+             igs=set(), assembly_docs=FOUND["docs"][_d(2024, 2, 1)])
+    html = b.event_page(e, _d(2026, 12, 7))
+    assert "Members' assembly" in html and 'data-doc="ga-20240201-minutes"' in html and "association.js" in html
+    e.pop("assembly_docs")
+    assert "association.js" not in b.event_page(e, _d(2026, 12, 7))

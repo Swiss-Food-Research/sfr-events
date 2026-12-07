@@ -5,7 +5,7 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
-select cron.unschedule(jobname) from cron.job where jobname in ('sfr-events-sync', 'sfr-events-health');
+select cron.unschedule(jobname) from cron.job where jobname in ('sfr-events-sync', 'sfr-events-health', 'sfr-assembly-scan');
 
 select cron.schedule('sfr-events-sync', '7,37 * * * *', $$
   select net.http_post(
@@ -21,4 +21,11 @@ select cron.schedule('sfr-events-health', '17 5 * * *', $$
     headers := '{"Content-Type": "application/json"}'::jsonb,
     body := '{}'::jsonb,
     timeout_milliseconds := 10000)
+$$);
+
+-- Members' assembly library on SharePoint, read two minutes before each sync (deck function, ?scan=assemblies).
+select cron.schedule('sfr-assembly-scan', '5,35 * * * *', $$
+  select net.http_get(
+    url := 'https://iudsjtrdtncqqhswcnfu.supabase.co/functions/v1/deck?scan=assemblies',
+    timeout_milliseconds := 60000)
 $$);

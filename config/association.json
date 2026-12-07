@@ -1,5 +1,5 @@
 {
- "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc; members only unless public there). After each members' assembly add an entry at the top of 'assemblies' (see sfr-hub-internal, docs/editing.md, 'After a members' assembly'). A push republishes the site in about 10 minutes.",
+ "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place, the vote results and a public agenda in the repository (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
  "title": {"de": "Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.", "fr": "Le plus grand réseau d'innovation de l'agroalimentaire suisse.", "en": "The largest innovation network in Swiss agro-food."},
  "lead": {"de": "{n} Mitglieder aus Forschung, Unternehmen und Start-ups. Swiss Food Research ist ein gemeinnütziger Verein nach Schweizer Recht und das Nationale Thematische Innovationsnetzwerk für die Wertschöpfungskette von Agro-Food und Ernährung.",
           "fr": "{n} membres issus de la recherche, des entreprises et des start-up. Swiss Food Research est une association d'utilité publique de droit suisse et le réseau thématique national d'innovation pour la chaîne de valeur de l'agroalimentaire et de la nutrition.",
@@ -90,22 +90,21 @@
  },
  "assemblies": [
   {"date": "2026-09-07", "place": "PROGR Turnhalle, Bern", "agenda": "agenda-2026.pdf",
-   "docs": ["ga-2026-minutes", "ga-2026-slides", "ga-2026-financial", "ga-2026-auditors"],
    "results": [
     {"item": {"de": "Protokoll der Versammlung 2025 genehmigt", "fr": "Procès-verbal de l'assemblée 2025 approuvé", "en": "Minutes of the 2025 assembly approved"}, "votes": [27, 0, 0]},
     {"item": {"de": "Jahresbericht 2025 genehmigt", "fr": "Rapport annuel 2025 approuvé", "en": "Annual report 2025 approved"}, "votes": [26, 0, 1]},
     {"item": {"de": "Finanzbericht 2025 genehmigt", "fr": "Rapport financier 2025 approuvé", "en": "Financial report 2025 approved"}, "votes": [25, 1, 1]},
     {"item": {"de": "Entlastung von Geschäftsstelle und Vorstand", "fr": "Décharge du secrétariat et du comité", "en": "Discharge of the office and the board"}, "votes": [21, 0, 0]}
    ]},
-  {"date": "2025-09-08", "place": "Technopark, Zürich", "agenda": "agenda-2025.pdf", "docs": ["ga-2025-minutes", "ga-2025-slides"]},
-  {"date": "2024-09-10", "place": "INNOSpace, Bern-Wabern", "agenda": "agenda-2024.pdf", "docs": ["ga-2024-minutes", "ga-2024-slides", "ga-2024-financial"]},
-  {"date": "2023-09-19", "place": "Technopark, Zürich", "agenda": "agenda-2023.pdf", "docs": ["ga-2023-minutes", "ga-2023-slides", "ga-2023-financial", "ga-2023-auditors"]},
-  {"date": "2022-06-01", "place": "Centravo AG, Lyss", "agenda": "agenda-2022.pdf", "docs": ["ga-2022-minutes", "ga-2022-slides", "ga-2022-financial", "ga-2022-auditors"]},
-  {"date": "2021-04-29", "place": {"de": "online", "fr": "en ligne", "en": "online"}, "agenda": "agenda-2021.pdf", "docs": ["ga-2021-minutes"]},
-  {"date": "2020-10-06", "place": {"de": "online", "fr": "en ligne", "en": "online"}, "agenda": "agenda-2020.pdf", "docs": ["ga-2020-minutes", "ga-2020-slides", "ga-2020-financial"]},
-  {"date": "2019-03-21", "place": "Zürich", "agenda": "agenda-2019.pdf", "docs": ["ga-2019-minutes", "ga-2019-slides"]},
-  {"date": "2018-03-22", "place": "Aarburg-Oftringen", "agenda": "agenda-2018.pdf", "docs": ["ga-2018-minutes", "ga-2018-votes"]},
-  {"date": "2017-03-15", "place": "BFH-HAFL, Zollikofen", "agenda": "agenda-2017.pdf", "docs": ["ga-2017-minutes", "ga-2017-votes"]}
+  {"date": "2025-09-08", "place": "Technopark, Zürich", "agenda": "agenda-2025.pdf"},
+  {"date": "2024-09-10", "place": "INNOSpace, Bern-Wabern", "agenda": "agenda-2024.pdf"},
+  {"date": "2023-09-19", "place": "Technopark, Zürich", "agenda": "agenda-2023.pdf"},
+  {"date": "2022-06-01", "place": "Centravo AG, Lyss", "agenda": "agenda-2022.pdf"},
+  {"date": "2021-04-29", "place": {"de": "online", "fr": "en ligne", "en": "online"}, "agenda": "agenda-2021.pdf"},
+  {"date": "2020-10-06", "place": {"de": "online", "fr": "en ligne", "en": "online"}, "agenda": "agenda-2020.pdf"},
+  {"date": "2019-03-21", "place": "Zürich", "agenda": "agenda-2019.pdf"},
+  {"date": "2018-03-22", "place": "Aarburg-Oftringen", "agenda": "agenda-2018.pdf"},
+  {"date": "2017-03-15", "place": "BFH-HAFL, Zollikofen", "agenda": "agenda-2017.pdf"}
  ],
  "documents": {
   "statutes": [

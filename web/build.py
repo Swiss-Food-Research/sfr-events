@@ -997,6 +997,21 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
   <ul class="decks">{items}</ul>
 </section>"""
 
+    assembly = ""
+    if e.get("assembly_docs"):
+        names = {"agenda": "Agenda", "minutes": "Minutes", "slides": "Presentation", "financial": "Financial report",
+                 "auditors": "Auditors' report", "votes": "Voting results", "report": "Annual report"}
+        btns = "".join(
+            f'<button type="button" class="as-doc{"" if x["public"] else " is-locked"}" data-doc="{esc(x["key"])}"'
+            f'{" data-public" if x["public"] else ""}>{"" if x["public"] else LOCK}<span class="label">{names.get(x["kind"], x["kind"])}</span>'
+            f'{ARROW if x["public"] else ""}</button>' for x in e["assembly_docs"])
+        assembly = f"""<section class="block" id="assembly">
+  <h2 class="h4">Members' assembly</h2>
+  <p class="muted">Minutes and financial papers are for members of {ORG}: sign in with your work email.
+  <a href="{up}en/association/#assembly">How the assembly works</a>.</p>
+  <p class="as-ga-docs">{btns}</p>
+</section>"""
+
     has_picture = bool(asset and asset not in IG_NO_PICTURE)
     hero_style = f' style="--hero-img:url({SITE_BASE}assets/img/ig/{asset}.webp)"' if has_picture else ""
     hero_icon = icon(asset, "hero-icon") if asset else ""
@@ -1015,6 +1030,7 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
     {paragraphs(e['summary']) and '<section class="block summary">' + paragraphs(e['summary']) + '</section>'}
     {reg_block}
     {prog}
+    {assembly}
     {decks}
   </article>
   <aside class="event-side">
@@ -1025,7 +1041,7 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
   </aside>
 </div>"""
     desc = (e["summary"] or "").strip().split("\n")[0][:200]
-    return shell(f"{e['title']} | {ORG}", body, 2, desc)
+    return shell(f"{e['title']} | {ORG}", body, 2, desc, scripts=("association.js",) if assembly else ())
 
 
 # --------------------------------------------------------------------------- knowledge tab
@@ -1672,6 +1688,35 @@ IMPRINT = {
 
 
 ASSOCIATION_FILE = ROOT.parent / "config" / "association.json"
+DOC_ORDER = ("agenda", "minutes", "slides", "financial", "auditors", "votes", "report")
+# Own events whose title names the members' assembly; the folder date on SharePoint links them
+GA_TITLE = re.compile(r"\b(general assembly|members'? assembly|generalversammlung|mitgliederversammlung|"
+                      r"vereinsversammlung|assembl[ée]e g[ée]n[ée]rale|GA|GV)\b", re.I)
+
+
+def load_assemblies(conn) -> dict:
+    """Members' assemblies found on SharePoint (events.assembly, filled by the deck function's scan) and the
+    documents of every assembly (events.member_doc): {"dates": {date, ...}, "docs": {date: [doc, ...]}}."""
+    with conn.cursor() as cur:
+        cur.execute("select assembly_date from events.assembly")
+        dates = {r[0] for r in cur.fetchall()}
+        cur.execute("""select assembly_date, key, kind, public from events.member_doc
+                       where assembly_date is not null and kind is not null""")
+        docs: dict[date, list[dict]] = {}
+        for d, key, kind, public in cur.fetchall():
+            docs.setdefault(d, []).append(dict(key=key, kind=kind, public=public))
+    for lst in docs.values():
+        lst.sort(key=lambda x: (DOC_ORDER.index(x["kind"]) if x["kind"] in DOC_ORDER else 99, x["key"]))
+    return {"dates": dates | set(docs), "docs": docs}
+
+
+def assembly_events(events: list[dict], dates) -> dict:
+    """{date: event} for own events titled as a members' assembly on a date that has an assembly."""
+    out: dict[date, dict] = {}
+    for e in events:
+        if e["kind"] == "sfr" and e["date"] in dates and GA_TITLE.search(e["title"] or ""):
+            out.setdefault(e["date"], e)
+    return out
 ARROW = ' <span aria-hidden="true">&darr;</span>'
 LOCK = ('<svg class="as-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" '
         'stroke="currentColor" stroke-width="1.5"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>')
@@ -1688,7 +1733,8 @@ def fmt_long(d: date, lang: str) -> str:
     return f"{d.day}. {months[d.month - 1]} {d.year}" if lang == "de" else f"{d.day} {months[d.month - 1]} {d.year}"
 
 
-def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0) -> str:
+def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0,
+                     found: dict | None = None, linked: dict | None = None) -> str:
     """/<lang>/association/: the association (values, purpose, bodies, funding), the charter (One Planetary
     Health), how the members' assembly works with every past assembly, and the documents (config/association.json).
     Minutes and financial papers of the assemblies open for members only (deck function, events.member_doc)."""
@@ -1730,20 +1776,31 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
                     for i, x in enumerate(asm["steps"], 1))
     decides = "".join(f"<li>{esc(x)}</li>" for x in loc(asm["decides"], lang))
 
+    found = found or {"dates": set(), "docs": {}}
+    linked = linked or {}
+
     def assembly(a: dict) -> str:
         d = date.fromisoformat(a["date"])
+        rows = found["docs"].get(d, [])
         docs = [file_link(a["agenda"], T("as_agenda"))] if a.get("agenda") else []
-        docs += [doc_link(k, T("doc_" + k.rsplit("-", 1)[1])) for k in a.get("docs", [])]
+        docs += [doc_link(x["key"], T("as_agenda" if x["kind"] == "agenda" else "doc_" + x["kind"]), public=x["public"])
+                 for x in rows if not (x["kind"] == "agenda" and a.get("agenda"))]
+        ev = linked.get(d)
+        if ev and ev.get("slug"):
+            docs.append(f'<a class="as-file" href="{up}events/{esc(ev["slug"])}/">{T("as_event")} <span aria-hidden="true">&rarr;</span></a>')
+        place = a.get("place") or (ev or {}).get("location") or ""
         results = ""
         if a.get("results"):
             results = ('<ul class="as-results">' + "".join(
                 f'<li>{L(r["item"])} <span class="as-votes">{esc(T("as_votes").replace("{y}", str(r["votes"][0])).replace("{n}", str(r["votes"][1])).replace("{a}", str(r["votes"][2])))}</span></li>'
                 for r in a["results"]) + "</ul>")
         return (f'<li class="as-ga"><div class="as-ga-year">{d.year}</div><div class="as-ga-body">'
-                f'<p class="as-ga-when">{esc(fmt_long(d, lang))} &middot; {L(a["place"])}</p>{results}'
+                f'<p class="as-ga-when">{esc(fmt_long(d, lang))}{" &middot; " + L(place) if place else ""}</p>{results}'
                 f'<p class="as-ga-docs">{"".join(docs)}</p></div></li>')
 
-    past = "".join(assembly(a) for a in cfg["assemblies"])
+    listed = {a["date"] for a in cfg["assemblies"]}
+    extra = [{"date": d.isoformat()} for d in found["dates"] if d.isoformat() not in listed and d <= date.today()]
+    past = "".join(assembly(a) for a in sorted(cfg["assemblies"] + extra, key=lambda a: a["date"], reverse=True))
     docs = cfg["documents"]
     reports = "".join(
         f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(
@@ -1922,8 +1979,13 @@ def public_json(events: list[dict]) -> list[dict]:
 
 def build(out: Path, events: list[dict], today: date, attending: dict | None = None,
           logos: dict[str, bytes] | None = None, wall: dict | None = None,
-          members: tuple[list[dict], dict[str, bytes], int] | None = None) -> str:
+          members: tuple[list[dict], dict[str, bytes], int] | None = None,
+          assemblies: dict | None = None) -> str:
     attending = attending or {}
+    assemblies = assemblies or {"dates": set(), "docs": {}}
+    linked = assembly_events(events, assemblies["dates"])
+    for d, e in linked.items():
+        e["assembly_docs"] = assemblies["docs"].get(d, [])
     m_tiles, m_files, m_count = members or ([], {}, 0)
     if out.exists():
         shutil.rmtree(out)
@@ -1933,7 +1995,7 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     for lang in LANGS:
         pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
                  "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang),
-                 "members/": members_page(lang, m_tiles, m_count), "association/": association_page(lang, members=m_count)}
+                 "members/": members_page(lang, m_tiles, m_count), "association/": association_page(lang, members=m_count, found=assemblies, linked=linked)}
         for path, html_text in pages.items():
             (out / lang / path).mkdir(parents=True, exist_ok=True)
             (out / lang / path / "index.html").write_text(html_text)
@@ -2000,6 +2062,12 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001  the member list must never stop the site
             print(f"::warning::member list not read ({exc}); the members page stays empty this run")
             members = ([], {}, 0)
+        try:
+            with conn.transaction():
+                assemblies = load_assemblies(conn)
+        except Exception as exc:  # noqa: BLE001  the association page must never stop the site
+            print(f"::warning::assembly documents not read ({exc}); the association page shows the agendas only")
+            assemblies = None
     print(f"member list: {members[2]} members on {len(members[0])} tiles, {len(members[1])} logos")
     logos: dict[str, bytes] = {}
     if attending and os.environ.get("MONDAY_TOKEN"):
@@ -2010,7 +2078,7 @@ def main() -> int:
             print(f"::warning::member logos not fetched ({exc}); attending blocks show names only")
     print(f"logo wall: {len(attending)} upcoming events with {wall.get('min_members', 5)}+ member organisations, "
           f"{len(logos)} logos")
-    digest = build(Path(args.out), events, today, attending, logos, wall, members)
+    digest = build(Path(args.out), events, today, attending, logos, wall, members, assemblies)
     data = Path(args.data)
     data.parent.mkdir(parents=True, exist_ok=True)
     data.write_text(json.dumps(public_json(events), indent=1, ensure_ascii=False) + "\n")

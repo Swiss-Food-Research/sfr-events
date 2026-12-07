@@ -6,6 +6,10 @@
 //   GET /deck?health=1         anyone -> { graph: "ok" | error } (checks the Microsoft connection, no data)
 //   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
 //                              anyone for a public one -> { url, filename, kind } like a deck
+//   GET /deck?scan=assemblies  reads the members' assembly library on SharePoint (one folder per assembly,
+//                              named YYMMDD) into events.assembly and events.member_doc; at most once every
+//                              5 minutes, answers counts only. Called by the scheduler twice an hour.
+//                              Library: events.doc_source (name 'assembly': drive id and folder).
 //
 // Access rules live in the database (events.access_reason). Microsoft credentials
 // (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) are Edge Function secrets; the app
@@ -178,12 +182,131 @@ async function doc(req: Request, email: string | null, key: string, mode: string
   }
 }
 
+// ------------------------------------------------------------------ assembly library scan
+
+type Item = { id: string; name: string; folder?: unknown; file?: unknown; lastModifiedDateTime?: string };
+
+async function children(drive: string, path: string): Promise<Item[]> {
+  const enc = path.split("/").map(encodeURIComponent).join("/");
+  let next: string | null = `https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(drive)}/root:/${enc}:/children` +
+    "?$top=999&$select=id,name,folder,file,lastModifiedDateTime";
+  const out: Item[] = [];
+  while (next) {
+    const r = await fetch(next, { headers: { Authorization: `Bearer ${await graphToken()}` } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`list ${path}: ${r.status} ${body?.error?.code ?? ""}`);
+    out.push(...(body.value ?? []));
+    next = body["@odata.nextLink"] ?? null;
+  }
+  return out;
+}
+
+/** "260907", "260907_GA", "20260907" or "2026-09-07" -> "2026-09-07"; anything else -> null. */
+export function folderDate(name: string): string | null {
+  const m = name.match(/^(20\d{2})-?(\d{2})-?(\d{2})(?!\d)/) ?? name.match(/^(\d{2})(\d{2})(\d{2})(?!\d)/);
+  if (!m) return null;
+  const y = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]);
+  const d = new Date(Date.UTC(y, Number(m[2]) - 1, Number(m[3])));
+  if (d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3])) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+/** Kind of an assembly file from its name; first match wins. null: not shown. */
+export function fileKind(name: string): string | null {
+  const n = name.toLowerCase();
+  if (!/\.(pdf|pptx?|docx?|xlsx)$/.test(n)) return null;
+  // never shown: lists of people, proxies, drafts
+  if (/teilnehm|participant|anwesen|attendance|pr[aä]senz|vollmacht|proxy|procuration|adress|entwurf|draft|^~\$/.test(n)) return null;
+  if (/traktand|agenda|einladung|invitation|ordre du jour/.test(n)) return "agenda";
+  if (/vote|abstimm|stimmen/.test(n)) return "votes";
+  if (/protocol|protokoll|minutes|proc[eè]s/.test(n)) return "minutes";
+  if (/revision|auditor/.test(n)) return "auditors";
+  if (/annual.?report|jahresbericht|rapport annuel/.test(n)) return "report";
+  if (/financ|gesch[aä]ftsbericht|rechnung|bilanz|accounts/.test(n)) return "financial";
+  if (/presentation|pr[aä]sentation|folien|slides|assembly|versammlung/.test(n)) return "slides";
+  return null;
+}
+
+const PREFERRED = /signed|unterzeichnet|unterschrieben|final|definitiv|\bdef\b/i;
+
+async function scan(req: Request): Promise<Response> {
+  const [last] = await sql`select at, ok from events.doc_scan order by at desc limit 1`;
+  if (last && last.ok && Date.now() - new Date(last.at).getTime() < 5 * 60_000) {
+    return json(req, 200, { skipped: "scanned less than 5 minutes ago" });
+  }
+  const note: Record<string, unknown> = { ignored: [] as string[] };
+  try {
+    const [src] = await sql`select drive_id, folder from events.doc_source where name = 'assembly'`;
+    if (!src) throw new Error("events.doc_source has no 'assembly' row");
+    const drive: string = src.drive_id, root: string = src.folder;
+    const folders = (await children(drive, root)).filter((x) => x.folder);
+    // a renamed or emptied library must not wipe what earlier scans found
+    if (!folders.some((f) => folderDate(f.name))) throw new Error(`no dated folders in ${root}`);
+    const manual = await sql`select item_id, assembly_date::text d, kind from events.member_doc where source = 'manual'`;
+    const manualItems = new Set(manual.map((m) => m.item_id));
+    const manualKinds = new Set(manual.filter((m) => m.d).map((m) => `${m.d} ${m.kind}`));
+    const seen: string[] = [];
+    let files = 0, added = 0;
+    for (const f of folders) {
+      const day = folderDate(f.name);
+      if (!day) { (note.ignored as string[]).push(`${f.name}/`); continue; }
+      seen.push(day);
+      await sql`insert into events.assembly (assembly_date, folder, item_id, seen_at) values (${day}, ${f.name}, ${f.id}, now())
+                on conflict (assembly_date) do update set folder = excluded.folder, item_id = excluded.item_id, seen_at = now()`;
+      const best = new Map<string, Item>();
+      for (const it of await children(drive, `${root}/${f.name}`)) {
+        if (!it.file) continue;
+        const kind = fileKind(it.name);
+        if (!kind || manualItems.has(it.id) || manualKinds.has(`${day} ${kind}`)) {
+          if (!kind) (note.ignored as string[]).push(`${f.name}/${it.name}`);
+          continue;
+        }
+        const cur = best.get(kind);
+        const better = !cur || (PREFERRED.test(it.name) && !PREFERRED.test(cur.name)) ||
+          (PREFERRED.test(it.name) === PREFERRED.test(cur.name) &&
+           (it.lastModifiedDateTime ?? "") > (cur.lastModifiedDateTime ?? ""));
+        if (cur && better) (note.ignored as string[]).push(`${f.name}/${cur.name} (older ${kind})`);
+        else if (cur) (note.ignored as string[]).push(`${f.name}/${it.name} (older ${kind})`);
+        if (better) best.set(kind, it);
+      }
+      const keys: string[] = [];
+      for (const [kind, it] of best) {
+        const key = `ga-${day.replaceAll("-", "")}-${kind}`;
+        keys.push(key);
+        files++;
+        const r = await sql`
+          insert into events.member_doc (key, drive_id, item_id, filename, public, assembly_date, kind, source, modified_at)
+          values (${key}, ${drive}, ${it.id}, ${it.name}, ${kind === "agenda" || kind === "report"}, ${day}, ${kind}, 'scan', ${it.lastModifiedDateTime ?? null})
+          on conflict (key) do update set item_id = excluded.item_id, filename = excluded.filename,
+            public = excluded.public, modified_at = excluded.modified_at
+            where events.member_doc.source = 'scan'
+          returning (xmax = 0) inserted`;
+        if (r[0]?.inserted) added++;
+      }
+      await sql`delete from events.member_doc where source = 'scan' and assembly_date = ${day}
+                and not (key = any(${keys}))`;
+    }
+    await sql`delete from events.member_doc where source = 'scan' and not (assembly_date::text = any(${seen}))`;
+    await sql`delete from events.assembly where not (assembly_date::text = any(${seen}))`;
+    Object.assign(note, { assemblies: seen.length, files, added });
+    await sql`insert into events.doc_scan (ok, note) values (true, ${sql.json(note)})`;
+    await sql`delete from events.doc_scan where at < now() - interval '60 days'`;
+    return json(req, 200, { assemblies: seen.length, files, added });
+  } catch (e) {
+    note.error = (e as Error).message;
+    await sql`insert into events.doc_scan (ok, note) values (false, ${sql.json(note)})`;
+    console.error("assembly scan failed", note.error);
+    return json(req, 502, { error: "scan_failed" });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "GET") return json(req, 405, { error: "method" });
   const url = new URL(req.url);
   try {
     if (url.searchParams.has("health")) return await health(req);
+    if (url.searchParams.get("scan") === "assemblies") return await scan(req);
     const email = await signedInEmail(req);
     const key = url.searchParams.get("doc");
     if (key) return await doc(req, email, key, url.searchParams.get("mode") ?? "view");

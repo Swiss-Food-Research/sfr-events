@@ -193,6 +193,7 @@ UI: dict[str, dict[str, str]] = {
     "as_assembly": {"de": "Vereinsversammlung", "fr": "Assemblée des membres", "en": "Members' assembly"},
     "as_past": {"de": "Frühere Versammlungen", "fr": "Assemblées précédentes", "en": "Past assemblies"},
     "as_agenda": {"de": "Traktanden", "fr": "Ordre du jour", "en": "Agenda"},
+    "as_event": {"de": "Zum Event", "fr": "Voir l'événement", "en": "Event page"},
     "as_results": {"de": "Beschlüsse", "fr": "Décisions", "en": "Decisions"},
     "as_votes": {"de": "Ja {y}, Nein {n}, Enthaltungen {a}", "fr": "oui {y}, non {n}, abstentions {a}",
                  "en": "yes {y}, no {n}, abstentions {a}"},
@@ -210,6 +211,7 @@ UI: dict[str, dict[str, str]] = {
     "doc_slides": {"de": "Präsentation", "fr": "Présentation", "en": "Presentation"},
     "doc_financial": {"de": "Finanzbericht", "fr": "Rapport financier", "en": "Financial report"},
     "doc_auditors": {"de": "Revisionsbericht", "fr": "Rapport de révision", "en": "Auditors' report"},
+    "doc_report": {"de": "Jahresbericht", "fr": "Rapport annuel", "en": "Annual report"},
     "doc_votes": {"de": "Abstimmungsresultate", "fr": "Résultats des votes", "en": "Voting results"},
     # member list (About > Members)
     "tab_members": {"de": "Mitglieder", "fr": "Membres", "en": "Members"},
