@@ -1265,7 +1265,7 @@ def stats_page() -> str:
 
 # --------------------------------------------------------------------------- privacy
 
-PRIVACY_UPDATED = "26 November 2026"
+PRIVACY_UPDATED = "7 December 2026"
 
 
 def connect_page() -> str:
@@ -1384,12 +1384,13 @@ can be traced. This log is deleted after 13 months. The presentation itself open
 time-limited Microsoft link.</p>
 
 <h2>Association documents</h2>
-<p>The minutes, presentations and financial reports of past members' assemblies on the Association page
-are for members of {ORG}. They stay on its SharePoint site and open in the same way as presentations:
+<p>The Association page (in German, French and English) lists the members' assemblies with their agenda,
+minutes and presentation. Minutes and presentations are for members of {ORG}. The hub finds them on its
+SharePoint site twice an hour and opens them in the same way as presentations:
 the hub checks your email address, logs the request with your email address, the document, the result
 and the time, deletes that log after 13 months, and opens the file through a time-limited Microsoft
-link. Public documents such as the statutes, the charter and the annual reports open without signing in;
-the hub does not log who opens those.</p>
+link. Public documents such as the agendas, the statutes, the charter and the annual reports open without
+signing in; the hub does not log who opens those.</p>
 
 <h2>Registrations</h2>
 <p>Registrations made through ti.to or Eventbrite reach {ORG}'s event planning in monday.com. The hub
