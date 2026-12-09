@@ -68,7 +68,7 @@ const INSTITUTION_ALIASES: [RegExp, string[]][] = [
 // Lower case, accents removed, anything that is not a letter or digit turned into one space.
 // The SQL side folds the organisation text the same way (FOLD_FROM / FOLD_TO below).
 export function fold(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 export const FOLD_FROM = "ÄÖÜäöüÉÈÊËéèêëÀÂÁàâáÎÏÍîïíÔÓôóÛÙÚûùúÇçÑñ";
 export const FOLD_TO = "AOUaouEEEEeeeeAAAaaaIIIiiiOOooUUUuuuCcNn";
