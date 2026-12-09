@@ -1462,7 +1462,10 @@ only to handle your application.</p>
 <h2>Radicle \u2013 Knowledge</h2>
 <p>Searches and Funding Finder requests are processed to show results and are not saved in the hub's
 database. The articles,
-projects and funding programmes come from public sources and from {ORG}'s own records.</p>
+projects and funding programmes come from public sources and from {ORG}'s own records. The projects come
+from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse and the public project
+pages of ZHAW and BFH; where these name a project lead or partner organisations, Radicle shows them as
+published there.</p>
 
 <h2>Pulse</h2>
 <p>Pulse shows short summaries of public news articles, written by AI, with a link to each original. When a
