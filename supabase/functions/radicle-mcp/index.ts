@@ -9,10 +9,12 @@
 //
 // Every tool call goes through knowledge.mcp_take: access check, 200 calls per person per day, log.
 // The read queries mirror supabase/functions/knowledge (same tables, same results as the Knowledge tab).
+// radicle_search also filters projects by funder, institution, year and budget (filters.ts).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { jwtVerify, SignJWT } from "npm:jose@5";
 import postgres from "npm:postgres@3.4.5";
+import { describe, FOLD_FROM, FOLD_TO, hasFilter, parseFilters, SNF_FUNDER } from "./filters.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -245,42 +247,89 @@ async function toolTopic(slug: string) {
   };
 }
 
-async function toolSearch(qIn: string, limit: number) {
-  const q = qIn.slice(0, 200).trim();
+// Project columns read the same way for every source (see filters.ts for what each source stores where).
+const P_FUNDER = sql`(case when p.source = 'snf' then ${SNF_FUNDER} else p.funder end)`;
+const P_INSTITUTION = sql`(case p.source when 'snf' then coalesce(p.lead, p.funder) else p.institution end)`;
+const P_LEAD = sql`(case p.source when 'snf' then p.institution when 'aramis' then p.lead end)`;
+const P_ORG_TEXT = sql`regexp_replace(lower(translate(concat_ws(' ', p.institution, p.lead, p.partners,
+                         case when p.source = 'snf' then p.funder end), ${FOLD_FROM}, ${FOLD_TO})), '[^a-z0-9]+', ' ', 'g')`;
+const P_START = sql`(case when p.start_date ~ '^[0-9]{4}' then left(p.start_date, 4)::int end)`;
+const P_END = sql`(case when p.end_date ~ '^[0-9]{4}' then left(p.end_date, 4)::int end)`;
+
+async function toolSearch(a: Record<string, unknown>) {
+  const q = clip(a.query, 200);
   const prefix = orQuery(q);
-  if (q.length < 2 || !prefix) return { topics: [], projects: [], note: "Give at least one word of three letters or more." };
-  const topicRows = await sql`
+  const hasQuery = q.length >= 2 && !!prefix;
+  const f = parseFilters(a, hasQuery);
+  const limit = intArg(a.limit, 10, 1, hasQuery ? 25 : 50);
+  if (!hasQuery && !hasFilter(f))
+    return { topics: [], projects: [], note: "Give search words (at least one word of three letters or more), a filter, or both." };
+
+  const topicRows = hasQuery && !f.offset ? await sql`
     select topic_slug, title, topic_label, body_markdown,
            ts_rank_cd(fts, websearch_to_tsquery('english', ${q})) + ts_rank_cd(fts, to_tsquery('simple', ${prefix})) rank
     from knowledge.article
     where fts @@ websearch_to_tsquery('english', ${q}) or fts @@ to_tsquery('simple', ${prefix})
-    order by rank desc limit ${limit}`;
+    order by rank desc limit ${limit}` : [];
+
+  const rank = hasQuery
+    ? sql`ts_rank_cd(p.fts, websearch_to_tsquery('english', ${q})) * 2 + ts_rank_cd(p.fts, to_tsquery('simple', ${prefix}))`
+    : sql`0`;
+  const order = {
+    relevance: sql`rank desc, p.start_date desc nulls last`,
+    newest: sql`p.start_date desc nulls last, p.id`,
+    oldest: sql`p.start_date asc nulls last, p.id`,
+    budget: sql`p.budget_chf desc nulls last, p.start_date desc nulls last`,
+  }[f.sort];
   const projectRows = await sql`
-    select id, title, institution, lead, source, budget_chf, source_url, summary, topics, start_date, end_date, status,
-           ts_rank_cd(fts, websearch_to_tsquery('english', ${q})) * 2 + ts_rank_cd(fts, to_tsquery('simple', ${prefix})) rank
-    from knowledge.project
-    where fts @@ websearch_to_tsquery('english', ${q}) or fts @@ to_tsquery('simple', ${prefix})
-    order by rank desc, start_date desc nulls last limit ${limit}`;
+    select p.id, p.title, p.source, p.budget_chf, p.source_url, p.summary, p.topics, p.start_date, p.end_date, p.status,
+           ${P_FUNDER} funder, ${P_INSTITUTION} institution, ${P_LEAD} lead, ${rank} rank, count(*) over () total
+    from knowledge.project p
+    where true
+      ${hasQuery ? sql`and (p.fts @@ websearch_to_tsquery('english', ${q}) or p.fts @@ to_tsquery('simple', ${prefix}))` : sql``}
+      ${f.funderPatterns.length ? sql`and ${P_FUNDER} ilike any(${f.funderPatterns}::text[])` : sql``}
+      ${f.institutionRegex ? sql`and ${P_ORG_TEXT} ~ ${f.institutionRegex}` : sql``}
+      ${f.yearFrom !== null ? sql`and ${P_START} >= ${f.yearFrom}` : sql``}
+      ${f.yearTo !== null ? sql`and ${P_START} <= ${f.yearTo}` : sql``}
+      ${f.runningIn !== null ? sql`and ${P_START} <= ${f.runningIn}
+            and coalesce(${P_END}, case when p.status in ('active', 'planned') then 9999 else ${P_START} end) >= ${f.runningIn}` : sql``}
+      ${f.budgetMin !== null ? sql`and p.budget_chf >= ${f.budgetMin}` : sql``}
+      ${f.budgetMax !== null ? sql`and p.budget_chf <= ${f.budgetMax}` : sql``}
+    order by ${order} limit ${limit} offset ${f.offset}`;
+
+  const total = projectRows.length ? Number(projectRows[0].total) : 0;
+  const notes: string[] = [];
+  if (f.budgetMin !== null || f.budgetMax !== null || f.sort === "budget")
+    notes.push("Budget filters and sorting leave out projects without a budget figure, which are most older ARAMIS records.");
+  if (f.yearFrom !== null || f.yearTo !== null) notes.push("year_from and year_to filter on the year a project started.");
+  if (total > f.offset + projectRows.length)
+    notes.push(`Showing ${f.offset + 1}-${f.offset + projectRows.length} of ${total}; call again with offset ${f.offset + projectRows.length} for more, or narrow the filters.`);
   return {
+    filters: describe(f),
+    total_projects: total,
     topics: topicRows.map((r: Row) => ({ slug: r.topic_slug, title: r.title, label: r.topic_label, snippet: snippet(r.body_markdown as string, q) })),
     projects: projectRows.map((r: Row) => ({
-      id: r.id, title: r.title, institution: r.institution || r.lead || null, source: r.source, status: r.status,
-      start_date: r.start_date, end_date: r.end_date, budget_chf: num(r.budget_chf), url: r.source_url,
-      snippet: snippet((r.summary as string) || (r.title as string), q),
+      id: r.id, title: r.title, funder: r.funder, institution: r.institution || null, lead: r.lead || null,
+      source: r.source, status: r.status, start_date: r.start_date, end_date: r.end_date, budget_chf: num(r.budget_chf),
+      url: r.source_url, snippet: snippet((r.summary as string) || (r.title as string), q),
       topics: ((r.topics as unknown[]) ?? []).filter((t) => typeof t === "string"),
     })),
+    ...(notes.length ? { note: notes.join(" ") } : {}),
   };
 }
 
 async function toolProject(id: string) {
-  const [p] = await sql`select id, source, title, summary, topics, trl, funder, start_date, end_date, status, budget_chf,
-                               institution, lead, partners, source_url, synced_at
-                        from knowledge.project where id = ${id}`;
+  const [p] = await sql`select p.id, p.source, p.title, p.summary, p.topics, p.trl, ${P_FUNDER} funder, p.start_date, p.end_date,
+                               p.status, p.budget_chf, ${P_INSTITUTION} institution, ${P_LEAD} lead, p.partners,
+                               case when p.source = 'snf' then p.funder end host_institute, p.source_url, p.synced_at
+                        from knowledge.project p where p.id = ${id}`;
   if (!p) return { error: `No project '${id}'. Project ids look like aramis:12345 or snf:198765; find them with radicle_search.` };
   const articles = await sql`select topic_slug slug, topic_label label from knowledge.article
                              where active_projects ? ${id} or completed_projects ? ${id} or body_markdown like ${"%#" + id + "%"}
                              order by topic_label`;
-  return { ...p, budget_chf: num(p.budget_chf), topics: ((p.topics as unknown[]) ?? []).filter((t) => typeof t === "string"),
+  const { host_institute, ...rest } = p;
+  return { ...rest, ...(host_institute ? { host_institute } : {}), budget_chf: num(p.budget_chf),
+    topics: ((p.topics as unknown[]) ?? []).filter((t) => typeof t === "string"),
     url: p.source_url, source_url: undefined, cited_in_topics: articles };
 }
 
@@ -317,6 +366,7 @@ async function toolProgrammes(query: string, activeOnly: boolean, limit: number)
 const INSTRUCTIONS = [
   "Radicle is Swiss Food Research's knowledge base on Swiss agro-food and nutrition research: compiled topic articles with research gaps, about Swiss research projects from ARAMIS (federal research database), SNF (Swiss National Science Foundation) and Regiosuisse, and the funding programmes Swiss Food Research tracks. It is for SFR members.",
   "How to answer: start with radicle_topics or radicle_search, read the relevant topic with radicle_topic, open single projects with radicle_project, and use radicle_funding_programmes for funding questions.",
+  "radicle_search filters projects by funder, institution, start year, year running and budget, with or without search words; it reports how many projects match in total. Use the filters for questions such as \"Innosuisse projects at ZHAW since 2020\" or \"the largest SNF projects on fermentation\". Many older ARAMIS records have no budget or institution, so say so when a budget or institution filter may leave projects out.",
   "Gaps are research or innovation gaps with severity 1 (minor) to 5 (critical). Projects are cited by id (for example aramis:12345); give the project title and its url when you cite one.",
   "Answer only from what the tools return and say plainly when Radicle has nothing on a question. Funding programme details change: point people to the programme link before they apply.",
   `Each person has ${CAP} tool calls per day. Prefer one well-aimed search over many small ones.`,
@@ -332,9 +382,24 @@ const TOOLS = [
   { name: "radicle_topic", title: "Read a topic article", annotations: RO,
     description: "One topic article: text with key findings, research gaps (severity 1-5, reason, cost range in CHF), related topics, topics linking here, and the active and completed Swiss research projects it cites.",
     inputSchema: { type: "object", required: ["slug"], properties: { slug: str("Topic slug from radicle_topics or radicle_search, e.g. fermentation or agri_economics") } } },
-  { name: "radicle_search", title: "Search topics and projects", annotations: RO,
-    description: "Full-text search (English, German, French) over topic articles and Swiss research projects. Returns topics with snippets and projects with institution, status, dates, budget, source and link.",
-    inputSchema: { type: "object", required: ["query"], properties: { query: str("Search words"), limit: int("Results per list, 1-25, default 10") } } },
+  { name: "radicle_search", title: "Search and filter topics and projects", annotations: RO,
+    description: "Full-text search (English, German, French) over topic articles and Swiss research projects, with project filters by funder, institution, start year, year running and budget. Search words, filters or both. Returns topics with snippets (when search words are given) and projects with funder, institution, lead, status, dates, budget in CHF, source and link, plus the total number of matching projects. Filters apply to projects only.",
+    inputSchema: { type: "object", properties: {
+      query: str("Search words. Optional when a filter is given"),
+      funder: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
+        description: "Funder name or several (any match), e.g. Innosuisse, SNF, BLW/FOAG, BLV, BAFU, BAG, Agroscope, Regiosuisse, SECO. German, French and English names and abbreviations work" },
+      institution: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
+        description: "Institution or several (any match), whole words, e.g. ETH, EPFL, ZHAW, BFH-HAFL, FiBL, Agroscope, University of Bern, or a company name. Searches the lead organisation, the host institute and the partners" },
+      year_from: int("Projects that started in this year or later"),
+      year_to: int("Projects that started in this year or earlier"),
+      running_in: int("Projects running during this year (started by then, not ended before)"),
+      budget_min_chf: { type: "number", description: "Minimum budget in CHF" },
+      budget_max_chf: { type: "number", description: "Maximum budget in CHF" },
+      sort: { type: "string", enum: ["relevance", "newest", "oldest", "budget"],
+        description: "Project order. Default: relevance with search words, newest without" },
+      limit: int("Results per list, 1-25 with search words, 1-50 with filters only; default 10"),
+      offset: int("Skip this many projects, for the next page (0-500)"),
+    } } },
   { name: "radicle_project", title: "Open a research project", annotations: RO,
     description: "One Swiss research project: summary, funder, institution, lead and partners, dates, status, budget in CHF, technology readiness level, link to the source record, and the Radicle topics that cite it.",
     inputSchema: { type: "object", required: ["id"], properties: { id: str("Project id, e.g. aramis:12345 or snf:198765") } } },
@@ -348,7 +413,7 @@ async function runTool(name: string, a: Record<string, unknown>) {
   switch (name) {
     case "radicle_topics": return await toolTopics();
     case "radicle_topic": return await toolTopic(clip(a.slug, 80));
-    case "radicle_search": return await toolSearch(clip(a.query, 200), intArg(a.limit, 10, 1, 25));
+    case "radicle_search": return await toolSearch(a);
     case "radicle_project": return await toolProject(clip(a.id, 80));
     case "radicle_funding_programmes":
       return await toolProgrammes(clip(a.query, 200), a.active_only !== false, intArg(a.limit, 30, 1, 100));
@@ -364,7 +429,7 @@ async function handleRpc(msg: any, email: string) {
   switch (msg.method) {
     case "initialize":
       return ok({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.0.0" }, instructions: INSTRUCTIONS });
+        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.1.0" }, instructions: INSTRUCTIONS });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });
     case "tools/call": {

@@ -1301,6 +1301,7 @@ def connect_page() -> str:
   <div class="cx-guide" id="cx-guide">
     <p class="lead">Radicle connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
     search Radicle's topic articles, research gaps, Swiss research projects and funding programmes and cite them in its answers.
+    It can narrow projects by funder, institution, year and budget, for example "Innosuisse projects at ZHAW since 2020".
     Radicle is for members of {ORG}: you sign in with your work address, as on the Knowledge tab.</p>
     <h2>Connector address</h2>
     <div class="cx-url"><code id="cx-url">{esc(url)}</code><button type="button" class="btn btn-secondary btn-sm" id="cx-copy">Copy</button></div>
