@@ -251,6 +251,7 @@ async function toolTopic(slug: string) {
 const P_FUNDER = sql`(case when p.source = 'snf' then ${SNF_FUNDER} else p.funder end)`;
 const P_INSTITUTION = sql`(case p.source when 'snf' then coalesce(p.lead, p.funder) else p.institution end)`;
 const P_LEAD = sql`(case p.source when 'snf' then p.institution when 'aramis' then p.lead end)`;
+const P_FUNDER_TEXT = sql`regexp_replace(lower(translate(${P_FUNDER}, ${FOLD_FROM}, ${FOLD_TO})), '[^a-z0-9]+', ' ', 'g')`;
 const P_ORG_TEXT = sql`regexp_replace(lower(translate(concat_ws(' ', p.institution, p.lead, p.partners,
                          case when p.source = 'snf' then p.funder end), ${FOLD_FROM}, ${FOLD_TO})), '[^a-z0-9]+', ' ', 'g')`;
 const P_START = sql`(case when p.start_date ~ '^[0-9]{4}' then left(p.start_date, 4)::int end)`;
@@ -287,7 +288,7 @@ async function toolSearch(a: Record<string, unknown>) {
     from knowledge.project p
     where true
       ${hasQuery ? sql`and (p.fts @@ websearch_to_tsquery('english', ${q}) or p.fts @@ to_tsquery('simple', ${prefix}))` : sql``}
-      ${f.funderPatterns.length ? sql`and ${P_FUNDER} ilike any(${f.funderPatterns}::text[])` : sql``}
+      ${f.funderRegex ? sql`and ${P_FUNDER_TEXT} ~ ${f.funderRegex}` : sql``}
       ${f.institutionRegex ? sql`and ${P_ORG_TEXT} ~ ${f.institutionRegex}` : sql``}
       ${f.yearFrom !== null ? sql`and ${P_START} >= ${f.yearFrom}` : sql``}
       ${f.yearTo !== null ? sql`and ${P_START} <= ${f.yearTo}` : sql``}
@@ -387,7 +388,7 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {
       query: str("Search words. Optional when a filter is given"),
       funder: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
-        description: "Funder name or several (any match), e.g. Innosuisse, SNF, BLW/FOAG, BLV, BAFU, BAG, Agroscope, Regiosuisse, SECO. German, French and English names and abbreviations work" },
+        description: "Funder name or several (any match), whole words, e.g. Innosuisse, SNF, BLW/FOAG, BLV, BAFU, BAG, BFE, SBFI, Agroscope, Regiosuisse, SECO, EU/Horizon, or a foundation's name. German, French and English names and abbreviations work" },
       institution: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
         description: "Institution or several (any match), whole words, e.g. ETH, EPFL, ZHAW, BFH-HAFL, FiBL, Agroscope, University of Bern, or a company name. Searches the lead organisation, the host institute and the partners" },
       year_from: int("Projects that started in this year or later"),
@@ -429,7 +430,7 @@ async function handleRpc(msg: any, email: string) {
   switch (msg.method) {
     case "initialize":
       return ok({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.1.0" }, instructions: INSTRUCTIONS });
+        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.1.1" }, instructions: INSTRUCTIONS });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });
     case "tools/call": {

@@ -1,6 +1,6 @@
 // deno test supabase/functions/radicle-mcp/filters_test.ts
 import assert from "node:assert/strict";
-import { describe, fold, FOLD_FROM, FOLD_TO, funderPatterns, hasFilter, institutionRegex, names, parseFilters } from "./filters.ts";
+import { describe, fold, FOLD_FROM, FOLD_TO, funderRegex, hasFilter, institutionRegex, names, parseFilters } from "./filters.ts";
 
 // The regex as Postgres reads it, approximated in JavaScript (\m and \M are word starts and ends).
 const pg = (re: string) => new RegExp(re.replace(/\\m/g, "\\b").replace(/\\M/g, "\\b"));
@@ -21,14 +21,22 @@ Deno.test("names accepts a string, a comma list or an array", () => {
   assert.equal(names(["a1", "b2", "c3", "d4", "e5", "f6"]).length, 5);
 });
 
-Deno.test("funder aliases map to the spellings in the data", () => {
-  assert.deepEqual(funderPatterns(["BLW"]), ["FOAG"]);
-  assert.deepEqual(funderPatterns(["Bundesamt für Landwirtschaft"]), ["FOAG"]);
-  assert.deepEqual(funderPatterns(["KTI"]), ["INNOSUISSE"]);
-  assert.deepEqual(funderPatterns(["Schweizerischer Nationalfonds"]), ["SNF%"]);
-  assert.deepEqual(funderPatterns(["OSAV"]), ["BLV"]);
-  assert.ok(funderPatterns(["Agroscope"]).includes("ACW%"));
-  assert.deepEqual(funderPatterns(["Gebert Rüf_50%"]), ["%Gebert Rüf\\_50\\%%"]); // unknown: escaped substring
+Deno.test("funder aliases match short codes and full names", () => {
+  const m = (q: string, text: string) => pg(funderRegex([q])!).test(fold(text));
+  assert.ok(m("BLW", "FOAG") && m("BLW", "Bundesamt für Landwirtschaft BLW"));          // ARAMIS and ZHAW spelling
+  assert.ok(m("Bundesamt für Landwirtschaft", "FOAG"));
+  assert.ok(m("BAFU", "BAFU") && m("BAFU", "Bundesamt für Umwelt BAFU") && m("FOEN", "Bundesamt für Umwelt BAFU"));
+  assert.ok(m("KTI", "INNOSUISSE") && m("Innosuisse", "Innosuisse Innovationsscheck") && m("innosuisse", "KTI"));
+  assert.ok(m("Schweizerischer Nationalfonds", "SNF (Swiss National Science Foundation)") && m("SNF", "SNF-Projektförderung"));
+  assert.ok(m("OSAV", "BLV") && m("BLV", "Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV"));
+  assert.ok(m("Agroscope", "ACW (RAC)") && m("Agroscope", "ART (FAL)") && m("Agroscope", "Agroscope"));
+  assert.ok(m("Regiosuisse", "regiosuisse / SECO") && m("SECO", "regiosuisse / SECO"));
+  assert.ok(m("Horizon", "Horizon Europe") && m("EU", "FP7 / Food, Agriculture and Biotechnology"));
+  assert.ok(m("Mercator", "Stiftung Mercator Schweiz"));                                // unknown name: whole words
+  assert.ok(!m("BAG", "Bundesamt für Umwelt BAFU") && !m("BAFU", "Bundesamt für Gesundheit BAG"));
+  assert.ok(!m("Art", "Stiftung für Kunst") && !m("seco", "secondary school fund"));
+  assert.ok(!pg(funderRegex(["a.b"])!).test("axb"));                                   // regex characters are escaped
+  assert.equal(funderRegex([]), null);
 });
 
 Deno.test("institution matches whole words and known names", () => {

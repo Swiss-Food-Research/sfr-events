@@ -12,7 +12,7 @@ export type Sort = "relevance" | "newest" | "oldest" | "budget";
 
 export interface Filters {
   funder: string[];            // labels as given, for the reply
-  funderPatterns: string[];    // ILIKE patterns on the effective funder
+  funderRegex: string | null;  // Postgres ARE, matched against the folded effective funder
   institution: string[];
   institutionRegex: string | null; // Postgres ARE, matched against the folded organisation text
   yearFrom: number | null;
@@ -26,18 +26,29 @@ export interface Filters {
 
 export const SNF_FUNDER = "SNF (Swiss National Science Foundation)";
 
-// Funder names people use, mapped to how the sources spell them. Keys are folded (lower case, no accents).
+// Funder names people use, mapped to the spellings in the data (as regex alternatives on folded text).
+// ARAMIS stores short codes (FOAG, BLV, INNOSUISSE), ZHAW the full names ("Bundesamt für Umwelt BAFU",
+// "Innosuisse Innovationsscheck"), so each alias lists both.
 const FUNDER_ALIASES: [RegExp, string[]][] = [
   [/^(snf|snsf|fns|nf|sinergia|swiss national science foundation|schweizerischer nationalfonds|nationalfonds|fonds national suisse)$/,
-    ["SNF%"]],
-  [/^(innosuisse|kti|cti)$/, ["INNOSUISSE"]],
-  [/^(blw|foag|ofag|uffa|federal office for agriculture|bundesamt fur landwirtschaft|office federal de l agriculture)$/, ["FOAG"]],
-  [/^(blv|fsvo|osav|usav|federal food safety and veterinary office|bundesamt fur lebensmittelsicherheit und veterinarwesen)$/, ["BLV"]],
-  [/^(bafu|foen|ofev|ufam|federal office for the environment|bundesamt fur umwelt)$/, ["BAFU"]],
-  [/^(bag|foph|ofsp|ufsp|federal office of public health|bundesamt fur gesundheit)$/, ["BAG"]],
-  [/^agroscope$/, ["Agroscope%", "ACW%", "ART%", "ALP%"]],
-  [/^(regiosuisse|nrp|npr|nrp regiosuisse|neue regionalpolitik|new regional policy)$/, ["regiosuisse%"]],
-  [/^seco$/, ["SECO", "regiosuisse / SECO"]],
+    ["snf", "snsf", "swiss national science foundation", "schweizerischer nationalfonds", "fonds national suisse"]],
+  [/^(innosuisse|kti|cti)$/, ["innosuisse", "kti", "cti", "kommission fur technologie und innovation"]],
+  [/^(blw|foag|ofag|uffa|federal office for agriculture|bundesamt fur landwirtschaft|office federal de l agriculture)$/,
+    ["foag", "blw", "ofag", "bundesamt fur landwirtschaft", "federal office for agriculture", "office federal de l agriculture"]],
+  [/^(blv|fsvo|osav|usav|federal food safety and veterinary office|bundesamt fur lebensmittelsicherheit und veterinarwesen)$/,
+    ["blv", "fsvo", "osav", "bundesamt fur lebensmittelsicherheit und veterinarwesen", "federal food safety and veterinary office"]],
+  [/^(bafu|foen|ofev|ufam|federal office for the environment|bundesamt fur umwelt)$/,
+    ["bafu", "foen", "ofev", "bundesamt fur umwelt", "federal office for the environment"]],
+  [/^(bag|foph|ofsp|ufsp|federal office of public health|bundesamt fur gesundheit)$/,
+    ["bag", "foph", "ofsp", "bundesamt fur gesundheit", "federal office of public health"]],
+  [/^(bfe|sfoe|ofen|federal office of energy|bundesamt fur energie)$/, ["bfe", "sfoe", "ofen", "bundesamt fur energie", "federal office of energy"]],
+  [/^(sbfi|seri|sefri|staatssekretariat fur bildung forschung und innovation)$/,
+    ["sbfi", "seri", "sefri", "staatssekretariat fur bildung forschung und innovation"]],
+  [/^agroscope$/, ["agroscope", "acw", "art", "alp"]],
+  [/^(regiosuisse|nrp|npr|nrp regiosuisse|neue regionalpolitik|new regional policy)$/,
+    ["regiosuisse", "neue regionalpolitik", "new regional policy"]],
+  [/^seco$/, ["seco", "staatssekretariat fur wirtschaft", "state secretariat for economic affairs"]],
+  [/^(eu|european union|horizon|horizon europe|horizon 2020|fp7)$/, ["eu", "european union", "horizon europe", "horizon 2020", "fp7"]],
 ];
 
 // Institution names people use, mapped to the spellings in the data (as regex alternatives on folded text).
@@ -73,7 +84,6 @@ export function fold(s: string): string {
 export const FOLD_FROM = "ÄÖÜäöüÉÈÊËéèêëÀÂÁàâáÎÏÍîïíÔÓôóÛÙÚûùúÇçÑñ";
 export const FOLD_TO = "AOUaouEEEEeeeeAAAaaaIIIiiiOOooUUUuuuCcNn";
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => "\\" + c);
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // One name or several (array, or separated by commas or semicolons), at most five, each at most 80 characters.
@@ -82,28 +92,28 @@ export function names(v: unknown): string[] {
   return [...new Set(list.map((s) => s.trim().slice(0, 80)).filter((s) => fold(s).length >= 2))].slice(0, 5);
 }
 
-export function funderPatterns(list: string[]): string[] {
-  const out: string[] = [];
-  for (const name of list) {
-    const f = fold(name);
-    const alias = FUNDER_ALIASES.find(([re]) => re.test(f));
-    out.push(...(alias ? alias[1] : [`%${escapeLike(name.trim())}%`]));
-  }
-  return [...new Set(out)];
-}
-
-// Whole-word match, so "ETH" does not hit "Elisabeth" or "methods".
-export function institutionRegex(list: string[]): string | null {
+// Whole-word match on folded text: known names expand to their spellings in the data,
+// anything else matches as a phrase ("Mercator" finds "Stiftung Mercator Schweiz").
+function wordRegex(list: string[], aliases: [RegExp, string[]][]): string | null {
   const alts: string[] = [];
   for (const name of list) {
     const f = fold(name);
     if (!f) continue;
-    const alias = INSTITUTION_ALIASES.find(([re]) => re.test(f));
+    const alias = aliases.find(([re]) => re.test(f));
     alts.push(...(alias ? alias[1] : [f]));
   }
   if (!alts.length) return null;
   const parts = [...new Set(alts)].map((a) => a.split(" ").map(escapeRe).join(" +"));
   return `\\m(${parts.join("|")})\\M`;
+}
+
+export function funderRegex(list: string[]): string | null {
+  return wordRegex(list, FUNDER_ALIASES);
+}
+
+// Whole-word match, so "ETH" does not hit "Elisabeth" or "methods".
+export function institutionRegex(list: string[]): string | null {
+  return wordRegex(list, INSTITUTION_ALIASES);
 }
 
 const year = (v: unknown): number | null => {
@@ -128,7 +138,7 @@ export function parseFilters(a: Record<string, unknown>, hasQuery: boolean): Fil
   if (sort === "relevance" && !hasQuery) sort = "newest";
   const off = Math.round(Number(a.offset ?? 0));
   return {
-    funder, funderPatterns: funderPatterns(funder),
+    funder, funderRegex: funderRegex(funder),
     institution, institutionRegex: institutionRegex(institution),
     yearFrom, yearTo, runningIn: year(a.running_in),
     budgetMin, budgetMax, sort,
@@ -137,7 +147,7 @@ export function parseFilters(a: Record<string, unknown>, hasQuery: boolean): Fil
 }
 
 export function hasFilter(f: Filters): boolean {
-  return f.funderPatterns.length > 0 || f.institutionRegex !== null || f.yearFrom !== null || f.yearTo !== null ||
+  return f.funderRegex !== null || f.institutionRegex !== null || f.yearFrom !== null || f.yearTo !== null ||
     f.runningIn !== null || f.budgetMin !== null || f.budgetMax !== null;
 }
 
