@@ -6,7 +6,8 @@
 //   GET  /topics                 sidebar tree and quick switcher
 //   GET  /topics/<slug>          article with gaps, related topics, backlinks and projects
 //   GET  /graph                  topic graph (related_topics pairs)
-//   GET  /stats                  corpus counts for the home view
+//   GET  /stats                  corpus counts and date of the last update for the home view
+//   GET  /recent?limit=          newest projects by start date (home view)
 //   GET  /search?q=&limit=       topics and projects
 //   GET  /instruments            funding programmes (finder browse view)
 //   POST /funding-finder         {idea, active_only, min_severity} -> gaps, instruments, contacts
@@ -185,8 +186,23 @@ async function stats(req: Request) {
   const [s] = await sql`select (select count(*) from knowledge.article)::int topics,
                                (select count(*) from knowledge.project)::int projects,
                                (select count(*) from knowledge.gap)::int gaps,
-                               (select count(*) from knowledge.gap where severity = 5)::int critical_gaps`;
+                               (select count(*) from knowledge.gap where severity = 5)::int critical_gaps,
+                               (select max(last_compiled) from knowledge.article) last_updated`;
   return json(req, 200, s);
+}
+
+// Newest projects by start date. Projects planned more than 60 days ahead are left out,
+// so the list shows research that is starting or has just started.
+async function recent(req: Request, limit: number) {
+  const rows = await sql`
+    select id, title, source, start_date, coalesce(lead, institution) who, source_url, topics
+    from knowledge.project
+    where start_date is not null and start_date <= to_char(current_date + 60, 'YYYY-MM-DD')
+    order by start_date desc, title limit ${limit}`;
+  return json(req, 200, rows.map((r: Row) => ({
+    id: r.id, title: r.title, source: r.source, start_date: r.start_date, who: r.who,
+    url: r.source_url, topics: Array.isArray(r.topics) ? (r.topics as string[]).slice(0, 2) : [],
+  })));
 }
 
 async function search(req: Request, q: string, limit: number) {
@@ -319,6 +335,10 @@ Deno.serve(async (req) => {
     if (path.startsWith("/topics/")) return await topic(req, decodeURIComponent(path.slice(8)).slice(0, 80));
     if (path === "/graph") return await graph(req);
     if (path === "/stats") return await stats(req);
+    if (path === "/recent") {
+      const limit = Math.min(20, Math.max(1, Number(p.searchParams.get("limit") ?? 8) || 8));
+      return await recent(req, limit);
+    }
     if (path === "/instruments") return await instruments(req);
     if (path === "/search") {
       const limit = Math.min(50, Math.max(1, Number(p.searchParams.get("limit") ?? 20) || 20));

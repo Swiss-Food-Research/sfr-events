@@ -570,6 +570,13 @@
         if (!state.activeSlug) renderHome();
       }).catch(function () { state.statsLoading = false; });
     }
+    if (!state.recent && !state.recentLoading) {
+      state.recentLoading = true;
+      api('/recent?limit=8').then(function (r) {
+        state.recent = Array.isArray(r) ? r : [];
+        if (!state.activeSlug) renderHome();
+      }).catch(function () { state.recentLoading = false; });
+    }
     var stats = state.stats;
     var fmt = function (n) { return num(n).toLocaleString('de-CH'); };
     var starters = topics.slice().sort(function (a, b) { return num(b.project_count) - num(a.project_count); }).slice(0, 6);
@@ -586,6 +593,7 @@
         '<div class="stat-card"><div class="stat-num">' + (stats ? fmt(stats.gaps) : '…') + '</div><div class="stat-label">Funding gaps</div></div>' +
         '<div class="stat-card"><div class="stat-num">' + (stats ? fmt(stats.critical_gaps) : '…') + '</div><div class="stat-label">Critical gaps</div></div>' +
       '</div>' +
+      (stats && stats.last_updated ? '<p class="home-updated">Last updated ' + esc(longDate(stats.last_updated)) + '</p>' : '') +
       '<p class="home-hint">Tip: press <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> to search topics and projects from anywhere.</p>';
 
     if (starters.length) {
@@ -599,8 +607,38 @@
       });
       h += '</div></div>';
     }
+    if (state.recent && state.recent.length) {
+      var labels = {};
+      topics.forEach(function (t) { labels[t.slug] = t.label; });
+      h += section('Newest projects', 0, '<ul class="proj-list recent-list">' + state.recent.map(function (p) {
+        var title = esc(p.title || ('Project ' + str(p.id)));
+        var link = p.url
+          ? '<a class="proj-title" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer" title="' + title + '">' + title + '</a>'
+          : '<span class="proj-title" title="' + title + '">' + title + '</span>';
+        var meta = [monthYear(p.start_date), p.who ? esc(p.who) : ''].filter(Boolean).join(' · ');
+        var chips = (p.topics || []).filter(function (s) { return labels[s]; }).map(function (s) {
+          return '<button type="button" class="recent-topic" data-open-topic="' + esc(s) + '">' + esc(labels[s]) + '</button>';
+        }).join('');
+        return '<li class="proj-item recent-item"><div class="recent-main">' + link +
+          '<div class="recent-meta">' + meta + sourceBadge(p.source) + chips + '</div></div>' +
+          (p.url ? '<span class="ext-arrow">↗</span>' : '') + '</li>';
+      }).join('') + '</ul>');
+    }
     h += '</div>';
     el.content.innerHTML = h;
+  }
+
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+                'October', 'November', 'December'];
+  function longDate(iso) {   // '2026-12-09T00:01:23' -> '9 December 2026'
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : '';
+  }
+  function monthYear(iso) {  // '2027-01-01' -> 'Starts January 2027' or 'Started ...'
+    var m = /^(\d{4})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return '';
+    var future = String(iso).slice(0, 10) > new Date().toISOString().slice(0, 10);
+    return (future ? 'Starts ' : 'Started ') + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
   }
 
   el.content.addEventListener('click', function (e) {
