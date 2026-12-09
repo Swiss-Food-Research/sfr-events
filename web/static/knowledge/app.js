@@ -657,11 +657,10 @@
     var f = state.finder;
     var h = '<div class="content-inner finder">' +
       '<h1 class="finder-h1">Funding Finder</h1>' +
-      '<p class="finder-lead">Describe your project idea to find matching research gaps, funding instruments, and the right SFR contact.</p>' +
+      '<p class="finder-lead">Describe your project idea to find matching research gaps, funding instruments, and the right contact at Swiss Food Research.</p>' +
       '<div class="finder-form">' +
         '<textarea id="finder-idea" class="finder-idea" rows="4" placeholder="e.g. We are developing a precision fermentation platform to produce animal-free whey proteins at scale for the Swiss food industry…">' + esc(f.idea) + '</textarea>' +
         '<div class="finder-controls">' +
-          '<label class="finder-check"><input type="checkbox" id="finder-active"' + (f.activeOnly ? ' checked' : '') + '> Active in ' + checkYear() + ' only</label>' +
           '<label class="finder-sev">Min. gap severity ' +
             '<select id="finder-sev">' +
               [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === f.minSev ? ' selected' : '') + '>Level ' + n + '+</option>'; }).join('') +
@@ -685,7 +684,7 @@
 
     // Contacts
     if (r.contacts && r.contacts.length) {
-      h += '<div class="finder-section"><div class="finder-section-t">Your SFR contact</div><div class="contact-row">';
+      h += '<div class="finder-section"><div class="finder-section-t">Your contact at Swiss Food Research</div><div class="contact-row">';
       r.contacts.forEach(function (c) {
         var initials = str(c.name).split(' ').slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase();
         h += '<div class="contact-card">' +
@@ -788,7 +787,7 @@
 
   function wireFinder() {
     var idea = $('#finder-idea'), go = $('#finder-go'),
-        active = $('#finder-active'), sev = $('#finder-sev');
+        sev = $('#finder-sev');
     if (!go) return;
 
     // Load the browse list once, if we have no search result yet.
@@ -805,7 +804,7 @@
       var text = str(idea.value).trim();
       if (text.length < 10) { idea.focus(); idea.classList.add('shake'); setTimeout(function () { idea.classList.remove('shake'); }, 500); return; }
       state.finder.idea = text;
-      state.finder.activeOnly = active.checked;
+      state.finder.activeOnly = true;   // only programmes open in the check year (toggle removed 9 Dec 2026)
       state.finder.minSev = num(sev.value) || 2;
       state.finder.loading = true;
       $('#finder-results').innerHTML = finderResultsHtml();
