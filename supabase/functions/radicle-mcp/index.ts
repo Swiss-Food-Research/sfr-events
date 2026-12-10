@@ -226,7 +226,7 @@ async function toolTopic(slug: string) {
   const relRows = related.length ? await sql`select topic_slug, topic_label from knowledge.article where topic_slug = any(${related})` : [];
   const relLabel = new Map(relRows.map((r: Row) => [r.topic_slug as string, r.topic_label as string]));
   const body = (a.body_markdown as string) ?? "";
-  const inline = [...body.matchAll(/#(aramis|snf|regiosuisse):([A-Za-z0-9._-]+)/g)].map((m) => `${m[1]}:${m[2]}`);
+  const inline = [...body.matchAll(/#(aramis|snf|regiosuisse|zhaw|bfh):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)/g)].map((m) => `${m[1]}:${m[2]}`);
   const ids = [...new Set([...(a.active_projects as string[]), ...(a.completed_projects as string[]), ...inline])];
   const projRows = ids.length ? await sql`select id, title, source, source_url from knowledge.project where id = any(${ids})` : [];
   const proj = new Map<string, Row>(projRows.map((p: Row) => [p.id as string, p]));
