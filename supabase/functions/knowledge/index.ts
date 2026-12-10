@@ -20,6 +20,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import postgres from "npm:postgres@3.4.5";
 
+// '#source:id' citations in wiki articles, for every source radicle holds
+const PROJECT_REF = /#(aramis|snf|regiosuisse|zhaw|bfh):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)/g;
+
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 3, prepare: false });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
 
@@ -131,7 +134,9 @@ async function topic(req: Request, slug: string) {
 
   // project references: the article's lists plus every inline '#source:id' in the body
   const body = (a.body_markdown as string) ?? "";
-  const inline = [...body.matchAll(/#(aramis|snf|regiosuisse):([A-Za-z0-9._-]+)/g)].map((m) => `${m[1]}:${m[2]}`);
+  // every source radicle holds (ZHAW and BFH citations were left unlinked until Dec 2026)
+  const findings = JSON.stringify(a.key_findings ?? []);
+  const inline = [...`${body} ${findings}`.matchAll(PROJECT_REF)].map((m) => `${m[1]}:${m[2]}`);
   const ids = [...new Set([...(a.active_projects as string[]), ...(a.completed_projects as string[]), ...inline])];
   const projRows = ids.length
     ? await sql`select id, title, source, source_url from knowledge.project where id = any(${ids})`
@@ -141,7 +146,7 @@ async function topic(req: Request, slug: string) {
     const p = proj.get(id)!;
     return { id, title: p.title, source: p.source, url: p.source_url };
   });
-  const linked = body.replace(/#(aramis|snf|regiosuisse):([A-Za-z0-9._-]+)/g, (m, src, id) => {
+  const linked = body.replace(PROJECT_REF, (m, src, id) => {
     const url = proj.get(`${src}:${id}`)?.source_url as string | undefined;
     return url && /^https?:\/\//.test(url) ? `[${m}](${url})` : m;
   });
@@ -154,6 +159,9 @@ async function topic(req: Request, slug: string) {
     backlinks,
     active_projects: refs(a.active_projects as string[]),
     completed_projects: refs(a.completed_projects as string[]),
+    // url of every cited project, so the page can link citations in key findings too
+    project_urls: Object.fromEntries([...proj].filter(([, p]) => /^https?:\/\//.test(String(p.source_url ?? "")))
+      .map(([id, p]) => [id, p.source_url])),
     funding_trend: a.funding_trend, last_compiled: a.last_compiled ?? "",
   });
 }

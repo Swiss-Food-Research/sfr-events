@@ -26,6 +26,7 @@
     tabs: [],              // [{slug, label}]
     activeSlug: null,      // slug of active tab, null = home
     articleCache: {},      // slug -> article json
+    projectUrls: {},       // 'source:id' -> the project's own address, from /topics/<slug>
     graphData: null,       // {nodes, links} from /graph
     graph: null,           // ForceGraph instance
     finder: { idea: '', activeOnly: true, minSev: 2, result: null, loading: false, instruments: null },
@@ -155,11 +156,16 @@
   var PROJECT_BASE = {
     aramis: 'https://www.aramis.admin.ch/Grunddaten/?ProjectID=',
     snf: 'https://data.snf.ch/grants/grant/',
-    regiosuisse: 'https://regiosuisse.ch/projekte/projektdatenbank?project-id='
+    regiosuisse: 'https://regiosuisse.ch/projekte/projektdatenbank?project-id=',
+    zhaw: 'https://www.zhaw.ch/de/forschung/projekt/',
+    bfh: 'https://www.bfh.ch/de/forschung/forschungsprojekte/'
   };
   function projectUrl(src, id) {
+    var key = str(src).toLowerCase() + ':' + id;
+    if (state.projectUrls && state.projectUrls[key]) return state.projectUrls[key];  // the project's own address
     var b = PROJECT_BASE[str(src).toLowerCase()];
-    return b ? b + id : null;
+    if (!b) return null;
+    return src.toLowerCase() === 'bfh' ? b + id + '/' : b + id;
   }
   function slugifyName(name) {
     return str(name).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -186,12 +192,14 @@
   }
   // #src:id  — also swallows a surrounding markdown-link wrapper "[#src:id](url)"
   // or the malformed "[#src:id] (url)" the model sometimes emits.
-  var RE_PROJ = /\[?#(aramis|snf|regiosuisse):(\d+)\]?(?:\s*\([^)\s]*\))?/gi;
+  var RE_PROJ = /\[?#(aramis|snf|regiosuisse|zhaw|bfh):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)\]?(?:\s*\(([^)\s]*)\))?/gi;
   var RE_WIKI = /\[\[\s*([^\[\]]+?)\s*\]\]/g;
   // Linkify an ALREADY-ESCAPED string -> safe HTML (our hrefs are controlled).
   function linkifyEscaped(s) {
-    s = str(s).replace(RE_PROJ, function (m, src, id) {
-      var url = projectUrl(src, id), label = '#' + src.toLowerCase() + ':' + id;
+    s = str(s).replace(RE_PROJ, function (m, src, id, given) {
+      // a link the server already built wins; otherwise the project's address
+      var url = (given && /^https?:\/\//.test(given)) ? given : projectUrl(src, id);
+      var label = '#' + src.toLowerCase() + ':' + id;
       return url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="proj-ref">' + label + '</a>' : label;
     });
     s = s.replace(RE_WIKI, function (m, name) { return topicLinkHtml(name); });
@@ -249,7 +257,7 @@
     texts.forEach(function (t) {
       if (t.parentNode && t.parentNode.closest && t.parentNode.closest('a, button, code, pre')) return;
       var v = t.nodeValue;
-      if (v.search(/#(aramis|snf|regiosuisse):\d+/i) < 0 && v.indexOf('[[') < 0) return;
+      if (v.search(/#(aramis|snf|regiosuisse|zhaw|bfh):[0-9A-Za-z]/i) < 0 && v.indexOf('[[') < 0) return;
       var holder = doc.createElement('span');
       holder.innerHTML = linkifyEscaped(esc(v));
       t.replaceWith(holder);
@@ -870,6 +878,7 @@
   });
 
   function paintArticle(a) {
+    if (a && a.project_urls) Object.assign(state.projectUrls, a.project_urls);
     var title = str(a.title || a.label || humanize(a.slug));
     var findings = arr(a.key_findings);
     var spots = arr(a.white_spots);
