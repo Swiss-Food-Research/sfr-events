@@ -36,7 +36,7 @@ FREEMAIL = {
 OWN_DOMAINS = {"swissfoodresearch.ch"}
 
 # Display names for institutions whose departments are separate members (same as the website's
-# member logo wall, Swiss-Food-Research/member-logo-wall).
+# member logo wall, foodinnovation/member-logo-wall).
 INSTITUTIONS = [(r"^ZHAW\b", "ZHAW"), (r"^FIBL\b", "FiBL"), (r"^BFH\b", "BFH"), (r"ETH ?Z", "ETH Zürich"),
                 (r"^Agroscope\b", "Agroscope"), (r"^HES-SO\b", "HES-SO"),
                 (r"^(Fresh Food|Bischofszell)", "Fresh Food & Beverage Group")]
