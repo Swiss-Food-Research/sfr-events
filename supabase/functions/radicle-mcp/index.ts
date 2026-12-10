@@ -20,7 +20,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const HUB = (Deno.env.get("HUB_URL") ?? "https://hub.swissfoodresearch.ch").replace(/\/$/, "");
 const HUB_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
-  "https://hub.swissfoodresearch.ch,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
+  "https://hub.swissfoodresearch.ch,https://swiss-food-research.github.io,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
 const CAP = Number(Deno.env.get("RADICLE_DAILY_CAP") ?? 200) || 200;
 const BASE = `${SUPABASE_URL}/functions/v1/radicle-mcp`;
 const ACCESS_TTL = 8 * 3600, REFRESH_TTL = 30 * 86400, REQUEST_TTL = 20 * 60, CODE_TTL = 300;

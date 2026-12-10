@@ -6,4 +6,4 @@ Served from this site so the page makes no third-party requests.
 - force-graph v1.43.5, Copyright (c) 2017 Vasco Asturiano, MIT licence. https://github.com/vasturiano/force-graph
 
 The reader itself (../app.js, ../app.css) is adapted from radicle
-(foodinnovation/agro-food-intelligence, src/api/static/wiki).
+(Swiss-Food-Research/agro-food-intelligence, src/api/static/wiki).

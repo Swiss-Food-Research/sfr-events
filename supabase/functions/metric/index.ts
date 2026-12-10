@@ -12,7 +12,7 @@ const KINDS = new Set(["view", "register", "ad_view", "ad_click", "mail_click", 
   "pl_story", "pl_source", "pl_vote", "pl_filter", "pl_search", "team_click", "membership_click", "lang_switch", "member_click"]);
 const ROLES = new Set(["visitor", "participant", "member", "staff"]);
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
-const HOSTS = /^(foodinnovation\.github\.io|hub\.swissfoodresearch\.ch|localhost(:\d+)?)$/;
+const HOSTS = /^(swiss-food-research\.github\.io|foodinnovation\.github\.io|hub\.swissfoodresearch\.ch|localhost(:\d+)?)$/;
 
 // crude per-instance guard against floods
 let windowStart = Date.now(), inWindow = 0;

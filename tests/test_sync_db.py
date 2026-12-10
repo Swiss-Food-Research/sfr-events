@@ -54,7 +54,7 @@ insert into public.presentations (meeting_id, onedrive_drive_id, onedrive_item_i
 update public.presentations set doc_type = 'participant_list' where onedrive_item_id = 'i7';
 insert into public.crm_members (domain, status, item_id, name) values ('member.ch','active',1,'Member AG'),('gone.ch','cancelled',2,'Gone AG');
 insert into public.staff values ('staff.test@swissfoodresearch.ch', true);
--- schema pulse belongs to foodinnovation/sfr-pulse; the hub's Pulse migration only reads it
+-- schema pulse belongs to Swiss-Food-Research/sfr-pulse; the hub's Pulse migration only reads it
 create schema pulse;
 create table pulse.items (id text primary key, origin text, source_id text, news_item_id text, inbox_allowed boolean,
   url text, title text, published_at timestamptz, lang text, excerpt text, summary_en text, relevance int,

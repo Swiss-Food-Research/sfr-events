@@ -4,7 +4,7 @@
 //   POST /pulse {item, on}         a signed-in member or staff marks a story useful (on=false withdraws)
 // pulse.setting 'public' says who reads Pulse: 'true' everyone, 'members' signed-in members and staff,
 // anything else signed-in staff only (the shadow run).
-// Stories come from schema "pulse", filled by foodinnovation/sfr-pulse; only what pulse.hub_stories
+// Stories come from schema "pulse", filled by Swiss-Food-Research/sfr-pulse; only what pulse.hub_stories
 // allows leaves the database (relevant items with a clean link from open or allowed sources).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -14,7 +14,7 @@ import postgres from "npm:postgres@3.4.5";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2, prepare: false });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
-  "https://foodinnovation.github.io,https://hub.swissfoodresearch.ch,http://localhost:8000").split(",").map((s: string) => s.trim());
+  "https://swiss-food-research.github.io,https://foodinnovation.github.io,https://hub.swissfoodresearch.ch,http://localhost:8000").split(",").map((s: string) => s.trim());
 
 function json(req: Request, status: number, body: unknown) {
   const origin = req.headers.get("origin") ?? "";

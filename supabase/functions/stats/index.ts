@@ -9,7 +9,7 @@ import postgres from "npm:postgres@3.4.5";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2, prepare: false });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
-  "https://foodinnovation.github.io,https://hub.swissfoodresearch.ch,http://localhost:8000").split(",").map((s: string) => s.trim());
+  "https://swiss-food-research.github.io,https://foodinnovation.github.io,https://hub.swissfoodresearch.ch,http://localhost:8000").split(",").map((s: string) => s.trim());
 
 function json(req: Request, status: number, body: unknown) {
   const origin = req.headers.get("origin") ?? "";

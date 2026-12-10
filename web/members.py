@@ -1,7 +1,7 @@
 """The member list on the hub (About > Members): one tile per member organisation with its logo.
 
 Data: events.member_item, copied weekly from the monday board Mitglieder by sync/members.py. The
-rules are those of the former logo wall (foodinnovation/member-logo-wall): natural persons and
+rules are those of the former logo wall (Swiss-Food-Research/member-logo-wall): natural persons and
 ZZ/test records are left out; departments of one institution that share the identical logo file get
 one tile under the institution's name; white logos get a dark tile.
 """

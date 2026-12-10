@@ -1,6 +1,6 @@
 /* ============================================================
    Radicle – Knowledge in the SFR hub. Radicle's Obsidian-inspired wiki reader
-   (foodinnovation/agro-food-intelligence, src/api/static/wiki/js/app.js), adapted:
+   (Swiss-Food-Research/agro-food-intelligence, src/api/static/wiki/js/app.js), adapted:
    data comes from the hub's members-only function (functions/v1/knowledge, which speaks
    radicle's wiki API) with the hub's Supabase sign-in instead of radicle's cookie.
    ============================================================ */
