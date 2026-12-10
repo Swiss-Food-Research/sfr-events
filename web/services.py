@@ -1,6 +1,6 @@
 """SFR services for the hub's /services/ page.
 
-The texts are not written here. The website's service finder (repo foodinnovation/sfr-service-finder,
+The texts are not written here. The website's service finder (repo Swiss-Food-Research/sfr-service-finder,
 kept in step with the SFR Service Catalogue 2027 by the service-finder-sync skill) publishes them in
 German, French and English with its structure and icons. The sync job copies them into data/services/
 before each build:
@@ -20,7 +20,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-FINDER = "https://foodinnovation.github.io/sfr-service-finder/"
+FINDER = "https://swiss-food-research.github.io/sfr-service-finder/"
 CACHE = Path(__file__).resolve().parent.parent / "data" / "services"
 UA = {"User-Agent": "sfr-hub-sync (+https://hub.swissfoodresearch.ch)"}
 

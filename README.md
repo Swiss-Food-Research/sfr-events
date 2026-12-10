@@ -16,7 +16,7 @@ The code behind the Swiss Food Research hub at hub.swissfoodresearch.ch.
 A GitHub Actions job reads the event boards on monday.com, stores them in a Supabase database and
 builds a static site, which GitHub Pages serves. The job runs whenever an event changes and every
 30 minutes as a backstop. Service texts come from the SFR Service Catalogue 2027, knowledge from
-radicle and news from [foodinnovation/sfr-pulse](https://github.com/foodinnovation/sfr-pulse).
+radicle and news from [Swiss-Food-Research/sfr-pulse](https://github.com/Swiss-Food-Research/sfr-pulse).
 
 The public pages carry public content only. Presentations, Radicle and Pulse load after sign-in
 from Supabase functions that check each request against SFR membership and event registrations.
@@ -50,5 +50,5 @@ MONDAY_TOKEN=... SUPABASE_DB_URL=... python -m sync.run --dry-run
 ## Internal documentation
 
 Operations, secrets, data rules, the editing handbook and open items live in the private repository
-`foodinnovation/sfr-hub-internal`, for SFR staff. A change to how the hub behaves updates that
+`Swiss-Food-Research/sfr-hub-internal`, for SFR staff. A change to how the hub behaves updates that
 documentation in the same piece of work.
