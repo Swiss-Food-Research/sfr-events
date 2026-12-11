@@ -1,5 +1,5 @@
 {
-  "_help": "Text and links of the hub home page (web/build.py home_page), in German, French and English. Every text has a de, fr and en version; a missing language falls back to English. hero.image: one of the Design System pictures in web/static/img/ig-art (name without -wide.jpg), e.g. farming, bioconversion, sustainable-nutrition, general-dark. A push republishes the site in about 10 minutes.",
+  "_help": "Text and links of the hub home page (web/build.py home_page), in German, French and English. Every text has a de, fr and en version; a missing language falls back to English. hero.image: one of the Design System pictures in web/static/img/ig-art (name without -wide.jpg), e.g. farming, bioconversion, sustainable-nutrition, general-dark. A push republishes the site in about 10 minutes. popup: the newsletter pop-up on the home page (texts, when it opens, how long it stays away after 'No thanks'); set enabled to false to switch it off.",
   "hero": {
     "image": "farming",
     "title": {
@@ -70,6 +70,62 @@
       "de": "Nächste Treffen, Ausschreibungen und News aus dem Netzwerk, direkt in Ihr Postfach.",
       "fr": "Prochaines rencontres, appels à projets et nouvelles du réseau, dans votre boîte mail.",
       "en": "Upcoming meetings, calls for proposals and news from the network, in your inbox."
+    }
+  },
+  "popup": {
+    "enabled": true,
+    "after_seconds": 20,
+    "snooze_days": 30,
+    "image": "newsletter/popup-lunch-from-above.jpg",
+    "image_alt": {
+      "de": "Mittagessen an Stehtischen am Agro Food Innovation Forum 2026, von oben",
+      "fr": "Déjeuner debout à l'Agro Food Innovation Forum 2026, vu d'en haut",
+      "en": "Lunch at standing tables at the Agro Food Innovation Forum 2026, seen from above"
+    },
+    "eyebrow": {
+      "de": "Newsletter",
+      "fr": "Newsletter",
+      "en": "Newsletter"
+    },
+    "title": {
+      "de": "Wissen, was im Netzwerk läuft.",
+      "fr": "Suivez ce qui se passe dans le réseau.",
+      "en": "Know what is happening in the network."
+    },
+    "lead": {
+      "de": "Nächste Treffen, Ausschreibungen und News aus der Schweizer Agro-Food-Innovation, direkt in Ihr Postfach.",
+      "fr": "Prochaines rencontres, appels à projets et nouvelles de l'innovation agroalimentaire suisse, dans votre boîte mail.",
+      "en": "Upcoming meetings, calls for proposals and news from Swiss agro-food innovation, in your inbox."
+    },
+    "email": {
+      "de": "E-Mail",
+      "fr": "E-mail",
+      "en": "Email"
+    },
+    "placeholder": {
+      "de": "name@organisation.ch",
+      "fr": "nom@organisation.ch",
+      "en": "name@organisation.ch"
+    },
+    "button": {
+      "de": "Weiter",
+      "fr": "Continuer",
+      "en": "Continue"
+    },
+    "note": {
+      "de": "Im nächsten Schritt ergänzen Sie Name und Organisation. Abmelden geht jederzeit.",
+      "fr": "À l'étape suivante, vous ajoutez votre nom et votre organisation. Désinscription possible à tout moment.",
+      "en": "In the next step you add your name and organisation. You can unsubscribe at any time."
+    },
+    "no_thanks": {
+      "de": "Nein danke",
+      "fr": "Non merci",
+      "en": "No thanks"
+    },
+    "close": {
+      "de": "Schliessen",
+      "fr": "Fermer",
+      "en": "Close"
     }
   }
 }

@@ -926,3 +926,26 @@ def test_newsletter_page_form():
     # every multilingual page links to the newsletter page in the footer
     assert 'href="../../de/newsletter/">Newsletter</a>' in b.team_page("de")
     assert "newsletter/" in b.MULTI_PAGES
+
+
+def test_home_page_has_newsletter_popup_in_three_languages():
+    from datetime import date
+    cfg = b.load_home()
+    pop = cfg["popup"]
+    for lang in ("de", "fr", "en"):
+        page = b.home_page([], date(2026, 12, 11), lang=lang)
+        assert '<dialog class="nlp" id="nl-popup"' in page and "assets/newsletter-popup.js" in page
+        assert f'data-after="{pop["after_seconds"]}" data-snooze="{pop["snooze_days"]}"' in page
+        assert 'action="newsletter/"' in page and 'type="email"' in page
+        for k in ("title", "lead", "button", "no_thanks", "note", "image_alt"):
+            assert b.esc(pop[k][lang]) in page
+            assert "—" not in pop[k][lang] and "–" not in pop[k][lang]
+    assert (b.ROOT / "static" / "img" / pop["image"]).exists()
+
+
+def test_newsletter_popup_can_be_switched_off():
+    from datetime import date
+    cfg = b.load_home()
+    cfg["popup"]["enabled"] = False
+    page = b.home_page([], date(2026, 12, 11), cfg=cfg)
+    assert "nl-popup" not in page and b.newsletter_popup(None) == ""
