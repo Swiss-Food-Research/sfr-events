@@ -295,7 +295,7 @@ def test_home_page_keeps_calendly_and_pulse_off_until_asked():
     # Radicle card for everyone; newsletter goes to the hub's own sign-up page; hero picture from the Design System
     assert 'href="../knowledge/"' in page and 'href="membership/" data-home="radicle-member"' in page
     assert 'href="newsletter/" data-home="newsletter"' in page and "forms.monday.com/forms/9e88" not in page
-    assert f'--hero-img:url({b.SITE_BASE}assets/img/ig-art/{cfg["hero"]["image"]}-wide.jpg)' in page
+    assert f'--hero-img:url({b.SITE_BASE}assets/img/{cfg["hero"]["photo"]})' in page
     assert (b.ROOT / "static" / "img" / "ig-art" / f'{cfg["hero"]["image"]}-wide.jpg').exists()
 
 
@@ -949,3 +949,34 @@ def test_newsletter_popup_can_be_switched_off():
     cfg["popup"]["enabled"] = False
     page = b.home_page([], date(2026, 12, 11), cfg=cfg)
     assert "nl-popup" not in page and b.newsletter_popup(None) == ""
+
+
+def test_home_page_has_photos_and_quotes_in_three_languages():
+    from datetime import date
+    cfg = b.load_home()
+    tm = cfg["testimonials"]
+    for lang in ("de", "fr", "en"):
+        page = b.home_page([], date(2026, 12, 11), lang=lang)
+        assert f'assets/img/{cfg["hero"]["photo"]})' in page and "home-hero is-photo" in page
+        assert f'class="home-cal-photo" src="/assets/img/{cfg["booking"]["photo"]}"' in page
+        assert b.esc(tm["title"][lang]) in page and b.esc(tm["kicker"][lang]) in page
+        for t in tm["items"]:            # every quote in its original language on every version
+            assert f'<blockquote lang="{t["lang"]}"><p>{b.esc(t["quote"])}</p></blockquote>' in page
+            assert b.esc(t["name"]) in page
+        # quotes come before the 1:1 block
+        assert page.index('id="h-tm"') < page.index('id="h-book"')
+    for p in (cfg["hero"]["photo"], cfg["booking"]["photo"]):
+        assert (b.ROOT / "static" / "img" / p).exists()
+    for t in tm["items"]:
+        assert not t["logo"] or (b.ROOT / "static" / "img" / "testimonials" / t["logo"]).exists()
+    # the services page keeps its 1:1 block without the photo
+    assert "home-cal-photo" not in b.services_page(lang="de")
+
+
+def test_home_page_without_quotes_or_photo_falls_back():
+    from datetime import date
+    cfg = b.load_home()
+    del cfg["testimonials"], cfg["hero"]["photo"], cfg["booking"]["photo"]
+    page = b.home_page([], date(2026, 12, 11), cfg=cfg)
+    assert 'id="h-tm"' not in page and "home-cal-photo" not in page
+    assert "assets/img/ig-art/farming-wide.jpg" in page and "is-photo" not in page
