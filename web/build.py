@@ -888,8 +888,8 @@ def newsletter_popup(pop: dict | None, lang: str = "en") -> str:
 
 def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: str = "en") -> str:
     """The hub's front door at /<lang>/: next three SFR and Innovation Group events, Pulse's top three of the
-    week (shown only while Pulse serves the visitor: staff until it opens), quotes of members and partners, the
-    free 1:1 session with a click-to-load Calendly calendar, Radicle and the newsletter. The language-neutral /
+    week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session with a
+    click-to-load Calendly calendar, quotes of members and partners, Radicle and the newsletter. The language-neutral /
     forwards here and sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
     cfg = load_home() if cfg is None else cfg
     T = lambda k: tr(k, lang)  # noqa: E731
@@ -927,9 +927,9 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     </section>
   </div>
 
-  {testimonials_block(cfg.get("testimonials"), lang)}
-
   {booking_block(book, up, more=True, lang=lang, photo=True)}
+
+  {testimonials_block(cfg.get("testimonials"), lang)}
 
   <div class="home-pair">
     <section class="pl-card pl-dark home-radicle" aria-labelledby="h-radicle">
