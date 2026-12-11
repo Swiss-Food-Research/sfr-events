@@ -963,8 +963,11 @@ def test_home_page_has_photos_and_quotes_in_three_languages():
         for t in tm["items"]:            # every quote in its original language on every version
             assert f'<blockquote lang="{t["lang"]}"><p>{b.esc(t["quote"])}</p></blockquote>' in page
             assert b.esc(t["name"]) in page
-        # quotes come before the 1:1 block
+        # quotes come before the 1:1 block; the band holds the set twice, the copy hidden from screen readers
         assert page.index('id="h-tm"') < page.index('id="h-book"')
+        assert page.count('class="qt-card"') == 2 * len(tm["items"])
+        assert '<div class="qt-set qt-copy" aria-hidden="true" inert>' in page
+        assert "assets/testimonials.js" in page and 'id="qt-toggle"' in page
     for p in (cfg["hero"]["photo"], cfg["booking"]["photo"]):
         assert (b.ROOT / "static" / "img" / p).exists()
     for t in tm["items"]:
@@ -980,3 +983,10 @@ def test_home_page_without_quotes_or_photo_falls_back():
     page = b.home_page([], date(2026, 12, 11), cfg=cfg)
     assert 'id="h-tm"' not in page and "home-cal-photo" not in page
     assert "assets/img/ig-art/farming-wide.jpg" in page and "is-photo" not in page
+
+
+def test_home_quotes_do_not_restyle_the_team_page():
+    css = (b.ROOT / "static" / "site.css").read_text()
+    # the team page owns the tm- prefix; the quotes band uses qt-
+    assert css.count(".tm-card {") == 1 and css.count(".tm-name {") == 1 and css.count(".tm-role {") == 1
+    assert "qt-card" not in b.team_page("de")

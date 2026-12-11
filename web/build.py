@@ -829,20 +829,33 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en", pho
 def testimonials_block(tm: dict | None, lang: str = "en") -> str:
     """Quotes of members and partners on the home page (config/home.json, testimonials), copied from the monday
     board Testimonials. Each quote stays word for word in its original language (lang attribute), on every
-    language version of the page; a logo from web/static/img/testimonials sits above the name when there is one."""
+    language version of the page; a logo from web/static/img/testimonials sits above the name when there is one.
+    The cards move slowly from right to left in an endless band (pattern: Logo Wall Marquee from Forever AI
+    Components, MIT): the set is rendered twice and the second copy is hidden from screen readers and keyboards.
+    Hover, keyboard focus and the pause button stop it (web/static/testimonials.js); with reduced motion the band
+    stands still and scrolls sideways by hand."""
     if not tm or not tm.get("items"):
         return ""
+    T = lambda k: tr(k, lang)  # noqa: E731
     cards = []
     for t in tm["items"]:
-        logo = (f'<img class="tm-logo" src="{SITE_BASE}assets/img/testimonials/{esc(t["logo"])}" alt="{esc(t.get("org") or "")}" '
+        logo = (f'<img class="qt-logo" src="{SITE_BASE}assets/img/testimonials/{esc(t["logo"])}" alt="{esc(t.get("org") or "")}" '
                 f'loading="lazy">' if t.get("logo") else "")
-        cards.append(f'<figure class="tm-card"><blockquote lang="{esc(t.get("lang") or "de")}"><p>{esc(t["quote"])}</p></blockquote>'
-                     f'<figcaption>{logo}<span class="tm-name">{esc(t["name"])}</span>'
-                     f'<span class="tm-role">{esc(t.get("role") or "")}</span></figcaption></figure>')
+        cards.append(f'<figure class="qt-card"><blockquote lang="{esc(t.get("lang") or "de")}"><p>{esc(t["quote"])}</p></blockquote>'
+                     f'<figcaption>{logo}<span class="qt-name">{esc(t["name"])}</span>'
+                     f'<span class="qt-role">{esc(t.get("role") or "")}</span></figcaption></figure>')
+    one = "".join(cards)
+    secs = max(40, 22 * len(cards))     # about 22 seconds per card: slow enough to read along
     return f"""<section class="home-tm" aria-labelledby="h-tm">
-    <p class="sfr-sub01 home-kicker">{esc(loc(tm['kicker'], lang))}</p>
-    <h2 id="h-tm">{esc(loc(tm['title'], lang))}</h2>
-    <div class="tm-grid">{''.join(cards)}</div>
+    <div class="home-tm-head">
+      <div><p class="sfr-sub01 home-kicker">{esc(loc(tm['kicker'], lang))}</p>
+        <h2 id="h-tm">{esc(loc(tm['title'], lang))}</h2></div>
+      <button class="qt-toggle" type="button" id="qt-toggle" aria-controls="qt-band" aria-pressed="false"
+        data-pause="{T('tm_pause')}" data-play="{T('tm_play')}" hidden>{T('tm_pause')}</button>
+    </div>
+    <div class="qt-band" id="qt-band" style="--qt-secs:{secs}s">
+      <div class="qt-track"><div class="qt-set">{one}</div><div class="qt-set qt-copy" aria-hidden="true" inert>{one}</div></div>
+    </div>
   </section>"""
 
 
@@ -935,7 +948,7 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
   </div>
 </div>{newsletter_popup(cfg.get("popup"), lang)}"""
     title = f"{ORG} hub" if lang == "en" else ORG
-    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js"),
+    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js", "testimonials.js"),
                  lang=lang, page="")
 
 
