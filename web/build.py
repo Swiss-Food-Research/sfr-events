@@ -1464,8 +1464,8 @@ only to handle your application.</p>
 <p>Searches and Funding Finder requests are processed to show results and are not saved in the hub's
 database. The articles,
 projects and funding programmes come from public sources and from {ORG}'s own records. The projects come
-from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse and the public project
-pages of ZHAW and BFH; where these name a project lead or partner organisations, Radicle shows them as
+from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse, the public project
+pages of ZHAW, BFH and FiBL and the Federal Office for Agriculture's resource programme; where these name a project lead or partner organisations, Radicle shows them as
 published there.</p>
 
 <h2>Pulse</h2>
