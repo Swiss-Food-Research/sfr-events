@@ -822,6 +822,33 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> 
   </section>"""
 
 
+def newsletter_popup(pop: dict | None, lang: str = "en") -> str:
+    """The newsletter pop-up of the home page (config/home.json, popup): a <dialog> with a photo and one email
+    field. newsletter-popup.js opens it after_seconds after the page has loaded, never again after
+    'Continue' and not for snooze_days after 'No thanks'. 'Continue' hands the address to the newsletter page, which
+    asks for the rest and runs the usual double opt-in; the pop-up itself sends nothing anywhere."""
+    if not pop or not pop.get("enabled"):
+        return ""
+    L = lambda k: esc(loc(pop[k], lang))  # noqa: E731
+    img = f"{SITE_BASE}assets/img/{esc(pop.get('image') or 'newsletter/popup-lunch-from-above.jpg')}"
+    after = int(pop.get("after_seconds", 20))
+    days = int(pop.get("snooze_days", 30))
+    return f"""
+<dialog class="nlp" id="nl-popup" aria-labelledby="nlp-title" data-after="{after}" data-snooze="{days}">
+  <img class="nlp-photo" src="{img}" alt="{L('image_alt')}" loading="lazy" width="760" height="608">
+  <form class="nlp-body" action="newsletter/" method="get" novalidate>
+    <button class="nlp-x" type="button" data-nlp-close aria-label="{L('close')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="nlp-eyebrow">{L('eyebrow')}</p>
+    <h2 id="nlp-title" tabindex="-1" autofocus>{L('title')}</h2>
+    <p>{L('lead')}</p>
+    <label for="nlp-email">{L('email')}</label>
+    <div class="nlp-row"><input id="nlp-email" name="email" type="email" autocomplete="email" required placeholder="{L('placeholder')}"><button class="btn btn-primary" type="submit">{L('button')}</button></div>
+    <p class="nlp-note">{L('note')}</p>
+    <button class="nlp-no" type="button" data-nlp-close>{L('no_thanks')}</button>
+  </form>
+</dialog>"""
+
+
 def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: str = "en") -> str:
     """The hub's front door at /<lang>/: next three SFR and Innovation Group events, Pulse's top three of the
     week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session with a
@@ -878,9 +905,9 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
       <a class="btn btn-secondary btn-sm" href="newsletter/" data-home="newsletter">{T('subscribe')}</a>
     </section>
   </div>
-</div>"""
+</div>{newsletter_popup(cfg.get("popup"), lang)}"""
     title = f"{ORG} hub" if lang == "en" else ORG
-    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js"),
+    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js"),
                  lang=lang, page="")
 
 
@@ -1358,13 +1385,17 @@ servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <p>The home, services, association, membership, members, team and imprint pages exist in German, French and English.
 The language you choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language
-next time. Besides your sign-in (see below), the hub stores only two other things in your browser, and neither leaves it:
-the open topic tabs of Radicle \u2013 Knowledge for the current browser session, and, while you connect an AI app to
-Radicle, that app's request for up to 20 minutes.</p>
+next time. Besides your sign-in (see below), the hub stores only three other things in your browser, and none leaves it:
+the open topic tabs of Radicle \u2013 Knowledge for the current browser session; while you connect an AI app to
+Radicle, that app's request for up to 20 minutes; and whether you have closed the newsletter pop-up of the home page
+(so that it stays away for 30 days) or gone on to the newsletter page (so that it does not come back). An email address
+typed into the pop-up is passed to the newsletter page within the browser session and deleted there at once; the pop-up
+sends nothing anywhere.</p>
 
 <h2>Usage counting</h2>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
-clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, the questions chosen,
+clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, whether the home
+page's newsletter pop-up was shown, used or closed, the questions chosen,
 services opened and buttons used on the services page, whether the 1:1 booking calendar was opened (home and services
 pages), searches and filters on the events list,
 clicks on the email and LinkedIn links of the team page and on the photos that open a staff member's profile (with the staff member's name, never an address), downloads of the

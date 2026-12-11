@@ -23,6 +23,18 @@
   country.addEventListener("change", syncCanton);
   syncCanton();
 
+  /* Address typed into the home page's pop-up (newsletter-popup.js): fill it in once, then forget it */
+  try {
+    var handed = sessionStorage.getItem("sfr-nl-email");
+    if (handed) {
+      sessionStorage.removeItem("sfr-nl-email");
+      if (!form.elements.email.value) form.elements.email.value = handed;
+      if (form.elements.salutation) form.elements.salutation.focus();
+    }
+  } catch (e) { /* storage blocked: the field stays empty */ }
+  /* Signed up here: the home page's pop-up stays away for good */
+  function noPopup() { try { localStorage.setItem("sfr-nl-popup", JSON.stringify({ s: "done" })); } catch (e) { /* none */ } }
+
   function say(s, error) {
     message.textContent = s || "";
     message.classList.toggle("error", !!error);
@@ -46,7 +58,7 @@
 
   /* Back from the confirmation link in our email: ?state=confirmed|already|mailchimp|expired|invalid|error */
   var state = (new URLSearchParams(location.search).get("state") || "").replace(/[^a-z]/g, "");
-  if (state === "confirmed" || state === "already" || state === "mailchimp") finish(state, "");
+  if (state === "confirmed" || state === "already" || state === "mailchimp") { noPopup(); finish(state, ""); }
   else if (state === "error" || state === "expired" || state === "invalid") {
     say(state === "error" ? text.confirm_error : text[state], true);
     message.scrollIntoView({ block: "center" });
@@ -71,7 +83,7 @@
     fetch(form.dataset.endpoint, { method: "POST", body: data, credentials: "omit" })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (r) {
-        if (r && r.ok) { finish(r.state === "updated" ? "updated" : "pending", form.elements.email.value.trim()); return; }
+        if (r && r.ok) { noPopup(); finish(r.state === "updated" ? "updated" : "pending", form.elements.email.value.trim()); return; }
         if (r && r.error === "fields") { mark(r.fields || []); say(text.fields, true); }
         else if (r && r.error === "email") { mark(["email"]); say(text.email, true); }
         else if (r && r.error === "blocked") say(text.blocked, true);
