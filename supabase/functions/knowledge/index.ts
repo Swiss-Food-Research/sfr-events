@@ -21,7 +21,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import postgres from "npm:postgres@3.4.5";
 
 // '#source:id' citations in wiki articles, for every source radicle holds
-const PROJECT_REF = /#(aramis|snf|regiosuisse|zhaw|bfh):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)/g;
+const PROJECT_REF = /#(aramis|snf|regiosuisse|zhaw|bfh|fibl|blw):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)/g;
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 3, prepare: false });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
