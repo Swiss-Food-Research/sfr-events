@@ -302,14 +302,15 @@ _FR_PUNCT = re.compile(r"(&[#\w]+;)|(?<=[\w\u00bb)%\u2019'])[ \u00a0]?([;:!?])(?
 def fr_typography(html: str) -> str:
     """French pages: a narrow no-break space before ; : ! ? in visible text (Swiss French typography), applied
     once at the end so every source (config files, i18n, inline texts) follows it. Tags, scripts, styles,
-    entities, times (9:30) and addresses (https:) stay as they are."""
+    entities, times (9:30) and addresses (https:) stay as they are, and so do quotes (<blockquote>), which keep
+    the typography of their original language."""
     out, skip = [], False
     for part in re.split(r"(<[^>]+>)", html):
         if part.startswith("<"):
             low = part[:8].lower()
-            if low.startswith(("<script", "<style")):
+            if low.startswith(("<script", "<style", "<blockqu")):
                 skip = True
-            elif low.startswith(("</scrip", "</style")):
+            elif low.startswith(("</scrip", "</style", "</block")):
                 skip = False
             out.append(part)
         elif skip or not part.strip():
@@ -794,10 +795,13 @@ def home_event(e: dict, lang: str = "en", up: str = "") -> str:
 </li>"""
 
 
-def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> str:
+def booking_block(book: dict, up: str, more: bool = False, lang: str = "en", photo: bool = False) -> str:
     """The free 1:1 session with its click-to-load Calendly calendar (home page and services page).
-    Calendly is contacted only after the click (web/static/booking.js). `up` leads to the site root."""
+    Calendly is contacted only after the click (web/static/booking.js). `up` leads to the site root.
+    photo: show booking.photo at the top of the calendar card (the home page does, the services page not)."""
     T = lambda k: tr(k, lang)  # noqa: E731
+    pic = (f'<img class="home-cal-photo" src="{SITE_BASE}assets/img/{esc(book["photo"])}" alt="" loading="lazy" '
+           f'width="1400" height="813">' if photo and book.get("photo") else "")
     topics = "".join(f"<li>{esc(t)}</li>" for t in loc(book["topics"], lang))
     link = (f'<p class="home-browse"><a href="services/" data-home="services">{T("browse_services")} &rarr;</a></p>'
             if more else "")
@@ -811,7 +815,7 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> 
       {link}
     </div>
     <div class="home-book-cal" id="book-cal">
-      <div class="home-cal-gate" id="cal-gate">
+      <div class="home-cal-gate{' has-photo' if pic else ''}" id="cal-gate">{pic}
         <p class="home-cal-head">{T('pick_time')}</p>
         <button class="btn btn-primary" type="button" id="cal-load" data-url="{esc(book['url'])}">{T('show_slots')}</button>
         <p class="home-cal-note">{T('cal_note')} <a href="{up}privacy/">{T('privacy')}</a></p>
@@ -819,6 +823,26 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> 
         <span aria-hidden="true">&#8599;</span></a></p>
       </div>
     </div>
+  </section>"""
+
+
+def testimonials_block(tm: dict | None, lang: str = "en") -> str:
+    """Quotes of members and partners on the home page (config/home.json, testimonials), copied from the monday
+    board Testimonials. Each quote stays word for word in its original language (lang attribute), on every
+    language version of the page; a logo from web/static/img/testimonials sits above the name when there is one."""
+    if not tm or not tm.get("items"):
+        return ""
+    cards = []
+    for t in tm["items"]:
+        logo = (f'<img class="tm-logo" src="{SITE_BASE}assets/img/testimonials/{esc(t["logo"])}" alt="{esc(t.get("org") or "")}" '
+                f'loading="lazy">' if t.get("logo") else "")
+        cards.append(f'<figure class="tm-card"><blockquote lang="{esc(t.get("lang") or "de")}"><p>{esc(t["quote"])}</p></blockquote>'
+                     f'<figcaption>{logo}<span class="tm-name">{esc(t["name"])}</span>'
+                     f'<span class="tm-role">{esc(t.get("role") or "")}</span></figcaption></figure>')
+    return f"""<section class="home-tm" aria-labelledby="h-tm">
+    <p class="sfr-sub01 home-kicker">{esc(loc(tm['kicker'], lang))}</p>
+    <h2 id="h-tm">{esc(loc(tm['title'], lang))}</h2>
+    <div class="tm-grid">{''.join(cards)}</div>
   </section>"""
 
 
@@ -851,9 +875,9 @@ def newsletter_popup(pop: dict | None, lang: str = "en") -> str:
 
 def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: str = "en") -> str:
     """The hub's front door at /<lang>/: next three SFR and Innovation Group events, Pulse's top three of the
-    week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session with a
-    click-to-load Calendly calendar, Radicle and the newsletter. The language-neutral / forwards here and
-    sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
+    week (shown only while Pulse serves the visitor: staff until it opens), quotes of members and partners, the
+    free 1:1 session with a click-to-load Calendly calendar, Radicle and the newsletter. The language-neutral /
+    forwards here and sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
     cfg = load_home() if cfg is None else cfg
     T = lambda k: tr(k, lang)  # noqa: E731
     up = "../"
@@ -861,8 +885,10 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     items = "".join(home_event(e, lang, up) for e in nxt) or f'<li class="empty">{T("no_events")}</li>'
     pulse_for = pulse_audience()
     hero, book, news = cfg["hero"], cfg["booking"], cfg["newsletter"]
+    hero_img = (f"{SITE_BASE}assets/img/{esc(hero['photo'])}" if hero.get("photo") else
+                f"{SITE_BASE}assets/img/ig-art/{esc(hero.get('image') or 'general-dark')}-wide.jpg")
     body = f"""
-<section class="hero hero-photo home-hero" style="--hero-img:url({SITE_BASE}assets/img/ig-art/{esc(hero.get('image') or 'general-dark')}-wide.jpg)">
+<section class="hero hero-photo home-hero{' is-photo' if hero.get('photo') else ''}" style="--hero-img:url({hero_img})">
   <div class="wrap">
     <p class="sfr-sub01 eyebrow">{ORG}</p>
     <h1>{esc(loc(hero['title'], lang))}</h1>
@@ -888,7 +914,9 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     </section>
   </div>
 
-  {booking_block(book, up, more=True, lang=lang)}
+  {testimonials_block(cfg.get("testimonials"), lang)}
+
+  {booking_block(book, up, more=True, lang=lang, photo=True)}
 
   <div class="home-pair">
     <section class="pl-card pl-dark home-radicle" aria-labelledby="h-radicle">
