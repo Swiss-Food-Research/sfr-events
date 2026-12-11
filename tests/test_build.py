@@ -963,8 +963,8 @@ def test_home_page_has_photos_and_quotes_in_three_languages():
         for t in tm["items"]:            # every quote in its original language on every version
             assert f'<blockquote lang="{t["lang"]}"><p>{b.esc(t["quote"])}</p></blockquote>' in page
             assert b.esc(t["name"]) in page
-        # quotes come before the 1:1 block; the band holds the set twice, the copy hidden from screen readers
-        assert page.index('id="h-tm"') < page.index('id="h-book"')
+        # quotes come after the 1:1 block; the band holds the set twice, the copy hidden from screen readers
+        assert page.index('id="h-book"') < page.index('id="h-tm"')
         assert page.count('class="qt-card"') == 2 * len(tm["items"])
         assert '<div class="qt-set qt-copy" aria-hidden="true" inert>' in page
         assert "assets/testimonials.js" in page and 'id="qt-toggle"' in page
