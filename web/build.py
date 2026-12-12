@@ -8,6 +8,8 @@ Reads published events, programmes and decks; writes:
     _site/index.html, services/, ...    forward to the visitor's language (chosen before, browser, else German)
     _site/events/index.html             upcoming events and the archive, with filters
     _site/events/<slug>/index.html      one page per SFR or Innovation Group event
+    _site/<de|fr|en>/services/<id>/     one page per service (texts from the service finder)
+    _site/robots.txt, sitemap.xml, llms.txt   for search engines and AI assistants
     _site/assets/...                    styles, script, logo, fonts, supabase-js
     data/events.json                    public event list (committed; keeps the repo active)
 
@@ -57,6 +59,33 @@ HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meeti
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
 EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings, network events and partner events, "
                       "with presentations for members and participants.")
+
+# Search engines and AI assistants (robots.txt, sitemap.xml, llms.txt, structured data; December 2026).
+OG_IMAGE = "assets/img/logo-sfr-email.png"   # picture for shared links when a page has none of its own
+SOCIAL = ("https://www.linkedin.com/company/swissfoodresearch/", "https://www.instagram.com/swissfoodresearch/",
+          "https://www.youtube.com/channel/UCAtchYUQoPyKYzRbEj5twRw")
+ORG_ID = f"{SITE_ORIGIN}{SITE_BASE}#organization"
+ORG_URL = f"{SITE_ORIGIN}{SITE_BASE}de/"   # the root only forwards, so the German home page stands for the site   # one id, so every page's data points to the same organisation
+
+
+def ld_script(data: dict) -> str:
+    """schema.org data as JSON-LD; '</' is escaped so a text can never close the script element."""
+    text = json.dumps({"@context": "https://schema.org", **data}, ensure_ascii=False, separators=(",", ":"))
+    text = text.replace("</", "<\\/")
+    return f'<script type="application/ld+json">{text}</script>\n'
+
+
+def organization_ld(description: str = "") -> dict:
+    """The association itself (home pages): name, address, logo and its profiles elsewhere."""
+    out = {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL,
+           "logo": f"{SITE_ORIGIN}{SITE_BASE}{OG_IMAGE}", "email": CONTACT,
+           "address": {"@type": "PostalAddress", "streetAddress": "Technoparkstrasse 1", "postalCode": "8005",
+                       "addressLocality": "Zürich", "addressCountry": "CH"},
+           "areaServed": "CH", "sameAs": list(SOCIAL)}
+    if description:
+        out["description"] = description
+    return out
+
 
 IG_NAMES = {   # English display names; wiki names are German
     1: "Aquaculture", 2: "Grains & Baked Goods", 3: "Coffee", 4: "Packaging", 5: "Insects",
@@ -322,8 +351,13 @@ def fr_typography(html: str) -> str:
 
 def shell(title: str, body: str, depth: int, description: str = "", tab: str = "events",
           scripts: tuple[str, ...] = (), styles: tuple[str, ...] = (), body_class: str = "",
-          lang: str = "en", page: str | None = None) -> str:
+          lang: str = "en", page: str | None = None, path: str | None = None,
+          jsonld: list[dict] | None = None, image: str | None = None) -> str:
     """The frame of every page: header with tabs and language switch, partner banner, footer, sign-in dialog.
+
+    `path` is the address of an English-only page below the site root ("events/", "privacy/"); with it, or
+    with `page`, the page names its canonical address. `jsonld` adds structured data (schema.org) for
+    search engines and AI assistants; `image` is the picture shown when the page is shared (site-relative).
 
     `page` is the language-neutral path of a page that exists in German, French and English ("" for the
     home page, "services/", ...); the page then lives under /<lang>/ and links to its other languages.
@@ -385,6 +419,13 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
     extra_css = "".join(f'<link rel="stylesheet" href="{up}assets/{css}{ver(css)}">' for css in styles)
     body_attr = f' class="{body_class}"' if body_class else ""
     T = lambda k: tr(k, lang)  # noqa: E731
+    own = f"{lang}/{page}" if multi else path
+    meta = (f'<link rel="canonical" href="{SITE_ORIGIN}{SITE_BASE}{own}">\n'
+            f'<meta property="og:url" content="{SITE_ORIGIN}{SITE_BASE}{own}">\n') if own is not None else ""
+    meta += (f'<meta property="og:description" content="{esc(description or HUB_DESCRIPTION)}">\n'
+             f'<meta property="og:type" content="website">\n'
+             f'<meta property="og:image" content="{SITE_ORIGIN}{SITE_BASE}{image or OG_IMAGE}">\n')
+    meta += "".join(ld_script(x) for x in jsonld or ())
     cfg = json.dumps({"supabaseUrl": SUPABASE_URL, "key": PUBLISHABLE_KEY, "lang": lang, "up": up})
     html = f"""<!doctype html>
 <html lang="{HTML_LANG[lang] if multi else 'en'}">
@@ -395,7 +436,7 @@ def shell(title: str, body: str, depth: int, description: str = "", tab: str = "
 <meta name="description" content="{esc(description or HUB_DESCRIPTION)}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:site_name" content="{ORG}">
-{alternates}
+{meta}{alternates}
 <link rel="stylesheet" href="{up}assets/fonts.css{ver("fonts.css")}">
 <link rel="stylesheet" href="{up}assets/tokens.css{ver("tokens.css")}">
 <link rel="stylesheet" href="{up}assets/site.css{ver("site.css")}">
@@ -611,7 +652,7 @@ def index_page(events: list[dict], today: date, ads: dict | None = None) -> str:
     <p class="empty" hidden>No past events match your filters.</p>
   </section>
 </div>"""
-    return shell(f"Events | {ORG}", body, 1, EVENTS_DESCRIPTION)
+    return shell(f"Events | {ORG}", body, 1, EVENTS_DESCRIPTION, path="events/")
 
 
 # --------------------------------------------------------------------------- services page
@@ -639,6 +680,74 @@ def service_cta(key: str, svc: dict, text: dict, links: dict, newsletter: str, l
     if link == "coaching":
         return T("cta_book"), "#book", " data-book"
     return T("cta_talk"), "#book", " data-book"
+
+
+def service_body(k: str, data: dict, lang: str, up: str, newsletter: str, pages: bool = False) -> str:
+    """What a service offers, how it works, for whom, its financing and its buttons: the same text in the
+    finder on the Services page and on the service's own page. With `pages` the next step links to the
+    next service's page instead of opening it in the finder."""
+    t, svcs = data["text"], data["structure"]["services"]
+    ui, txt, links = t["ui"], t["services"], t.get("links", {})
+    x, sv = txt[k], svcs[k]
+    label, href, attrs = service_cta(k, sv, x, links, newsletter, lang, up)
+    parts = [f'<p class="svc-blurb">{esc(x["blurb"])}</p>']
+    if x.get("when"):
+        parts.append(f'<p class="svc-when">{esc(x["when"])}</p>')
+    if x.get("steps"):
+        parts.append(f'<p class="svc-sub">{esc(ui["how_it_works"])}</p><ol class="svc-steps">'
+                     + "".join(f"<li>{esc(step)}</li>" for step in x["steps"]) + "</ol>")
+    parts.append(f'<p class="svc-sub">{esc(ui["for_whom"])}</p><p class="svc-aud">{esc(x["audience"])}</p>')
+    if x.get("financing"):
+        parts.append(f'<p class="svc-fin">{esc(x["financing"])}</p>')
+    acts = [f'<a class="btn btn-primary btn-sm" href="{esc(href)}"{attrs} data-svc-cta="{k}">{esc(label)}</a>']
+    if sv.get("next"):
+        nxt = esc(ui["next_step"]) + esc(txt[sv["next"]]["title"].split(":")[0])
+        acts.append(f'<a class="btn btn-secondary btn-sm" href="../{sv["next"]}/">{nxt}</a>' if pages else
+                    f'<button type="button" class="btn btn-secondary btn-sm" data-svc="{sv["next"]}">{nxt}</button>')
+    return "".join(parts) + f'<div class="svc-actions">{"".join(acts)}</div>'
+
+
+def service_page(k: str, data: dict | None = None, home: dict | None = None, lang: str = "en") -> str:
+    """/<lang>/services/<id>/: one service on a page of its own, so search engines and AI assistants can
+    find and cite it by its own address. Same texts as the finder; nothing to maintain by hand."""
+    from web.services import load as load_services
+    data = load_services(lang=lang) if data is None else data
+    home = load_home() if home is None else home
+    t, sv, icons = data["text"], data["structure"]["services"][k], data["icons"]
+    x, up = t["services"][k], "../../../"
+    pillar = t["pillars"][sv["pillar"]]
+    own = f"{SITE_ORIGIN}{SITE_BASE}{lang}/services/{k}/"
+    marks = ([f'<span class="svc-badge svc-badge-member">{esc(t["ui"]["member_badge"])}</span>'] if sv.get("member_advantage") else [])
+    marks += [f'<span class="svc-badge svc-badge-pilot">{"Pilote" if lang == "fr" else "Pilot"}</span>'] if sv.get("pilot") else []
+    member = f'<p class="svc-badges">{"".join(marks)}</p>' if marks else ""
+    body = f"""
+<section class="hero svc-hero">
+  <div class="wrap">
+    <p class="crumbs"><a href="../">{tr('tab_services', lang)}</a></p>
+    <p class="sfr-sub01 eyebrow">{esc(pillar)}</p>
+    <h1>{esc(x['title'])}</h1>
+    <p class="lead">{esc(x['line'])}</p>
+    {member}
+  </div>
+</section>
+<div class="wrap">
+  <article class="svc-item svc-page" data-item="{k}">
+    <div class="svc-item-head"><span class="svc-icon svc-{sv['pillar']}">{icons[sv['icon']]}</span></div>
+    {service_body(k, data, lang, up, "../../newsletter/", pages=True)}
+  </article>
+  {booking_block(home['booking'], up, lang=lang)}
+</div>"""
+    ld = [{"@type": "Service", "name": x["title"], "description": x["blurb"], "serviceType": pillar, "url": own,
+           "provider": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL},
+           "areaServed": {"@type": "Country", "name": "Switzerland"},
+           "audience": {"@type": "Audience", "audienceType": x["audience"]}, "inLanguage": lang},
+          {"@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": ORG, "item": f"{SITE_ORIGIN}{SITE_BASE}{lang}/"},
+              {"@type": "ListItem", "position": 2, "name": tr("tab_services", lang),
+               "item": f"{SITE_ORIGIN}{SITE_BASE}{lang}/services/"},
+              {"@type": "ListItem", "position": 3, "name": x["title"], "item": own}]}]
+    return shell(f"{x['title']} | {ORG}", body, 3, x["line"], tab="services", scripts=("booking.js",),
+                 lang=lang, page=f"services/{k}/", jsonld=ld)
 
 
 def services_page(data: dict | None = None, home: dict | None = None, lang: str = "en") -> str:
@@ -688,27 +797,12 @@ def services_page(data: dict | None = None, home: dict | None = None, lang: str 
     first = next(q["services"][0] for q in st["questions"] if q["id"] == default_q)
 
     def detail(k: str) -> str:
-        x, sv = txt[k], svcs[k]
-        label, href, attrs = service_cta(k, sv, x, links, "../newsletter/", lang, up)
-        parts = [f'<p class="svc-blurb">{esc(x["blurb"])}</p>']
-        if x.get("when"):
-            parts.append(f'<p class="svc-when">{esc(x["when"])}</p>')
-        if x.get("steps"):
-            parts.append(f'<p class="svc-sub">{esc(ui["how_it_works"])}</p><ol class="svc-steps">'
-                         + "".join(f"<li>{esc(step)}</li>" for step in x["steps"]) + "</ol>")
-        parts.append(f'<p class="svc-sub">{esc(ui["for_whom"])}</p><p class="svc-aud">{esc(x["audience"])}</p>')
-        if x.get("financing"):
-            parts.append(f'<p class="svc-fin">{esc(x["financing"])}</p>')
-        acts = [f'<a class="btn btn-primary btn-sm" href="{esc(href)}"{attrs} data-svc-cta="{k}">{esc(label)}</a>']
-        if sv.get("next"):
-            nxt = txt[sv["next"]]["title"].split(":")[0]
-            acts.append(f'<button type="button" class="btn btn-secondary btn-sm" data-svc="{sv["next"]}">'
-                        f'{esc(ui["next_step"])}{esc(nxt)}</button>')
+        sv = svcs[k]
         return (f'<article class="svc-item" id="s-{k}" data-item="{k}"{"" if k == first else " hidden"} '
                 f'aria-labelledby="t-{k}"><div class="svc-item-head">{icon_of(k)}<div>'
                 f'<p class="svc-pillar">{esc(t["pillars"][sv["pillar"]])}</p>'
-                f'<h3 id="t-{k}">{esc(x["title"])}</h3>{badges(k)}</div></div>'
-                + "".join(parts) + f'<div class="svc-actions">{"".join(acts)}</div></article>')
+                f'<h3 id="t-{k}"><a href="{k}/">{esc(txt[k]["title"])}</a></h3>{badges(k)}</div></div>'
+                + service_body(k, data, lang, up, "../newsletter/") + '</article>')
 
     details = "".join(detail(k) for k in svcs)
     n = len(svcs)
@@ -948,8 +1042,10 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
   </div>
 </div>{newsletter_popup(cfg.get("popup"), lang)}"""
     title = f"{ORG} hub" if lang == "en" else ORG
+    from web.services import load as load_services
+    about = load_services(lang=lang)["text"].get("about", {}).get("summary", "")
     return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js", "testimonials.js"),
-                 lang=lang, page="")
+                 lang=lang, page="", jsonld=[organization_ld(members_claim(about))])
 
 
 def forward_page(target: str, title: str) -> str:
@@ -1039,6 +1135,37 @@ def attending_block(a: "att.Attending | None", wall: dict) -> str:
 
 
 # --------------------------------------------------------------------------- event page
+
+def event_ld(e: dict, page_url: str) -> dict | None:
+    """schema.org Event for an SFR or Innovation Group event with a day and a place (Google needs both)."""
+    if not e["date"] or not e["location"]:
+        return None
+    from zoneinfo import ZoneInfo
+    zurich = ZoneInfo("Europe/Zurich")
+    stamp = lambda t: datetime.combine(e["date"], t, zurich).isoformat() if t else e["date"].isoformat()  # noqa: E731
+    loc = e["location"]
+    online = bool(ONLINE.search(loc) or loc.lower().startswith("http"))
+    place = re.sub(r"\s+", " ", re.sub(r"https?://\S+", "", ONLINE.sub("", loc))).strip(" ,;/()-")
+    mode = "OfflineEventAttendanceMode" if not online else ("MixedEventAttendanceMode" if place
+                                                              else "OnlineEventAttendanceMode")
+    where = ([{"@type": "Place", "name": place, "address": place}] if place else []) + \
+            ([{"@type": "VirtualLocation", "url": page_url}] if online else [])
+    out = {"@type": "Event", "name": e["title"], "url": page_url, "startDate": stamp(e["start"]),
+           "eventAttendanceMode": "https://schema.org/" + mode,
+           "eventStatus": "https://schema.org/EventScheduled",
+           "location": where[0] if len(where) == 1 else where,
+           "organizer": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL},
+           "inLanguage": "en"}
+    if e["start"] and e["end"]:
+        out["endDate"] = stamp(e["end"])
+    if (e["summary"] or "").strip():
+        text = re.sub(r"\s+", " ", e["summary"]).strip()
+        out["description"] = text if len(text) <= 500 else text[:500].rsplit(" ", 1)[0] + " ..."
+    asset = primary_asset(e)
+    if asset and asset not in IG_NO_PICTURE:
+        out["image"] = f"{SITE_ORIGIN}{SITE_BASE}assets/img/ig/{asset}.webp"
+    return out
+
 
 def event_page(e: dict, today: date, attending: "att.Attending | None" = None, wall: dict | None = None) -> str:
     up = "../../"
@@ -1147,7 +1274,11 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
   </aside>
 </div>"""
     desc = (e["summary"] or "").strip().split("\n")[0][:200]
-    return shell(f"{e['title']} | {ORG}", body, 2, desc, scripts=("association.js",) if assembly else ())
+    own = f"events/{e['slug']}/"
+    ld = event_ld(e, f"{SITE_ORIGIN}{SITE_BASE}{own}")
+    return shell(f"{e['title']} | {ORG}", body, 2, desc, scripts=("association.js",) if assembly else (),
+                 path=own, jsonld=[ld] if ld else None,
+                 image=f"assets/img/ig/{asset}.webp" if has_picture else None)
 
 
 # --------------------------------------------------------------------------- knowledge tab
@@ -1237,7 +1368,7 @@ def knowledge_page() -> str:
 </div>
 <noscript><p class="wrap">This section needs JavaScript and a member sign-in.</p></noscript>
 </div>"""
-    return shell(f"{KNOWLEDGE} | {ORG}", body, 1,
+    return shell(f"{KNOWLEDGE} | {ORG}", body, 1, path="knowledge/", description=
                  "Radicle: Swiss agro-food research topics, funded projects and a funding finder for members "
                  f"of {ORG}.", tab="knowledge", body_class="kn-page",
                  styles=("knowledge/app.css",),
@@ -1306,7 +1437,7 @@ def pulse_page() -> str:
   </section>
 </div>
 <noscript><p class="wrap">Pulse needs JavaScript.</p></noscript>"""
-    page = shell(f"Pulse | {ORG}", body, 1,
+    page = shell(f"Pulse | {ORG}", body, 1, path="pulse/" if public else None, description=
                  "Pulse: what moved in Swiss and European agro-food, summarised in English with links to the originals.",
                  tab="pulse", scripts=("pulse.js",))
     if not public:
@@ -1565,7 +1696,7 @@ Federal Data Protection and Information Commissioner (FDPIC).</p>
 
 <p class="muted">Last updated {PRIVACY_UPDATED}.</p>
 </div></div>"""
-    return shell(f"Privacy | {ORG}", body, 1, f"How the hub of {ORG} handles personal data.", tab="")
+    return shell(f"Privacy | {ORG}", body, 1, f"How the hub of {ORG} handles personal data.", tab="", path="privacy/")
 
 
 # --------------------------------------------------------------------------- imprint
@@ -2256,6 +2387,75 @@ def public_json(events: list[dict]) -> list[dict]:
             for e in events]
 
 
+# --------------------------------------------------------------------------- search engines and AI assistants
+
+def service_ids() -> list[str]:
+    from web.services import load as load_services
+    return list(load_services(lang="en")["structure"]["services"])
+
+
+# AI assistants that search the web on a user's behalf; named so that the intent is plain. Every other
+# crawler, AI training crawlers included, is allowed too (decision of 12 December 2026).
+AI_SEARCH_BOTS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot",
+                  "Perplexity-User")
+
+
+def robots_txt() -> str:
+    named = "".join(f"User-agent: {bot}\n" for bot in AI_SEARCH_BOTS)
+    return (f"# {ORG}: public pages may be read, indexed and cited by search engines and AI assistants.\n"
+            f"{named}Allow: /\n\nUser-agent: *\nAllow: /\n\n"
+            f"Sitemap: {SITE_ORIGIN}{SITE_BASE}sitemap.xml\n")
+
+
+def sitemap_xml(out: Path) -> str:
+    """Every built page that search engines may index: forwarding pages, noindex pages and the 404 are
+    left out. Pages in three languages list each other as alternates. No dates, so the file (and the
+    site's hash) only changes when pages come or go."""
+    paths = []
+    for f in sorted(out.rglob("index.html")):
+        rel = f.parent.relative_to(out).as_posix()
+        rel = "" if rel == "." else rel + "/"
+        if rel.startswith(("assets/", "knowledge/")) or '<meta name="robots" content="noindex' in f.read_text():
+            continue
+        paths.append(rel)
+    have = set(paths)
+    rows = []
+    for rel in paths:
+        alts = ""
+        lang, _, rest = rel.partition("/")
+        if lang in LANGS and all(f"{x}/{rest}" in have for x in LANGS):
+            alts = "".join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{SITE_ORIGIN}{SITE_BASE}{x}/{rest}"/>'
+                           for x in LANGS)
+            alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{SITE_ORIGIN}{SITE_BASE}{rest}"/>'
+        rows.append(f"<url><loc>{esc(SITE_ORIGIN + SITE_BASE + rel)}</loc>{alts}</url>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(rows) + "\n</urlset>\n")
+
+
+def llms_txt() -> str:
+    """A short plain-text guide to the site for AI assistants (llmstxt.org), built from the service texts."""
+    from web.services import load as load_services
+    d = load_services(lang="en")
+    t, st = d["text"], d["structure"]
+    base = f"{SITE_ORIGIN}{SITE_BASE}"
+    lines = [f"# {ORG}", "", f"> {members_claim(t.get('about', {}).get('summary', ''))}", "",
+             "Pages exist in German (/de/), French (/fr/) and English (/en/); events are in English.", ""]
+    for col in st["overview"]:
+        lines.append(f"## Services: {t['pillars'][col['pillar']]}")
+        lines.append("")
+        lines += [f"- [{t['services'][k]['title']}]({base}en/services/{k}/): {t['services'][k]['line']}"
+                  for k in col["services"]]
+        lines.append("")
+    lines += ["## More", "",
+              f"- [Free 1:1 session]({base}en/services/#book): a free first conversation about an idea or project",
+              f"- [Events]({base}events/): Innovation Group meetings and network events",
+              f"- [Membership]({base}en/membership/): benefits, fees and how to join",
+              f"- [Members]({base}en/members/): the member organisations",
+              f"- [Team]({base}en/team/): the office, the board and the Innovation Groups",
+              f"- [Contact](mailto:{CONTACT})", ""]
+    return "\n".join(lines)
+
+
 def build(out: Path, events: list[dict], today: date, attending: dict | None = None,
           logos: dict[str, bytes] | None = None, wall: dict | None = None,
           members: tuple[list[dict], dict[str, bytes], int] | None = None,
@@ -2277,10 +2477,12 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
         pages = {"": home_page(events, today, lang=lang), "services/": services_page(lang=lang),
                  "team/": team_page(lang), "membership/": membership_page(lang), "imprint/": imprint_page(lang),
                  "members/": members_page(lang, m_tiles, m_count), "newsletter/": newsletter_page(lang), "association/": association_page(lang, members=m_count, found=assemblies, linked=linked)}
+        for k in service_ids():
+            pages[f"services/{k}/"] = service_page(k, lang=lang)
         for path, html_text in pages.items():
             (out / lang / path).mkdir(parents=True, exist_ok=True)
             (out / lang / path / "index.html").write_text(html_text)
-    for path in MULTI_PAGES:
+    for path in MULTI_PAGES + tuple(f"services/{k}/" for k in service_ids()):
         (out / path).mkdir(parents=True, exist_ok=True)
         (out / path / "index.html").write_text(forward_page(path, ORG))
     (out / "events").mkdir()
@@ -2311,6 +2513,9 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "404.html").write_text(shell(f"Not found | {ORG}", '<div class="wrap block"><h1>Page not found</h1>'
                                         f'<p><a href="{SITE_BASE}events/">All events</a> &middot; <a href="{SITE_BASE}">Home</a></p></div>', 0))
     (out / ".nojekyll").write_text("")
+    (out / "robots.txt").write_text(robots_txt())
+    (out / "sitemap.xml").write_text(sitemap_xml(out))
+    (out / "llms.txt").write_text(llms_txt())
     h = hashlib.sha256()
     for f in sorted(out.rglob("*")):
         if f.is_file():
