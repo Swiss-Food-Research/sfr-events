@@ -331,14 +331,15 @@ _FR_PUNCT = re.compile(r"(&[#\w]+;)|(?<=[\w\u00bb)%\u2019'])[ \u00a0]?([;:!?])(?
 def fr_typography(html: str) -> str:
     """French pages: a narrow no-break space before ; : ! ? in visible text (Swiss French typography), applied
     once at the end so every source (config files, i18n, inline texts) follows it. Tags, scripts, styles,
-    entities, times (9:30) and addresses (https:) stay as they are."""
+    entities, times (9:30) and addresses (https:) stay as they are, and so do quotes (<blockquote>), which keep
+    the typography of their original language."""
     out, skip = [], False
     for part in re.split(r"(<[^>]+>)", html):
         if part.startswith("<"):
             low = part[:8].lower()
-            if low.startswith(("<script", "<style")):
+            if low.startswith(("<script", "<style", "<blockqu")):
                 skip = True
-            elif low.startswith(("</scrip", "</style")):
+            elif low.startswith(("</scrip", "</style", "</block")):
                 skip = False
             out.append(part)
         elif skip or not part.strip():
@@ -888,10 +889,13 @@ def home_event(e: dict, lang: str = "en", up: str = "") -> str:
 </li>"""
 
 
-def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> str:
+def booking_block(book: dict, up: str, more: bool = False, lang: str = "en", photo: bool = False) -> str:
     """The free 1:1 session with its click-to-load Calendly calendar (home page and services page).
-    Calendly is contacted only after the click (web/static/booking.js). `up` leads to the site root."""
+    Calendly is contacted only after the click (web/static/booking.js). `up` leads to the site root.
+    photo: show booking.photo at the top of the calendar card (the home page does, the services page not)."""
     T = lambda k: tr(k, lang)  # noqa: E731
+    pic = (f'<img class="home-cal-photo" src="{SITE_BASE}assets/img/{esc(book["photo"])}" alt="" loading="lazy" '
+           f'width="1400" height="813">' if photo and book.get("photo") else "")
     topics = "".join(f"<li>{esc(t)}</li>" for t in loc(book["topics"], lang))
     link = (f'<p class="home-browse"><a href="services/" data-home="services">{T("browse_services")} &rarr;</a></p>'
             if more else "")
@@ -905,7 +909,7 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> 
       {link}
     </div>
     <div class="home-book-cal" id="book-cal">
-      <div class="home-cal-gate" id="cal-gate">
+      <div class="home-cal-gate{' has-photo' if pic else ''}" id="cal-gate">{pic}
         <p class="home-cal-head">{T('pick_time')}</p>
         <button class="btn btn-primary" type="button" id="cal-load" data-url="{esc(book['url'])}">{T('show_slots')}</button>
         <p class="home-cal-note">{T('cal_note')} <a href="{up}privacy/">{T('privacy')}</a></p>
@@ -916,11 +920,71 @@ def booking_block(book: dict, up: str, more: bool = False, lang: str = "en") -> 
   </section>"""
 
 
+def testimonials_block(tm: dict | None, lang: str = "en") -> str:
+    """Quotes of members and partners on the home page (config/home.json, testimonials), copied from the monday
+    board Testimonials. Each quote stays word for word in its original language (lang attribute), on every
+    language version of the page; a logo from web/static/img/testimonials sits above the name when there is one.
+    The cards move slowly from right to left in an endless band (pattern: Logo Wall Marquee from Forever AI
+    Components, MIT): the set is rendered twice and the second copy is hidden from screen readers and keyboards.
+    Hover, keyboard focus and the pause button stop it (web/static/testimonials.js); with reduced motion the band
+    stands still and scrolls sideways by hand."""
+    if not tm or not tm.get("items"):
+        return ""
+    T = lambda k: tr(k, lang)  # noqa: E731
+    cards = []
+    for t in tm["items"]:
+        logo = (f'<img class="qt-logo" src="{SITE_BASE}assets/img/testimonials/{esc(t["logo"])}" alt="{esc(t.get("org") or "")}" '
+                f'loading="lazy">' if t.get("logo") else "")
+        cards.append(f'<figure class="qt-card"><blockquote lang="{esc(t.get("lang") or "de")}"><p>{esc(t["quote"])}</p></blockquote>'
+                     f'<figcaption>{logo}<span class="qt-name">{esc(t["name"])}</span>'
+                     f'<span class="qt-role">{esc(t.get("role") or "")}</span></figcaption></figure>')
+    one = "".join(cards)
+    secs = max(40, 22 * len(cards))     # about 22 seconds per card: slow enough to read along
+    return f"""<section class="home-tm" aria-labelledby="h-tm">
+    <div class="home-tm-head">
+      <div><p class="sfr-sub01 home-kicker">{esc(loc(tm['kicker'], lang))}</p>
+        <h2 id="h-tm">{esc(loc(tm['title'], lang))}</h2></div>
+      <button class="qt-toggle" type="button" id="qt-toggle" aria-controls="qt-band" aria-pressed="false"
+        data-pause="{T('tm_pause')}" data-play="{T('tm_play')}" hidden>{T('tm_pause')}</button>
+    </div>
+    <div class="qt-band" id="qt-band" style="--qt-secs:{secs}s">
+      <div class="qt-track"><div class="qt-set">{one}</div><div class="qt-set qt-copy" aria-hidden="true" inert>{one}</div></div>
+    </div>
+  </section>"""
+
+
+def newsletter_popup(pop: dict | None, lang: str = "en") -> str:
+    """The newsletter pop-up of the home page (config/home.json, popup): a <dialog> with a photo and one email
+    field. newsletter-popup.js opens it after_seconds after the page has loaded, never again after
+    'Continue' and not for snooze_days after 'No thanks'. 'Continue' hands the address to the newsletter page, which
+    asks for the rest and runs the usual double opt-in; the pop-up itself sends nothing anywhere."""
+    if not pop or not pop.get("enabled"):
+        return ""
+    L = lambda k: esc(loc(pop[k], lang))  # noqa: E731
+    img = f"{SITE_BASE}assets/img/{esc(pop.get('image') or 'newsletter/popup-lunch-from-above.jpg')}"
+    after = int(pop.get("after_seconds", 20))
+    days = int(pop.get("snooze_days", 30))
+    return f"""
+<dialog class="nlp" id="nl-popup" aria-labelledby="nlp-title" data-after="{after}" data-snooze="{days}">
+  <img class="nlp-photo" src="{img}" alt="{L('image_alt')}" loading="lazy" width="760" height="608">
+  <form class="nlp-body" action="newsletter/" method="get" novalidate>
+    <button class="nlp-x" type="button" data-nlp-close aria-label="{L('close')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p class="nlp-eyebrow">{L('eyebrow')}</p>
+    <h2 id="nlp-title" tabindex="-1" autofocus>{L('title')}</h2>
+    <p>{L('lead')}</p>
+    <label for="nlp-email">{L('email')}</label>
+    <div class="nlp-row"><input id="nlp-email" name="email" type="email" autocomplete="email" required placeholder="{L('placeholder')}"><button class="btn btn-primary" type="submit">{L('button')}</button></div>
+    <p class="nlp-note">{L('note')}</p>
+    <button class="nlp-no" type="button" data-nlp-close>{L('no_thanks')}</button>
+  </form>
+</dialog>"""
+
+
 def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: str = "en") -> str:
     """The hub's front door at /<lang>/: next three SFR and Innovation Group events, Pulse's top three of the
     week (shown only while Pulse serves the visitor: staff until it opens), the free 1:1 session with a
-    click-to-load Calendly calendar, Radicle and the newsletter. The language-neutral / forwards here and
-    sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
+    click-to-load Calendly calendar, quotes of members and partners, Radicle and the newsletter. The language-neutral /
+    forwards here and sends old events-list links (/?group=..&type=..&q=..) to /events/ (root_page)."""
     cfg = load_home() if cfg is None else cfg
     T = lambda k: tr(k, lang)  # noqa: E731
     up = "../"
@@ -928,8 +992,10 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     items = "".join(home_event(e, lang, up) for e in nxt) or f'<li class="empty">{T("no_events")}</li>'
     pulse_for = pulse_audience()
     hero, book, news = cfg["hero"], cfg["booking"], cfg["newsletter"]
+    hero_img = (f"{SITE_BASE}assets/img/{esc(hero['photo'])}" if hero.get("photo") else
+                f"{SITE_BASE}assets/img/ig-art/{esc(hero.get('image') or 'general-dark')}-wide.jpg")
     body = f"""
-<section class="hero hero-photo home-hero" style="--hero-img:url({SITE_BASE}assets/img/ig-art/{esc(hero.get('image') or 'general-dark')}-wide.jpg)">
+<section class="hero hero-photo home-hero{' is-photo' if hero.get('photo') else ''}" style="--hero-img:url({hero_img})">
   <div class="wrap">
     <p class="sfr-sub01 eyebrow">{ORG}</p>
     <h1>{esc(loc(hero['title'], lang))}</h1>
@@ -955,7 +1021,9 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     </section>
   </div>
 
-  {booking_block(book, up, more=True, lang=lang)}
+  {booking_block(book, up, more=True, lang=lang, photo=True)}
+
+  {testimonials_block(cfg.get("testimonials"), lang)}
 
   <div class="home-pair">
     <section class="pl-card pl-dark home-radicle" aria-labelledby="h-radicle">
@@ -972,11 +1040,11 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
       <a class="btn btn-secondary btn-sm" href="newsletter/" data-home="newsletter">{T('subscribe')}</a>
     </section>
   </div>
-</div>"""
+</div>{newsletter_popup(cfg.get("popup"), lang)}"""
     title = f"{ORG} hub" if lang == "en" else ORG
     from web.services import load as load_services
     about = load_services(lang=lang)["text"].get("about", {}).get("summary", "")
-    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js"),
+    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js", "testimonials.js"),
                  lang=lang, page="", jsonld=[organization_ld(members_claim(about))])
 
 
@@ -1489,13 +1557,17 @@ servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <p>The home, services, association, membership, members, team and imprint pages exist in German, French and English.
 The language you choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language
-next time. Besides your sign-in (see below), the hub stores only two other things in your browser, and neither leaves it:
-the open topic tabs of Radicle \u2013 Knowledge for the current browser session, and, while you connect an AI app to
-Radicle, that app's request for up to 20 minutes.</p>
+next time. Besides your sign-in (see below), the hub stores only three other things in your browser, and none leaves it:
+the open topic tabs of Radicle \u2013 Knowledge for the current browser session; while you connect an AI app to
+Radicle, that app's request for up to 20 minutes; and whether you have closed the newsletter pop-up of the home page
+(so that it stays away for 30 days) or gone on to the newsletter page (so that it does not come back). An email address
+typed into the pop-up is passed to the newsletter page within the browser session and deleted there at once; the pop-up
+sends nothing anywhere.</p>
 
 <h2>Usage counting</h2>
 <p>To learn which events and services interest visitors, the hub counts a few actions: page views,
-clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, the questions chosen,
+clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, whether the home
+page's newsletter pop-up was shown, used or closed, the questions chosen,
 services opened and buttons used on the services page, whether the 1:1 booking calendar was opened (home and services
 pages), searches and filters on the events list,
 clicks on the email and LinkedIn links of the team page and on the photos that open a staff member's profile (with the staff member's name, never an address), downloads of the
@@ -1595,8 +1667,8 @@ only to handle your application.</p>
 <p>Searches and Funding Finder requests are processed to show results and are not saved in the hub's
 database. The articles,
 projects and funding programmes come from public sources and from {ORG}'s own records. The projects come
-from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse and the public project
-pages of ZHAW and BFH; where these name a project lead or partner organisations, Radicle shows them as
+from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse, the public project
+pages of ZHAW, BFH and FiBL and the Federal Office for Agriculture's resource programme; where these name a project lead or partner organisations, Radicle shows them as
 published there.</p>
 
 <h2>Pulse</h2>

@@ -36,9 +36,9 @@ def pages():
 PAGES = pages()
 
 
-def visible(html: str) -> str:
+def visible(html: str, quotes: bool = True) -> str:
     soup = BeautifulSoup(html, "html.parser")
-    for t in soup(["script", "style", "svg"]):
+    for t in soup(["script", "style", "svg"] + ([] if quotes else ["blockquote"])):
         t.decompose()
     return " ".join(soup.get_text(" ").split())
 
@@ -47,7 +47,8 @@ def visible(html: str) -> str:
 def test_house_style(path):
     text = visible(PAGES[path])
     assert "—" not in text, "em dash"
-    assert not re.search(r"(?<![\w./@-])SFR(?![\w./-])", text), "abbreviation SFR"
+    # quotes of members and partners stay word for word, so only our own texts must spell out the name
+    assert not re.search(r"(?<![\w./@-])SFR(?![\w./-])", visible(PAGES[path], quotes=False)), "abbreviation SFR"
     assert not re.search("[\U0001F300-\U0001FAFF☀-➿]", text), "emoji"
     assert not re.search(r"\bEIT\b", text), "EIT mandates are over"
     if not path.startswith("en") and path != "privacy/":

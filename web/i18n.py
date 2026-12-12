@@ -86,6 +86,9 @@ UI: dict[str, dict[str, str]] = {
     "become_member": {"de": "Mitglied werden", "fr": "Devenir membre", "en": "Become a member"},
     "members_sign_in": {"de": "Mitglieder: anmelden", "fr": "Membres : se connecter", "en": "Members: sign in"},
     "subscribe": {"de": "Abonnieren", "fr": "S'abonner", "en": "Subscribe"},
+    # quotes of members and partners (moving band)
+    "tm_pause": {"de": "Anhalten", "fr": "Mettre en pause", "en": "Pause"},
+    "tm_play": {"de": "Weiterlaufen lassen", "fr": "Reprendre", "en": "Play"},
     # free 1:1 block
     "free_1on1": {"de": "Gratis 1:1-Gespräch", "fr": "Entretien 1:1 gratuit", "en": "Free 1:1 session"},
     "browse_services": {"de": "Oder alle unsere Services ansehen", "fr": "Ou parcourir tous nos services",

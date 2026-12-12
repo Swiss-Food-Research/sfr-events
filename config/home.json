@@ -1,5 +1,5 @@
 {
-  "_help": "Text and links of the hub home page (web/build.py home_page), in German, French and English. Every text has a de, fr and en version; a missing language falls back to English. hero.image: one of the Design System pictures in web/static/img/ig-art (name without -wide.jpg), e.g. farming, bioconversion, sustainable-nutrition, general-dark. A push republishes the site in about 10 minutes.",
+  "_help": "Text and links of the hub home page (web/build.py home_page), in German, French and English. Every text has a de, fr and en version; a missing language falls back to English. hero.photo: a photo under web/static/img (path from there, e.g. home/hero-afif-audience.jpg); without it, hero.image names one of the Design System visuals in web/static/img/ig-art (name without -wide.jpg), e.g. farming, general-dark. booking.photo: the photo at the top of the 1:1 calendar card on the home page (not on the services page). testimonials: quotes of members and partners, word for word in the original language (lang); a quote appears in the original on every language version; logo is a file in web/static/img/testimonials (Design System member logos) or empty. A push republishes the site in about 10 minutes. popup: the newsletter pop-up on the home page (texts, when it opens, how long it stays away after 'No thanks'); set enabled to false to switch it off.",
   "hero": {
     "image": "farming",
     "title": {
@@ -11,7 +11,8 @@
       "de": "Wir schlagen die Brücke zwischen Forschung, Start-ups und Industrie, damit Innovation entsteht.",
       "fr": "Nous jetons des ponts entre la recherche, les start-up et l'industrie pour que l'innovation voie le jour.",
       "en": "We bridge the gap between research, start-ups and industry to make innovation happen."
-    }
+    },
+    "photo": "home/hero-afif-audience.jpg"
   },
   "booking": {
     "url": "https://calendly.com/swissfoodreseach/1-1-meeting",
@@ -58,7 +59,8 @@
       "de": "45 Minuten. Gratis, für Mitglieder und Nichtmitglieder.",
       "fr": "45 minutes. Gratuit, pour membres et non-membres.",
       "en": "45 minutes. Free, for members and non-members."
-    }
+    },
+    "photo": "home/book-afif-floor-light.jpg"
   },
   "newsletter": {
     "title": {
@@ -70,6 +72,108 @@
       "de": "Nächste Treffen, Ausschreibungen und News aus dem Netzwerk, direkt in Ihr Postfach.",
       "fr": "Prochaines rencontres, appels à projets et nouvelles du réseau, dans votre boîte mail.",
       "en": "Upcoming meetings, calls for proposals and news from the network, in your inbox."
+    }
+  },
+  "testimonials": {
+    "kicker": {
+      "de": "Stimmen aus dem Netzwerk",
+      "fr": "Voix du réseau",
+      "en": "Voices from the network"
+    },
+    "title": {
+      "de": "Was Mitglieder und Partner sagen",
+      "fr": "Ce que disent nos membres et partenaires",
+      "en": "What members and partners say"
+    },
+    "items": [
+      {
+        "lang": "de",
+        "name": "Aylin Pamuk",
+        "role": "ZAYN Group",
+        "logo": "zayn-group.svg",
+        "org": "ZAYN Group",
+        "quote": "Die Zusammenarbeit mit Swiss Food Research ist für uns als junges Unternehmen sehr wertvoll. Besonders schätzen wir den unkomplizierten, persönlichen Austausch und den Zugang zu einem starken Netzwerk aus Forschung, Entwicklung und Industrie. Auch bei ganz unterschiedlichen Fragestellungen und neuen Ideen haben wir immer schnell eine ehrliche Einschätzung, hilfreiche Empfehlungen oder den passenden Kontakt bekommen. Bei unseren Projekten konnten dadurch bereits konkrete Kontakte und Kooperationen entstehen, die uns in der Produktentwicklung wirklich weitergebracht haben. Für uns ist Swiss Food Research deshalb nicht nur ein Netzwerk, sondern ein Partner, der Innovation sehr praxisnah begleitet."
+      },
+      {
+        "lang": "de",
+        "name": "Nicolas Bally",
+        "role": "Innovationsprojektleiter CALIX, SuSoS AG",
+        "logo": "susos.jpg",
+        "org": "SuSoS AG",
+        "quote": "Swiss Food Research öffnet Türen, die für ein junges Innovationsprojekt sonst schwer zugänglich wären. Dank SFR stehen wir mit CALIX heute im Austausch mit führenden Forschenden und Unternehmen der Schweizer Lebensmittelbranche. Besonders wertvoll ist für uns der Wissens- und Expertisentransfer: Aus den Workshops und dem direkten Austausch mit Fachleuten aus Hochschulen und Industrie nehmen wir Impulse mit, die unmittelbar in die Weiterentwicklung von CALIX einfliessen."
+      },
+      {
+        "lang": "en",
+        "name": "Carolina Medeiros Cotineau",
+        "role": "Owner, Komyt Energy",
+        "logo": "",
+        "org": "KOMYT Energy",
+        "quote": "‘The Innovation Catalyst Day’ organized by Swiss Food in January 2026 was instrumental in truly kickstarting our project. During that day, we learned about the Swiss ecosystem, built some connections, and identified potential partners to develop our recipes. We moved from a high-level concept to a concrete entrepreneurial project."
+      },
+      {
+        "lang": "de",
+        "name": "Christoph Brunschwiler",
+        "role": "Technologie- und Innovationsexperte, HTZ",
+        "logo": "hightech-zentrum-aargau.png",
+        "org": "Hightech Zentrum Aargau",
+        "quote": "Das AFIF 2026 hat Denkanstösse auch «out of the box» geliefert, die nachhallen. Das war eine der Zutaten, die den Networking-Teil wertvoll angereichert hat. Innovative Akteure der gesamten Wertschöpfungskette waren aktiv dabei. So können neue Verbindungen und Projektpartnerschaften entstehen. Hinter einem solchen Anlassformat steckt viel Arbeit – vielen Dank dem ganzen Swiss Food Research Team."
+      }
+    ]
+  },
+  "popup": {
+    "enabled": true,
+    "after_seconds": 20,
+    "snooze_days": 30,
+    "image": "newsletter/popup-lunch-from-above.jpg",
+    "image_alt": {
+      "de": "Mittagessen an Stehtischen am Agro Food Innovation Forum 2026, von oben",
+      "fr": "Déjeuner debout à l'Agro Food Innovation Forum 2026, vu d'en haut",
+      "en": "Lunch at standing tables at the Agro Food Innovation Forum 2026, seen from above"
+    },
+    "eyebrow": {
+      "de": "Newsletter",
+      "fr": "Newsletter",
+      "en": "Newsletter"
+    },
+    "title": {
+      "de": "Wissen, was im Netzwerk läuft.",
+      "fr": "Suivez ce qui se passe dans le réseau.",
+      "en": "Know what is happening in the network."
+    },
+    "lead": {
+      "de": "Nächste Treffen, Ausschreibungen und News aus der Schweizer Agro-Food-Innovation, direkt in Ihr Postfach.",
+      "fr": "Prochaines rencontres, appels à projets et nouvelles de l'innovation agroalimentaire suisse, dans votre boîte mail.",
+      "en": "Upcoming meetings, calls for proposals and news from Swiss agro-food innovation, in your inbox."
+    },
+    "email": {
+      "de": "E-Mail",
+      "fr": "E-mail",
+      "en": "Email"
+    },
+    "placeholder": {
+      "de": "name@organisation.ch",
+      "fr": "nom@organisation.ch",
+      "en": "name@organisation.ch"
+    },
+    "button": {
+      "de": "Weiter",
+      "fr": "Continuer",
+      "en": "Continue"
+    },
+    "note": {
+      "de": "Im nächsten Schritt ergänzen Sie Name und Organisation. Abmelden geht jederzeit.",
+      "fr": "À l'étape suivante, vous ajoutez votre nom et votre organisation. Désinscription possible à tout moment.",
+      "en": "In the next step you add your name and organisation. You can unsubscribe at any time."
+    },
+    "no_thanks": {
+      "de": "Nein danke",
+      "fr": "Non merci",
+      "en": "No thanks"
+    },
+    "close": {
+      "de": "Schliessen",
+      "fr": "Fermer",
+      "en": "Close"
     }
   }
 }

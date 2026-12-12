@@ -158,7 +158,9 @@
     snf: 'https://data.snf.ch/grants/grant/',
     regiosuisse: 'https://regiosuisse.ch/projekte/projektdatenbank?project-id=',
     zhaw: 'https://www.zhaw.ch/de/forschung/projekt/',
-    bfh: 'https://www.bfh.ch/de/forschung/forschungsprojekte/'
+    bfh: 'https://www.bfh.ch/de/forschung/forschungsprojekte/',
+    fibl: 'https://www.fibl.org/de/themen/projektdatenbank/projektitem/project/',
+    blw: 'https://www.blw.admin.ch/de/ressourcenprojekt-'
   };
   function projectUrl(src, id) {
     var key = str(src).toLowerCase() + ':' + id;
@@ -192,7 +194,7 @@
   }
   // #src:id  — also swallows a surrounding markdown-link wrapper "[#src:id](url)"
   // or the malformed "[#src:id] (url)" the model sometimes emits.
-  var RE_PROJ = /\[?#(aramis|snf|regiosuisse|zhaw|bfh):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)\]?(?:\s*\(([^)\s]*)\))?/gi;
+  var RE_PROJ = /\[?#(aramis|snf|regiosuisse|zhaw|bfh|fibl|blw):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)\]?(?:\s*\(([^)\s]*)\))?/gi;
   var RE_WIKI = /\[\[\s*([^\[\]]+?)\s*\]\]/g;
   // Linkify an ALREADY-ESCAPED string -> safe HTML (our hrefs are controlled).
   function linkifyEscaped(s) {
@@ -257,7 +259,7 @@
     texts.forEach(function (t) {
       if (t.parentNode && t.parentNode.closest && t.parentNode.closest('a, button, code, pre')) return;
       var v = t.nodeValue;
-      if (v.search(/#(aramis|snf|regiosuisse|zhaw|bfh):[0-9A-Za-z]/i) < 0 && v.indexOf('[[') < 0) return;
+      if (v.search(/#(aramis|snf|regiosuisse|zhaw|bfh|fibl|blw):[0-9A-Za-z]/i) < 0 && v.indexOf('[[') < 0) return;
       var holder = doc.createElement('span');
       holder.innerHTML = linkifyEscaped(esc(v));
       t.replaceWith(holder);

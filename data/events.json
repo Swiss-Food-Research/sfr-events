@@ -2943,6 +2943,19 @@
   "presentations": 0
  },
  {
+  "id": 369418,
+  "slug": "2027-03-10-technopark-zmorge",
+  "kind": "sfr",
+  "title": "Technopark Zmorge",
+  "date": "2027-03-10",
+  "year": 2027,
+  "location": null,
+  "url": null,
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 371,
   "slug": null,
   "kind": "external",
@@ -3027,6 +3040,19 @@
   "presentations": 0
  },
  {
+  "id": 369804,
+  "slug": "2027-06-03-technopark-zmorge",
+  "kind": "sfr",
+  "title": "Technopark Zmorge",
+  "date": "2027-06-03",
+  "year": 2027,
+  "location": null,
+  "url": null,
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 374,
   "slug": null,
   "kind": "external",
@@ -3035,6 +3061,32 @@
   "year": 2027,
   "location": "Messe Frankfurt, Ludwig-Erhard-Anlage 1, 60327 Frankfurt am Main, Germany",
   "url": "https://www.achema.de",
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
+  "id": 369805,
+  "slug": "2027-09-22-technopark-zmorge",
+  "kind": "sfr",
+  "title": "Technopark Zmorge",
+  "date": "2027-09-22",
+  "year": 2027,
+  "location": null,
+  "url": null,
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
+  "id": 369806,
+  "slug": "2027-11-24-technopark-zmorge",
+  "kind": "sfr",
+  "title": "Technopark Zmorge",
+  "date": "2027-11-24",
+  "year": 2027,
+  "location": null,
+  "url": null,
   "innovation_groups": [],
   "sessions": 0,
   "presentations": 0
