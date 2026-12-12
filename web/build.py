@@ -64,7 +64,8 @@ EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings,
 OG_IMAGE = "assets/img/logo-sfr-email.png"   # picture for shared links when a page has none of its own
 SOCIAL = ("https://www.linkedin.com/company/swissfoodresearch/", "https://www.instagram.com/swissfoodresearch/",
           "https://www.youtube.com/channel/UCAtchYUQoPyKYzRbEj5twRw")
-ORG_ID = f"{SITE_ORIGIN}{SITE_BASE}#organization"   # one id, so every page's data points to the same organisation
+ORG_ID = f"{SITE_ORIGIN}{SITE_BASE}#organization"
+ORG_URL = f"{SITE_ORIGIN}{SITE_BASE}de/"   # the root only forwards, so the German home page stands for the site   # one id, so every page's data points to the same organisation
 
 
 def ld_script(data: dict) -> str:
@@ -76,7 +77,7 @@ def ld_script(data: dict) -> str:
 
 def organization_ld(description: str = "") -> dict:
     """The association itself (home pages): name, address, logo and its profiles elsewhere."""
-    out = {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": f"{SITE_ORIGIN}{SITE_BASE}",
+    out = {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL,
            "logo": f"{SITE_ORIGIN}{SITE_BASE}{OG_IMAGE}", "email": CONTACT,
            "address": {"@type": "PostalAddress", "streetAddress": "Technoparkstrasse 1", "postalCode": "8005",
                        "addressLocality": "Zürich", "addressCountry": "CH"},
@@ -736,7 +737,7 @@ def service_page(k: str, data: dict | None = None, home: dict | None = None, lan
   {booking_block(home['booking'], up, lang=lang)}
 </div>"""
     ld = [{"@type": "Service", "name": x["title"], "description": x["blurb"], "serviceType": pillar, "url": own,
-           "provider": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": f"{SITE_ORIGIN}{SITE_BASE}"},
+           "provider": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL},
            "areaServed": {"@type": "Country", "name": "Switzerland"},
            "audience": {"@type": "Audience", "audienceType": x["audience"]}, "inLanguage": lang},
           {"@type": "BreadcrumbList", "itemListElement": [
@@ -1074,19 +1075,24 @@ def event_ld(e: dict, page_url: str) -> dict | None:
     from zoneinfo import ZoneInfo
     zurich = ZoneInfo("Europe/Zurich")
     stamp = lambda t: datetime.combine(e["date"], t, zurich).isoformat() if t else e["date"].isoformat()  # noqa: E731
-    online = bool(ONLINE.search(e["location"]) or e["location"].lower().startswith("http"))
+    loc = e["location"]
+    online = bool(ONLINE.search(loc) or loc.lower().startswith("http"))
+    place = re.sub(r"\s+", " ", re.sub(r"https?://\S+", "", ONLINE.sub("", loc))).strip(" ,;/()-")
+    mode = "OfflineEventAttendanceMode" if not online else ("MixedEventAttendanceMode" if place
+                                                              else "OnlineEventAttendanceMode")
+    where = ([{"@type": "Place", "name": place, "address": place}] if place else []) + \
+            ([{"@type": "VirtualLocation", "url": page_url}] if online else [])
     out = {"@type": "Event", "name": e["title"], "url": page_url, "startDate": stamp(e["start"]),
-           "eventAttendanceMode": "https://schema.org/" + ("OnlineEventAttendanceMode" if online
-                                                           else "OfflineEventAttendanceMode"),
+           "eventAttendanceMode": "https://schema.org/" + mode,
            "eventStatus": "https://schema.org/EventScheduled",
-           "location": ({"@type": "VirtualLocation", "url": page_url} if online else
-                        {"@type": "Place", "name": e["location"], "address": e["location"]}),
-           "organizer": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": f"{SITE_ORIGIN}{SITE_BASE}"},
+           "location": where[0] if len(where) == 1 else where,
+           "organizer": {"@type": "Organization", "@id": ORG_ID, "name": ORG, "url": ORG_URL},
            "inLanguage": "en"}
-    if e["end"]:
+    if e["start"] and e["end"]:
         out["endDate"] = stamp(e["end"])
     if (e["summary"] or "").strip():
-        out["description"] = e["summary"].strip()[:500]
+        text = re.sub(r"\s+", " ", e["summary"]).strip()
+        out["description"] = text if len(text) <= 500 else text[:500].rsplit(" ", 1)[0] + " ..."
     asset = primary_asset(e)
     if asset and asset not in IG_NO_PICTURE:
         out["image"] = f"{SITE_ORIGIN}{SITE_BASE}assets/img/ig/{asset}.webp"
@@ -1363,7 +1369,7 @@ def pulse_page() -> str:
   </section>
 </div>
 <noscript><p class="wrap">Pulse needs JavaScript.</p></noscript>"""
-    page = shell(f"Pulse | {ORG}", body, 1, path="pulse/", description=
+    page = shell(f"Pulse | {ORG}", body, 1, path="pulse/" if public else None, description=
                  "Pulse: what moved in Swiss and European agro-food, summarised in English with links to the originals.",
                  tab="pulse", scripts=("pulse.js",))
     if not public:
@@ -2337,7 +2343,7 @@ def sitemap_xml(out: Path) -> str:
     for f in sorted(out.rglob("index.html")):
         rel = f.parent.relative_to(out).as_posix()
         rel = "" if rel == "." else rel + "/"
-        if rel.startswith("assets/") or '<meta name="robots" content="noindex' in f.read_text():
+        if rel.startswith(("assets/", "knowledge/")) or '<meta name="robots" content="noindex' in f.read_text():
             continue
         paths.append(rel)
     have = set(paths)

@@ -964,7 +964,7 @@ def test_robots_sitemap_and_llms(tmp_path):
     root = f"{b.SITE_ORIGIN}{b.SITE_BASE}"
     for path in ("de/", "fr/services/coach/", "en/team/", "events/", "events/e3/", "privacy/"):
         assert f"<loc>{root}{path}</loc>" in sm, path
-    for path in ("stats/", "connect/", "services/"):                  # noindex and forwarding pages
+    for path in ("stats/", "connect/", "services/", "knowledge/"):                  # noindex and forwarding pages
         assert f"<loc>{root}{path}</loc>" not in sm, path
     assert f'hreflang="fr" href="{root}fr/services/coach/"' in sm and "<lastmod>" not in sm
     llms = (tmp_path / "s" / "llms.txt").read_text()
@@ -986,5 +986,12 @@ def test_structured_data_on_home_and_event_pages():
     assert f'<link rel="canonical" href="{b.SITE_ORIGIN}{b.SITE_BASE}events/e3/">' in page
     online = _ld(b.event_page(dict(e, location="Online (Zoom)"), date(2026, 11, 25)))[0]
     assert online["location"]["@type"] == "VirtualLocation"
+    assert online["eventAttendanceMode"].endswith("OnlineEventAttendanceMode")
+    mixed = _ld(b.event_page(dict(e, location="Agroscope, Posieux / Zoom"), date(2026, 11, 25)))[0]
+    assert mixed["eventAttendanceMode"].endswith("MixedEventAttendanceMode")
+    assert [x["@type"] for x in mixed["location"]] == ["Place", "VirtualLocation"]
+    assert mixed["location"][0]["name"] == "Agroscope, Posieux"
+    assert "endDate" not in _ld(b.event_page(dict(e, start=None), date(2026, 11, 25)))[0]
+    assert org["url"] == f"{b.SITE_ORIGIN}{b.SITE_BASE}de/"
     assert _ld(b.event_page(dict(e, location=None), date(2026, 11, 25))) == []    # no place, no markup
     assert '<script type="application/ld+json">{"@context":"https://schema.org","a":"<\\/script>"}' in b.ld_script({"a": "</script>"})
