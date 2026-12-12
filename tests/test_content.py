@@ -21,6 +21,8 @@ def pages():
     for lang in ("de", "fr", "en"):
         out[f"{lang}/"] = b.home_page([], TODAY, lang=lang)
         out[f"{lang}/services/"] = b.services_page(lang=lang)
+        for k in b.service_ids():
+            out[f"{lang}/services/{k}/"] = b.service_page(k, lang=lang)
         out[f"{lang}/association/"] = b.association_page(lang, members=276)
         out[f"{lang}/membership/"] = b.membership_page(lang)
         out[f"{lang}/members/"] = b.members_page(lang, TILES, 1)

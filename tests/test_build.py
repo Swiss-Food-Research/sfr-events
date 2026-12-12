@@ -926,3 +926,65 @@ def test_newsletter_page_form():
     # every multilingual page links to the newsletter page in the footer
     assert 'href="../../de/newsletter/">Newsletter</a>' in b.team_page("de")
     assert "newsletter/" in b.MULTI_PAGES
+
+
+# --------------------------------------------------------------------------- search engines and AI assistants (12 Dec 2026)
+
+def _ld(page: str) -> list[dict]:
+    return [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+
+
+def test_every_service_has_a_page_in_three_languages(tmp_path):
+    from datetime import date
+    b.build(tmp_path / "s", [], date(2026, 12, 12))
+    ids = b.service_ids()
+    assert len(ids) >= 10
+    for lang in ("de", "fr", "en"):
+        finder = (tmp_path / "s" / lang / "services" / "index.html").read_text()
+        for k in ids:
+            page = (tmp_path / "s" / lang / "services" / k / "index.html").read_text()
+            own = f"{b.SITE_ORIGIN}{b.SITE_BASE}{lang}/services/{k}/"
+            assert f'<link rel="canonical" href="{own}">' in page
+            assert f'hreflang="x-default" href="{b.SITE_ORIGIN}{b.SITE_BASE}services/{k}/"' in page
+            assert f'<h3 id="t-{k}"><a href="{k}/">' in finder          # the finder links to every page
+            svc, crumbs = _ld(page)
+            assert svc["@type"] == "Service" and svc["url"] == own and svc["provider"]["@id"] == b.ORG_ID
+            assert crumbs["itemListElement"][-1]["item"] == own
+        assert "location.replace" in (tmp_path / "s" / "services" / ids[0] / "index.html").read_text()
+
+
+def test_robots_sitemap_and_llms(tmp_path):
+    from datetime import date
+    b.build(tmp_path / "s", [_event(3, "ig", date(2026, 12, 3))], date(2026, 11, 25))
+    robots = (tmp_path / "s" / "robots.txt").read_text()
+    assert "User-agent: *\nAllow: /" in robots and "Disallow" not in robots
+    assert "User-agent: OAI-SearchBot" in robots and "User-agent: Claude-SearchBot" in robots
+    assert f"Sitemap: {b.SITE_ORIGIN}{b.SITE_BASE}sitemap.xml" in robots
+    sm = (tmp_path / "s" / "sitemap.xml").read_text()
+    root = f"{b.SITE_ORIGIN}{b.SITE_BASE}"
+    for path in ("de/", "fr/services/coach/", "en/team/", "events/", "events/e3/", "privacy/"):
+        assert f"<loc>{root}{path}</loc>" in sm, path
+    for path in ("stats/", "connect/", "services/"):                  # noindex and forwarding pages
+        assert f"<loc>{root}{path}</loc>" not in sm, path
+    assert f'hreflang="fr" href="{root}fr/services/coach/"' in sm and "<lastmod>" not in sm
+    llms = (tmp_path / "s" / "llms.txt").read_text()
+    assert llms.startswith("# Swiss Food Research") and f"{root}en/services/coach/" in llms
+    assert "—" not in llms
+
+
+def test_structured_data_on_home_and_event_pages():
+    from datetime import date, time
+    org = _ld(b.home_page([], date(2026, 12, 12), lang="de"))[0]
+    assert org["@type"] == "Organization" and org["@id"] == b.ORG_ID and org["address"]["postalCode"] == "8005"
+    assert any("linkedin.com" in x for x in org["sameAs"])
+    e = dict(_event(3, "ig", date(2026, 12, 3)), location="Agroscope, Posieux", start=time(9, 30), end=time(16, 0),
+             summary="A day on aquaculture.")
+    page = b.event_page(e, date(2026, 11, 25))
+    ld = _ld(page)[0]
+    assert ld["@type"] == "Event" and ld["startDate"] == "2026-12-03T09:30:00+01:00"
+    assert ld["endDate"] == "2026-12-03T16:00:00+01:00" and ld["location"]["@type"] == "Place"
+    assert f'<link rel="canonical" href="{b.SITE_ORIGIN}{b.SITE_BASE}events/e3/">' in page
+    online = _ld(b.event_page(dict(e, location="Online (Zoom)"), date(2026, 11, 25)))[0]
+    assert online["location"]["@type"] == "VirtualLocation"
+    assert _ld(b.event_page(dict(e, location=None), date(2026, 11, 25))) == []    # no place, no markup
+    assert '<script type="application/ld+json">{"@context":"https://schema.org","a":"<\\/script>"}' in b.ld_script({"a": "</script>"})

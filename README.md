@@ -4,7 +4,8 @@ The code behind the Swiss Food Research hub at hub.swissfoodresearch.ch.
 
 * **Home** (`/`): the next SFR and Innovation Group events, Pulse's top stories of the week,
   a free 1:1 session, Radicle and the newsletter.
-* **Services** (`/services/`): the SFR services, found by need, with a detail view per service.
+* **Services** (`/services/`): the SFR services, found by need, with a detail view per service and
+  a page of its own for each at `/<lang>/services/<id>/`.
 * **Events** (`/events/`): upcoming events, the archive back to 2015 and the presentation decks for
   members and participants. One page per event at `/events/<slug>/`.
 * **Radicle – Knowledge** (`/knowledge/`): topic articles, funded projects and a funding finder,
@@ -21,6 +22,10 @@ radicle and news from [Swiss-Food-Research/sfr-pulse](https://github.com/Swiss-F
 The public pages carry public content only. Presentations, Radicle and Pulse load after sign-in
 from Supabase functions that check each request against SFR membership and event registrations.
 No member or participant data is kept in this repository.
+
+Search engines and AI assistants find the public pages through `robots.txt`, `sitemap.xml` and
+`llms.txt`, written with every build; pages carry canonical links and schema.org data (organisation,
+services, events).
 
 The site loads nothing from third parties. A small counter records page views and clicks without
 cookies, IP addresses or email addresses; the [Privacy page](https://hub.swissfoodresearch.ch/privacy/)
