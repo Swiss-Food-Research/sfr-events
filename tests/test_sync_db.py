@@ -398,6 +398,23 @@ def test_pulse_cut_off_follows_the_finer_score(db):
         c.execute("update pulse.setting set value = '60' where key = 'min_score'")
 
 
+def test_pulse_links_to_the_public_site_not_a_staging_host(db):
+    with psycopg.connect(db, autocommit=True) as c:
+        c.execute("""
+          insert into public.news_items values
+            ('nf1', 'https://staging.foodaktuell.ch/2026/11/27/milch', 'Milch-Richtpreis sinkt', 'verified');
+          insert into pulse.items (id, origin, source_id, news_item_id, inbox_allowed, url, title, published_at,
+                                   summary_en, relevance, score, igs, scope) values
+            ('n:f1', 'inbox', 'foodaktuell.ch', 'nf1', true, 'https://staging.foodaktuell.ch/2026/11/27/milch',
+             'Milk price', now(), 'Milk price cut.', 5, 88, '{zgl}', 'swiss');
+        """)
+        stories = c.execute("select pulse.hub_stories(14)").fetchone()[0]
+        milk = next(s for s in stories if s["title"] == "Milch-Richtpreis sinkt")
+        assert milk["url"] == "https://www.foodaktuell.ch/2026/11/27/milch"
+        assert "staging." not in json.dumps(stories)
+        assert c.execute("select pulse.public_url('https://lid.ch/a')").fetchone()[0] == "https://lid.ch/a"
+        assert c.execute("select pulse.public_url(null)").fetchone()[0] is None
+
 def test_member_list_copy_and_build(db, tmp_path):
     """sync/members.py writes events.member_item; a second run within the week does nothing; the build
     reads it back into tiles."""
