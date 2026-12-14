@@ -1,14 +1,19 @@
-/* Radicle connector: the sign-in step. radicle-mcp/authorize sends people here with ?req=<signed request>.
+/* Connector pages (Radicle at /connect/, Pulse at /connect/pulse/): the sign-in step. The connector's
+   <fn>/authorize sends people here with ?req=<signed request>; the page's data attributes name the connector.
    They sign in with the hub login (app.js), see which app asks and where it returns, and allow or cancel.
-   connect.js then posts the request and the hub session to radicle-mcp/approve and follows the answer
+   connect.js then posts the request and the hub session to <fn>/approve and follows the answer
    back to the AI app. The request is kept in localStorage for 20 minutes so that it survives an email
    sign-in link that opens a new tab; it is removed when the connection is allowed or cancelled. */
 (function () {
   "use strict";
   var root = document.getElementById("connect");
   if (!root) return;
-  var KEY = "sfr-radicle-connect";
   var MCP = root.getAttribute("data-mcp");
+  var APP = root.getAttribute("data-app") || "radicle", NAME = root.getAttribute("data-name") || "Radicle";
+  var CAP = root.getAttribute("data-cap") || "200", WHO = root.getAttribute("data-who") || "members of Swiss Food Research";
+  var WHO_SHORT = root.getAttribute("data-who-short") || "a member address";
+  var READS = root.getAttribute("data-reads") || NAME;
+  var KEY = "sfr-" + APP + "-connect";
   var box = document.getElementById("cx-approve"), body = document.getElementById("cx-body"),
       title = document.getElementById("cx-title"), guide = document.getElementById("cx-guide");
   var KNOWN = /(^|\.)(claude\.ai|claude\.com|anthropic\.com|chatgpt\.com|openai\.com|mistral\.ai)$/i;
@@ -49,7 +54,7 @@
     store(null);
     title.textContent = "This request has expired";
     body.innerHTML = "<p>Connection requests are valid for 20 minutes. Start again from your AI app.</p>" +
-      '<p><a href="./">How to connect Radicle</a></p>';
+      '<p><a href="./">How to connect ' + esc(NAME) + "</a></p>";
     return;
   }
 
@@ -59,13 +64,13 @@
 
   function show(session, access) {
     if (busy) return;
-    title.textContent = "Connect Radicle to " + app;
+    title.textContent = "Connect " + NAME + " to " + app;
     var who = '<p class="cx-meta"><span>App</span><strong>' + esc(app) + "</strong></p>" +
       '<p class="cx-meta"><span>Returns to</span><strong>' + esc(host) + "</strong></p>" +
       (known ? "" : '<p class="form-message error">This return address is not one of the usual AI apps. ' +
         "Only continue if you started this connection yourself.</p>");
     if (!session) {
-      body.innerHTML = who + "<p>Sign in with your work address to let this app read Radicle for you.</p>" +
+      body.innerHTML = who + "<p>Sign in with your work address to let this app read " + esc(NAME) + " for you.</p>" +
         '<p class="cx-actions"><button type="button" class="btn btn-primary" id="cx-signin">Sign in</button>' +
         '<button type="button" class="btn btn-ghost" id="cx-cancel">Cancel</button></p>';
       document.getElementById("cx-signin").addEventListener("click", function () { if (window.SFR) window.SFR.openDialog(); });
@@ -75,8 +80,8 @@
     var email = (session.user && session.user.email) || "";
     var a = access && access.access;
     if (access && a !== "member" && a !== "staff") {
-      body.innerHTML = who + '<p class="form-message error">Radicle is for members of Swiss Food Research. ' + esc(email) +
-        " is not a member address. Sign out and sign in with your work address, or ask us at " +
+      body.innerHTML = who + '<p class="form-message error">' + esc(NAME) + " is for " + esc(WHO) + ". " + esc(email) +
+        " is not " + esc(WHO_SHORT) + ". Sign out and sign in with your work address, or ask us at " +
         '<a href="mailto:contact@swissfoodresearch.ch">contact@swissfoodresearch.ch</a>.</p>' +
         '<p class="cx-actions"><button type="button" class="btn btn-secondary" id="cx-out">Sign out</button>' +
         '<button type="button" class="btn btn-ghost" id="cx-cancel">Cancel</button></p>';
@@ -85,9 +90,9 @@
       return;
     }
     body.innerHTML = who + '<p class="cx-meta"><span>Signed in as</span><strong>' + esc(email) + "</strong></p>" +
-      "<p>" + esc(app) + " will be able to <strong>read</strong> Radicle's topic articles, research gaps, research projects and " +
-      "funding programmes for you. It cannot change anything. Each call is logged with your email address; you can make " +
-      "200 calls a day. You can disconnect at any time in the app.</p>" +
+      "<p>" + esc(app) + " will be able to <strong>read</strong> " + esc(READS) + " for you. It cannot change anything. " +
+      "Each call is logged with your email address; members can make " + esc(CAP) + " calls a day, staff have no limit. " +
+      "You can disconnect at any time in the app.</p>" +
       '<p class="cx-actions"><button type="button" class="btn btn-primary" id="cx-allow">Allow</button>' +
       '<button type="button" class="btn btn-ghost" id="cx-cancel">Cancel</button></p>';
     document.getElementById("cx-allow").addEventListener("click", function () { decide(session, false); });
@@ -106,7 +111,7 @@
         if (res.status === 200 && res.body.redirect) {
           store(null);
           title.textContent = deny ? "Cancelled" : "Connected";
-          body.innerHTML = "<p>" + (deny ? "Returning to " : "Radicle is connected. Returning to ") + esc(host) + " ...</p>" +
+          body.innerHTML = "<p>" + (deny ? "Returning to " : NAME + " is connected. Returning to ") + esc(host) + " ...</p>" +
             '<p class="muted">If nothing happens, go back to ' + esc(app) + " yourself.</p>";
           location.href = res.body.redirect;
           return;
@@ -115,8 +120,8 @@
         if (res.body.detail === "expired") { store(null); title.textContent = "This request has expired";
           body.innerHTML = "<p>Start again from your AI app.</p>"; return; }
         if (res.body.detail === "members_only") {
-          body.innerHTML = '<p class="form-message error">Radicle is for members of Swiss Food Research. ' + esc(res.body.email || "This address") +
-            " is not a member address. Sign in with your work address, or write to " +
+          body.innerHTML = '<p class="form-message error">' + esc(NAME) + " is for " + esc(WHO) + ". " + esc(res.body.email || "This address") +
+            " is not " + esc(WHO_SHORT) + ". Sign in with your work address, or write to " +
             '<a href="mailto:contact@swissfoodresearch.ch">contact@swissfoodresearch.ch</a>.</p>';
           return;
         }
