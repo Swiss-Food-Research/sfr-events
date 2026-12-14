@@ -1028,7 +1028,7 @@ def test_robots_sitemap_and_llms(tmp_path):
     root = f"{b.SITE_ORIGIN}{b.SITE_BASE}"
     for path in ("de/", "fr/services/coach/", "en/team/", "events/", "events/e3/", "privacy/"):
         assert f"<loc>{root}{path}</loc>" in sm, path
-    for path in ("stats/", "connect/", "services/", "knowledge/"):                  # noindex and forwarding pages
+    for path in ("stats/", "connect/", "connect/pulse/", "services/", "knowledge/"):                # noindex and forwarding pages
         assert f"<loc>{root}{path}</loc>" not in sm, path
     assert f'hreflang="fr" href="{root}fr/services/coach/"' in sm and "<lastmod>" not in sm
     llms = (tmp_path / "s" / "llms.txt").read_text()
@@ -1059,3 +1059,13 @@ def test_structured_data_on_home_and_event_pages():
     assert org["url"] == f"{b.SITE_ORIGIN}{b.SITE_BASE}de/"
     assert _ld(b.event_page(dict(e, location=None), date(2026, 11, 25))) == []    # no place, no markup
     assert '<script type="application/ld+json">{"@context":"https://schema.org","a":"<\\/script>"}' in b.ld_script({"a": "</script>"})
+
+
+def test_connect_pages_for_radicle_and_pulse():
+    r, p = b.connect_page(), b.connect_page("pulse")
+    assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/radicle-mcp"' in r and 'data-app="radicle"' in r
+    assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/pulse-mcp"' in p and 'data-app="pulse"' in p
+    assert "Use Pulse in your AI" in p and "Name it <strong>Pulse</strong>" in p and "Radicle" not in p
+    assert 'href="../../privacy/#pulse-connector"' in p and 'href="../privacy/#radicle-connector"' in r
+    assert '<meta name="robots" content="noindex">' in p
+    assert 'id="pulse-connector"' in b.privacy_page() and f"{b.PULSE_DAILY_CAP} calls for members" in b.privacy_page()

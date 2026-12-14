@@ -30,6 +30,8 @@ def pages():
         out[f"{lang}/imprint/"] = b.imprint_page(lang)
         out[f"{lang}/newsletter/"] = b.newsletter_page(lang)
     out["privacy/"] = b.privacy_page()
+    out["connect/"] = b.connect_page()
+    out["connect/pulse/"] = b.connect_page("pulse")
     return out
 
 
@@ -86,7 +88,7 @@ def test_every_text_in_three_languages():
 
 def test_internal_links_resolve():
     known = set(PAGES) | {"events/", "knowledge/", "pulse/", "", "services/", "association/", "membership/",
-                          "members/", "team/", "imprint/", "newsletter/", "stats/", "connect/"}
+                          "members/", "team/", "imprint/", "newsletter/", "stats/", "connect/", "connect/pulse/"}
     ids = {p: {e.get("id") for e in BeautifulSoup(h, "html.parser").find_all(id=True)} for p, h in PAGES.items()}
     for path, html in PAGES.items():
         base = Path("/") / path

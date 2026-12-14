@@ -49,6 +49,7 @@ SITE_BASE = os.environ.get("SITE_BASE", "/")   # path of the site root on its ho
 ORG = "Swiss Food Research"
 CONTACT = "contact@swissfoodresearch.ch"
 RADICLE_DAILY_CAP = 200   # keep in step with RADICLE_DAILY_CAP in supabase/functions/radicle-mcp
+PULSE_DAILY_CAP = 200     # keep in step with PULSE_DAILY_CAP in supabase/functions/pulse-mcp
 SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch")   # for hreflang links
 # Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
 # else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
@@ -1479,35 +1480,64 @@ def stats_page() -> str:
 
 # --------------------------------------------------------------------------- privacy
 
-PRIVACY_UPDATED = "7 December 2026"
+PRIVACY_UPDATED = "14 December 2026"
 
 
-def connect_page() -> str:
-    """Radicle connector: how to add it to an AI app, and the sign-in step of its OAuth flow.
-    radicle-mcp/authorize sends people here with ?req=<signed request>; connect.js signs them in
-    with the hub login and posts the session to radicle-mcp/approve. Not linked from the menu."""
-    url = f"{SUPABASE_URL}/functions/v1/radicle-mcp"
+# Connector pages: per connector the edge function, how it is named and what it reads. /connect/ is Radicle's
+# (kept at that address because people already use it), /connect/pulse/ is Pulse's.
+CONNECTORS = {
+    "radicle": {
+        "fn": "radicle-mcp", "name": "Radicle", "path": "connect/", "tab": "knowledge",
+        "eyebrow": "Radicle for members", "cap": RADICLE_DAILY_CAP, "privacy": "radicle-connector",
+        "who": "members of Swiss Food Research", "who_short": "a member address",
+        "reads": "Radicle's topic articles, research gaps, research projects and funding programmes",
+        "lead": """Radicle connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
+    search Radicle's topic articles, research gaps, Swiss research projects and funding programmes and cite them in its answers.
+    It can narrow projects by funder, institution, year and budget, for example "Innosuisse projects at ZHAW since 2020".
+    Radicle is for members of {org}: you sign in with your work address, as on the Knowledge tab.""",
+        "typical": "A typical research question uses five to ten.",
+    },
+    "pulse": {
+        "fn": "pulse-mcp", "name": "Pulse", "path": "connect/pulse/", "tab": "pulse",
+        "eyebrow": "Pulse in your AI", "cap": PULSE_DAILY_CAP, "privacy": "pulse-connector",
+        "who": "Swiss Food Research staff and members", "who_short": "an address that may read Pulse",
+        "reads": "the news stories Pulse shows, with their summaries, sources and links",
+        "lead": """Pulse connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
+    read the stories Pulse shows: the latest news, a search for a company, technology or regulation, and what is moving for each
+    Innovation Group, always with the source and the link to the original report. Ask it, for example, "What happened in
+    packaging this week?". You sign in with your work address, as on the Pulse tab; whoever can read Pulse on the hub can connect it.""",
+        "typical": "A typical question uses one to three.",
+    },
+}
+
+
+def connect_page(app: str = "radicle") -> str:
+    """A connector's page: how to add it to an AI app, and the sign-in step of its OAuth flow.
+    <fn>/authorize sends people here with ?req=<signed request>; connect.js signs them in with the hub
+    login and posts the session to <fn>/approve. Not linked from the menu."""
+    c = CONNECTORS[app]
+    name, depth = c["name"], c["path"].count("/")
+    up = "../" * depth
+    url = f"{SUPABASE_URL}/functions/v1/{c['fn']}"
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
-  <p class="sfr-sub01 eyebrow">Radicle for members</p>
-  <h1>Use Radicle in your AI</h1>
+  <p class="sfr-sub01 eyebrow">{c["eyebrow"]}</p>
+  <h1>Use {name} in your AI</h1>
 </div></section>
-<div class="wrap block cx" id="connect" data-mcp="{esc(url)}">
+<div class="wrap block cx" id="connect" data-mcp="{esc(url)}" data-app="{esc(app)}" data-name="{esc(name)}"
+     data-cap="{c["cap"]}" data-who="{esc(c["who"])}" data-who-short="{esc(c["who_short"])}" data-reads="{esc(c["reads"])}">
   <section class="cx-approve" id="cx-approve" hidden aria-live="polite">
-    <h2 id="cx-title">Connect Radicle</h2>
+    <h2 id="cx-title">Connect {name}</h2>
     <div id="cx-body"></div>
   </section>
   <div class="cx-guide" id="cx-guide">
-    <p class="lead">Radicle connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
-    search Radicle's topic articles, research gaps, Swiss research projects and funding programmes and cite them in its answers.
-    It can narrow projects by funder, institution, year and budget, for example "Innosuisse projects at ZHAW since 2020".
-    Radicle is for members of {ORG}: you sign in with your work address, as on the Knowledge tab.</p>
+    <p class="lead">{c["lead"].format(org=ORG)}</p>
     <h2>Connector address</h2>
     <div class="cx-url"><code id="cx-url">{esc(url)}</code><button type="button" class="btn btn-secondary btn-sm" id="cx-copy">Copy</button></div>
     <h2>Claude</h2>
     <ol>
       <li>Open <strong>Customize &gt; Connectors</strong>, select <strong>+</strong>, then <strong>Add custom connector</strong>.</li>
-      <li>Name it <strong>Radicle</strong>, paste the connector address and select <strong>Add</strong>.</li>
+      <li>Name it <strong>{name}</strong>, paste the connector address and select <strong>Add</strong>.</li>
       <li>Select <strong>Connect</strong> and sign in with your work address on the page that opens.</li>
     </ol>
     <p class="muted">On Claude Team and Enterprise plans an Owner adds the connector for the organisation first; members then select Connect.
@@ -1516,7 +1546,7 @@ def connect_page() -> str:
     <ol>
       <li>Open <strong>Settings &gt; Apps &amp; Connectors &gt; Advanced settings</strong> and turn on <strong>Developer mode</strong>
       (on Business and Enterprise plans an admin may need to allow it).</li>
-      <li>Select <strong>Create</strong>, name it <strong>Radicle</strong>, paste the connector address and choose <strong>OAuth</strong>.</li>
+      <li>Select <strong>Create</strong>, name it <strong>{name}</strong>, paste the connector address and choose <strong>OAuth</strong>.</li>
       <li>Sign in with your work address on the page that opens.</li>
     </ol>
     <h2>Other apps</h2>
@@ -1524,15 +1554,15 @@ def connect_page() -> str:
     sign in when asked.</p>
     <h2>Good to know</h2>
     <ul>
-      <li>Radicle only reads: your AI cannot change anything.</li>
-      <li>Each member can make {RADICLE_DAILY_CAP} Radicle calls a day; {ORG} staff have no daily limit. A typical research question uses five to ten.</li>
-      <li>Each call is logged with your email address, as described in our <a href="../privacy/#radicle-connector">privacy notes</a>.</li>
+      <li>{name} only reads: your AI cannot change anything.</li>
+      <li>Each member can make {c["cap"]} {name} calls a day; {ORG} staff have no daily limit. {c["typical"]}</li>
+      <li>Each call is logged with your email address, as described in our <a href="{up}privacy/#{c["privacy"]}">privacy notes</a>.</li>
       <li>Questions: <a href="mailto:{CONTACT}">{CONTACT}</a>.</li>
     </ul>
   </div>
 </div>"""
-    return shell(f"Use Radicle in your AI | {ORG}", body, 1, "Connect Radicle to Claude, ChatGPT or another AI app.",
-                 tab="knowledge", scripts=("connect.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+    return shell(f"Use {name} in your AI | {ORG}", body, depth, f"Connect {name} to Claude, ChatGPT or another AI app.",
+                 tab=c["tab"], scripts=("connect.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
 
 
 def privacy_page() -> str:
@@ -1600,6 +1630,14 @@ organisation, the tool used and the time, so that we can enforce the daily limit
 misuse and see which parts of Radicle members use. The log does not contain what you ask your AI or Radicle's
 answers. It is deleted after 13 months, and only {ORG} staff can see it. Your questions and the answers are
 processed by the provider of your AI app under its own terms.</p>
+
+<h2 id="pulse-connector">Pulse in your AI app</h2>
+<p>Whoever may read Pulse on the hub can also connect it to Claude, ChatGPT or another AI app (an MCP connector). Sign-in
+and access work as for Radicle: the app receives its own access, valid for eight hours and renewed for up to 30 days
+while you may still read Pulse. Each call the app makes to Pulse is logged with your email address, the domain of your
+organisation, the tool used and the time, so that we can enforce the daily limit of {PULSE_DAILY_CAP} calls for members (staff
+have none), trace misuse and see how Pulse is used. The log does not contain what you ask your AI or Pulse's answers.
+It is deleted after 13 months, and only {ORG} staff can see it. The connector does not show who voted for a story.</p>
 
 <h2>Presentations</h2>
 <p>Presentations stay on the SharePoint site of {ORG}. When you open one, the hub checks whether you may:
@@ -1683,7 +1721,7 @@ Anthropic's commercial terms.</p>
 
 <h2>Where data is kept</h2>
 <p>The hub's database and functions run on Supabase, in its Zurich data centre: sign-ins, the usage counts, the
-access logs of presentations, association documents and the Radicle connector, Pulse votes, the copies of the
+access logs of presentations, association documents and the Radicle and Pulse connectors, Pulse votes, the copies of the
 member list with logos, of registrations and of steering boards, and the index of documents. Event data comes from
 monday.com. Presentations and the association's documents are held in Microsoft SharePoint. Like any web service, Supabase keeps
 technical request logs for a few days, which can include IP addresses and the addresses of the
@@ -2506,6 +2544,8 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "pulse" / "index.html").write_text(pulse_page())
     (out / "connect").mkdir()
     (out / "connect" / "index.html").write_text(connect_page())
+    (out / "connect" / "pulse").mkdir()
+    (out / "connect" / "pulse" / "index.html").write_text(connect_page("pulse"))
     (out / "stats").mkdir()
     (out / "stats" / "index.html").write_text(stats_page())
     (out / "privacy").mkdir()
