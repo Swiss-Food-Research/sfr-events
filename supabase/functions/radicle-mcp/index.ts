@@ -7,7 +7,8 @@
 // email domain, or staff; participants and free-mail addresses are refused) and returns a one-time code.
 // This function then issues its own tokens (access 8 h, refresh 30 days, access re-checked on renewal).
 //
-// Every tool call goes through knowledge.mcp_take: access check, 200 calls per person per day, log.
+// Every tool call goes through knowledge.mcp_take: access check, 200 calls per person per day (staff
+// uncapped since 14 December 2026), log.
 // The read queries mirror supabase/functions/knowledge (same tables, same results as the Knowledge tab).
 // radicle_search also filters projects by funder, institution, year and budget (filters.ts).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
