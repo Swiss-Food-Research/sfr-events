@@ -1525,7 +1525,7 @@ def connect_page() -> str:
     <h2>Good to know</h2>
     <ul>
       <li>Radicle only reads: your AI cannot change anything.</li>
-      <li>Each person can make {RADICLE_DAILY_CAP} Radicle calls a day. A typical research question uses five to ten.</li>
+      <li>Each member can make {RADICLE_DAILY_CAP} Radicle calls a day; {ORG} staff have no daily limit. A typical research question uses five to ten.</li>
       <li>Each call is logged with your email address, as described in our <a href="../privacy/#radicle-connector">privacy notes</a>.</li>
       <li>Questions: <a href="mailto:{CONTACT}">{CONTACT}</a>.</li>
     </ul>
@@ -1596,7 +1596,7 @@ To delete your account, write to us.</p>
 <p>Members can connect Radicle to Claude, ChatGPT or another AI app (an MCP connector). You sign in with the hub
 login; the app then receives its own access, valid for eight hours and renewed for up to 30 days while you
 remain a member. Each call the app makes to Radicle is logged with your email address, the domain of your
-organisation, the tool used and the time, so that we can enforce the daily limit of {RADICLE_DAILY_CAP} calls, trace
+organisation, the tool used and the time, so that we can enforce the daily limit of {RADICLE_DAILY_CAP} calls for members (staff have none), trace
 misuse and see which parts of Radicle members use. The log does not contain what you ask your AI or Radicle's
 answers. It is deleted after 13 months, and only {ORG} staff can see it. Your questions and the answers are
 processed by the provider of your AI app under its own terms.</p>
