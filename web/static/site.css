@@ -765,10 +765,9 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 
 .pl-wrap { margin-top: 0; }
 .np-nav { display: flex; align-items: center; gap: var(--space-4); border-bottom: 1px solid var(--border-subtle); padding: 6px 0; margin-bottom: var(--space-5); }
-.np-nav-links { display: flex; align-items: center; gap: var(--space-4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin;
-  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent); mask-image: linear-gradient(to right, #000 92%, transparent); }
-.np-scope, .np-igs { display: flex; flex: none; gap: var(--space-3); }
-.np-igs { padding-right: var(--space-8); }
+.np-nav-links { display: flex; align-items: center; gap: var(--space-4); flex: 1; min-width: 0; }
+.np-scope { display: flex; flex: none; gap: var(--space-3); }
+.np-igsel { flex: 0 1 260px; min-width: 0; padding: 5px 8px; font-size: var(--text-xs); text-overflow: ellipsis; }
 .np-scope { padding-right: var(--space-4); border-right: 1px solid var(--border-subtle); }
 .np-link { font: inherit; font-size: var(--text-xs); background: none; border: 0; padding: 4px 0; color: var(--text-body); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
 .np-link:hover { color: var(--text-heading); }
