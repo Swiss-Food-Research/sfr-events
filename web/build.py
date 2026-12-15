@@ -146,13 +146,13 @@ def load(conn) -> list[dict]:
         cur.execute("""
             select e.id, e.slug, e.kind, e.ig_id, coalesce(e.title_en, e.title_src),
                    coalesce(e.summary_en, e.summary_src), e.event_date, e.event_year,
-                   e.start_time, e.end_time, e.location, e.signup_url, e.source
+                   e.start_time, e.end_time, e.location, e.signup_url, e.source, e.canton
             from events.event e
             where e.published and e.removed_at is null
               and (e.event_date is not null or e.event_year is not null)""")
         events = [dict(id=r[0], slug=r[1], kind=r[2], ig=r[3], title=r[4], summary=r[5], date=r[6],
                        year=r[7] or (r[6].year if r[6] else None), start=r[8], end=r[9],
-                       location=r[10], url=r[11], source=r[12], sessions=[], decks=[], igs=set())
+                       location=r[10], url=r[11], source=r[12], canton=r[13], sessions=[], decks=[], igs=set())
                   for r in cur.fetchall()]
         by_id = {e["id"]: e for e in events}
 
@@ -1135,6 +1135,41 @@ def attending_block(a: "att.Attending | None", wall: dict) -> str:
     </section>"""
 
 
+# --------------------------------------------------------------------------- canton partner logo
+
+CANTON_FILE = ROOT.parent / "config" / "canton_partners.json"
+
+
+def canton_partners() -> dict:
+    return json.loads(CANTON_FILE.read_text(encoding="utf-8"))
+
+
+def event_canton(e: dict, cfg: dict) -> str | None:
+    """Canton whose partner logo the event's page carries: set by slug in the settings file, else the
+    canton of the map pin on monday (stored by the sync). Only SFR and Innovation Group events
+    (cfg 'kinds'); partner events never."""
+    if not cfg.get("enabled") or e["kind"] not in cfg.get("kinds", ("sfr", "ig")):
+        return None
+    by_slug = cfg.get("events") or {}
+    kt = by_slug[e["slug"]] if e.get("slug") in by_slug else e.get("canton")
+    return kt if kt in (cfg.get("partners") or {}) else None
+
+
+def canton_block(e: dict, cfg: dict | None = None) -> str:
+    cfg = canton_partners() if cfg is None else cfg
+    kt = event_canton(e, cfg)
+    if not kt:
+        return ""
+    p = cfg["partners"][kt]
+    img = f'<img src="{SITE_BASE}assets/img/partners/{esc(p["logo"])}" alt="{esc(p["name"])}" loading="lazy">'
+    if p.get("url"):
+        img = f'<a href="{esc(p["url"])}" rel="noopener" target="_blank">{img}</a>'
+    return f"""<section class="canton-partner" aria-labelledby="cp-h" data-canton="{kt}">
+      <h2 class="cp-head" id="cp-h">{esc(cfg.get("heading") or "Supported by")}</h2>
+      <p class="cp-logo">{img}</p>
+    </section>"""
+
+
 # --------------------------------------------------------------------------- event page
 
 def event_ld(e: dict, page_url: str) -> dict | None:
@@ -1271,6 +1306,7 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
     <dl class="facts">{facts_html}</dl>
     {register}
     <button type="button" class="btn btn-ghost btn-sm share" data-share>Copy link to this event</button>
+    {canton_block(e)}
     {attending_block(attending, wall or {}) if upcoming else ""}
   </aside>
 </div>"""

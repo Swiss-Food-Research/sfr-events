@@ -26,6 +26,7 @@ from psycopg.types.json import Jsonb
 
 from . import knowledge, translate
 from .monday import ATTENDEES_BOARD, Monday
+from web.cantons import canton_at
 from .rules import (
     Candidate, detect_igs, is_published, kind_for_group, match_group, meeting_igs,
     parse_group_title, pick_slot_event, slot_number, text_hash,
@@ -145,17 +146,17 @@ def sync_events(cur, events, report):
         cur.execute(
             """
             insert into events.event (source, monday_item_id, monday_group, kind, ig_id, title_src,
-                summary_src, event_date, event_year, start_time, end_time, location, signup_url,
+                summary_src, event_date, event_year, start_time, end_time, location, canton, signup_url,
                 website_status, published, text_hash, synced_at, removed_at)
             values ('monday', %(id)s, %(group)s, %(kind)s, %(ig)s, %(title)s, %(summary)s, %(date)s,
                 %(year)s,
-                %(start)s, %(end)s, %(loc)s, %(url)s, %(status)s, %(pub)s, %(hash)s, now(), null)
+                %(start)s, %(end)s, %(loc)s, %(canton)s, %(url)s, %(status)s, %(pub)s, %(hash)s, now(), null)
             on conflict (monday_item_id) do update set
                 monday_group = excluded.monday_group, kind = excluded.kind, ig_id = excluded.ig_id,
                 title_src = excluded.title_src, summary_src = excluded.summary_src,
                 event_date = excluded.event_date, event_year = excluded.event_year,
                 start_time = excluded.start_time,
-                end_time = excluded.end_time, location = excluded.location,
+                end_time = excluded.end_time, location = excluded.location, canton = excluded.canton,
                 signup_url = excluded.signup_url, website_status = excluded.website_status,
                 published = excluded.published, text_hash = excluded.text_hash,
                 synced_at = now(), removed_at = null
@@ -164,7 +165,7 @@ def sync_events(cur, events, report):
             dict(id=e.monday_item_id, group=e.group_title, kind=kind, ig=igs[0] if igs else None,
                  title=e.name, summary=e.summary, date=e.event_date,
                  year=e.event_date.year if e.event_date else None, start=e.start_time,
-                 end=e.end_time, loc=e.location, url=e.signup_url, status=e.website_status,
+                 end=e.end_time, loc=e.location, canton=canton_at(e.lat, e.lng), url=e.signup_url, status=e.website_status,
                  pub=is_published(kind, e.event_date, e.website_status), hash=thash),
         )
         event_id = cur.fetchone()[0]

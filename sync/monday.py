@@ -45,6 +45,8 @@ class Event:
     signup_url: str | None
     website_status: str | None
     sessions: list[Session] = field(default_factory=list)
+    lat: float | None = None          # Google Maps pin of the location column
+    lng: float | None = None
 
 
 @dataclass
@@ -154,6 +156,8 @@ class Monday:
             signup_url=_link(cv.get("link_mm1k2xn3")),
             website_status=(cv.get("color_mm6k7es5", {}).get("text") or None),
             sessions=sessions,
+            lat=_coord(cv.get("standort__1"), "lat"),
+            lng=_coord(cv.get("standort__1"), "lng"),
         )
 
     # ------------------------------------------------------------------ attendees
@@ -234,3 +238,11 @@ def _link(col: dict | None) -> str | None:
         if part.startswith("http"):
             return part.strip()
     return None
+
+
+def _coord(col: dict | None, key: str) -> float | None:
+    """Latitude or longitude of a monday location column's pin; None when there is no pin."""
+    try:
+        return float(json.loads((col or {}).get("value") or "{}").get(key))
+    except (TypeError, ValueError):
+        return None
