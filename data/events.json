@@ -2859,9 +2859,22 @@
   "presentations": 0
  },
  {
+  "id": 374463,
+  "slug": "2027-01-19-innovation-booster-fff-open-exploration-workshop-fribourg",
+  "kind": "sfr",
+  "title": "Innovation Booster FFF Open Exploration Workshop - Fribourg",
+  "date": "2027-01-19",
+  "year": 2027,
+  "location": "Bluefactory Fribourg-Freiburg SA, Passage du Cardinal, Freiburg, Schweiz",
+  "url": null,
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 456060,
   "slug": "2027-01-19-open-exploration-workshop-innovation-booster-future-food-far",
-  "kind": "ig",
+  "kind": "sfr",
   "title": "Open Exploration Workshop - Innovation Booster Future Food Farming",
   "date": "2027-01-19",
   "year": 2027,
