@@ -40,7 +40,6 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from sync.run import db_params  # noqa: E402
 from web import attending as att  # noqa: E402
-from web import cantons  # noqa: E402
 from web import members as mem  # noqa: E402
 from web.i18n import DEFAULT_LANG, HTML_LANG, LANGS, js_strings, loc, tr  # noqa: E402
 
@@ -147,13 +146,13 @@ def load(conn) -> list[dict]:
         cur.execute("""
             select e.id, e.slug, e.kind, e.ig_id, coalesce(e.title_en, e.title_src),
                    coalesce(e.summary_en, e.summary_src), e.event_date, e.event_year,
-                   e.start_time, e.end_time, e.location, e.signup_url, e.source
+                   e.start_time, e.end_time, e.location, e.signup_url, e.source, e.canton
             from events.event e
             where e.published and e.removed_at is null
               and (e.event_date is not null or e.event_year is not null)""")
         events = [dict(id=r[0], slug=r[1], kind=r[2], ig=r[3], title=r[4], summary=r[5], date=r[6],
                        year=r[7] or (r[6].year if r[6] else None), start=r[8], end=r[9],
-                       location=r[10], url=r[11], source=r[12], sessions=[], decks=[], igs=set())
+                       location=r[10], url=r[11], source=r[12], canton=r[13], sessions=[], decks=[], igs=set())
                   for r in cur.fetchall()]
         by_id = {e["id"]: e for e in events}
 
@@ -1146,12 +1145,13 @@ def canton_partners() -> dict:
 
 
 def event_canton(e: dict, cfg: dict) -> str | None:
-    """Canton whose partner logo the event's page carries: set by slug in the settings file, else read
-    from the place. Only SFR and Innovation Group events (cfg 'kinds'); partner events never."""
+    """Canton whose partner logo the event's page carries: set by slug in the settings file, else the
+    canton of the map pin on monday (stored by the sync). Only SFR and Innovation Group events
+    (cfg 'kinds'); partner events never."""
     if not cfg.get("enabled") or e["kind"] not in cfg.get("kinds", ("sfr", "ig")):
         return None
     by_slug = cfg.get("events") or {}
-    kt = by_slug[e["slug"]] if e.get("slug") in by_slug else cantons.canton_of(e["location"])
+    kt = by_slug[e["slug"]] if e.get("slug") in by_slug else e.get("canton")
     return kt if kt in (cfg.get("partners") or {}) else None
 
 

@@ -1,13 +1,20 @@
 {
-  "_help": "Partner logo of a canton on the pages of SFR and Innovation Group events held in that canton, in the right-hand column. The canton is read from the event's place on monday (postcode, else place or municipality name). 'partners': canton code to name and logo (file in web/static/img/partners, from the SFR Design System 2026). 'events': event slug (the part of the page address after /events/) to a canton code, or null for no logo, for places the hub cannot place or places wrongly. 'enabled': false switches all canton logos off.",
+  "_help": "Partner logo of a canton on the pages of SFR and Innovation Group events held in that canton, in the right-hand column. The canton comes from the map pin of the event's place on monday (Events Planung, column Standort), read by the sync. 'partners': canton code to name and logo (file in web/static/img/partners, from the SFR Design System 2026). 'events': event slug (the part of the page address after /events/) to a canton code, or null for no logo, to overrule the pin. 'enabled': false switches all canton logos off.",
   "enabled": true,
   "heading": "Supported by",
-  "kinds": ["sfr", "ig"],
+  "kinds": [
+    "sfr",
+    "ig"
+  ],
   "partners": {
-    "ZH": {"name": "Kanton Zürich, Volkswirtschaftsdirektion, Amt für Wirtschaft", "logo": "kanton-zuerich.png"},
-    "BE": {"name": "Standortförderung Kanton Bern", "logo": "kanton-bern.jpg"}
+    "ZH": {
+      "name": "Kanton Zürich, Volkswirtschaftsdirektion, Amt für Wirtschaft",
+      "logo": "kanton-zuerich.png"
+    },
+    "BE": {
+      "name": "Standortförderung Kanton Bern",
+      "logo": "kanton-bern.jpg"
+    }
   },
-  "events": {
-    "2027-04-29-60th-cocoa-chocolate": "ZH"
-  }
+  "events": {}
 }
