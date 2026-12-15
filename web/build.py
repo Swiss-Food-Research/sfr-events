@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from sync.run import db_params  # noqa: E402
 from web import attending as att  # noqa: E402
+from web import cantons  # noqa: E402
 from web import members as mem  # noqa: E402
 from web.i18n import DEFAULT_LANG, HTML_LANG, LANGS, js_strings, loc, tr  # noqa: E402
 
@@ -1135,6 +1136,40 @@ def attending_block(a: "att.Attending | None", wall: dict) -> str:
     </section>"""
 
 
+# --------------------------------------------------------------------------- canton partner logo
+
+CANTON_FILE = ROOT.parent / "config" / "canton_partners.json"
+
+
+def canton_partners() -> dict:
+    return json.loads(CANTON_FILE.read_text(encoding="utf-8"))
+
+
+def event_canton(e: dict, cfg: dict) -> str | None:
+    """Canton whose partner logo the event's page carries: set by slug in the settings file, else read
+    from the place. Only SFR and Innovation Group events (cfg 'kinds'); partner events never."""
+    if not cfg.get("enabled") or e["kind"] not in cfg.get("kinds", ("sfr", "ig")):
+        return None
+    by_slug = cfg.get("events") or {}
+    kt = by_slug[e["slug"]] if e.get("slug") in by_slug else cantons.canton_of(e["location"])
+    return kt if kt in (cfg.get("partners") or {}) else None
+
+
+def canton_block(e: dict, cfg: dict | None = None) -> str:
+    cfg = canton_partners() if cfg is None else cfg
+    kt = event_canton(e, cfg)
+    if not kt:
+        return ""
+    p = cfg["partners"][kt]
+    img = f'<img src="{SITE_BASE}assets/img/partners/{esc(p["logo"])}" alt="{esc(p["name"])}" loading="lazy">'
+    if p.get("url"):
+        img = f'<a href="{esc(p["url"])}" rel="noopener" target="_blank">{img}</a>'
+    return f"""<section class="canton-partner" aria-labelledby="cp-h" data-canton="{kt}">
+      <h2 class="cp-head" id="cp-h">{esc(cfg.get("heading") or "Supported by")}</h2>
+      <p class="cp-logo">{img}</p>
+    </section>"""
+
+
 # --------------------------------------------------------------------------- event page
 
 def event_ld(e: dict, page_url: str) -> dict | None:
@@ -1271,6 +1306,7 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
     <dl class="facts">{facts_html}</dl>
     {register}
     <button type="button" class="btn btn-ghost btn-sm share" data-share>Copy link to this event</button>
+    {canton_block(e)}
     {attending_block(attending, wall or {}) if upcoming else ""}
   </aside>
 </div>"""

@@ -1069,3 +1069,41 @@ def test_connect_pages_for_radicle_and_pulse():
     assert 'href="../../privacy/#pulse-connector"' in p and 'href="../privacy/#radicle-connector"' in r
     assert '<meta name="robots" content="noindex">' in p
     assert 'id="pulse-connector"' in b.privacy_page() and f"{b.PULSE_DAILY_CAP} calls for members" in b.privacy_page()
+
+
+def test_canton_is_read_from_the_place():
+    from web.cantons import canton_of
+    assert canton_of("Technopark Zürich, Technoparkstrasse 1, 8005 Zürich") == "ZH"
+    assert canton_of("Givaudan International SA, Kemptpark, Kemptthal, Schweiz") == "ZH"
+    assert canton_of("ETH Zurich: World Food System Center, Weinbergstrasse, Zürich, Schweiz") == "ZH"
+    assert canton_of("Campus Liebefeld, Schwarzenburgstrasse, Köniz, Schweiz") == "BE"
+    assert canton_of("Eichenweg 49, 3052 Zollikofen, Schweiz") == "BE"
+    assert canton_of("Berner Fachhochschule BFH, Wirtschaft, Brückenstrasse, Bern, Schweiz P114") == "BE"
+    assert canton_of("Bern") == "BE"
+    assert canton_of("Courtemelon, Courtételle, Schweiz") == "JU"
+    assert canton_of("Moutier") == "JU"                                    # left Bern in 2026
+    assert canton_of("Bühne Aarau, Alte Reithalle, Apfelhausenweg, Aarau, Schweiz") == "AG"
+    assert canton_of("Lindt Home of Chocolate, Seestrasse, Kilchberg, Suisse") is None   # Kilchberg ZH and BL
+    assert canton_of("Swiss Future Farm, Tanikon, Ettenhausen, Schweiz") is None         # Ettenhausen ZH and TG
+    assert canton_of("Messe Frankfurt, Ludwig-Erhard-Anlage 1, 60327 Frankfurt am Main, Germany") is None
+    assert canton_of("Graz, 8010 Graz, Österreich") is None
+    assert canton_of("Online via Teams") is None
+    assert canton_of(None) is None
+
+
+def test_canton_partner_logo_on_event_pages():
+    from datetime import date
+    cfg = b.canton_partners()
+    for p in cfg["partners"].values():
+        assert (Path(b.ROOT) / "static" / "img" / "partners" / p["logo"]).is_file()
+    today = date(2026, 11, 23)
+    zh = b.event_page(_ev(location="Technopark Zürich, Technoparkstrasse 1, 8005 Zürich"), today)
+    assert 'data-canton="ZH"' in zh and "kanton-zuerich.png" in zh and "kanton-bern.jpg" not in zh
+    be = b.event_page(_ev(location="PROGR, Waisenhausplatz, Bern, Schweiz", kind="sfr", date=date(2025, 9, 7)), today)
+    assert 'data-canton="BE"' in be and "kanton-bern.jpg" in be                     # past events keep it
+    assert "canton-partner" not in b.event_page(_ev(location="Messe Luzern, Horwerstrasse, Luzern, Schweiz"), today)
+    assert "canton-partner" not in b.event_page(_ev(location=None), today)
+    assert b.canton_block(_ev(kind="external", location="Bern"), cfg) == ""        # partner events: never
+    assert b.canton_block(_ev(location="Seestrasse, Kilchberg, Suisse", slug="2027-04-29-60th-cocoa-chocolate"), cfg)
+    assert b.canton_block(_ev(location="Bern"), {**cfg, "events": {"x": None}}) == ""   # set off by slug
+    assert b.canton_block(_ev(location="Bern"), {**cfg, "enabled": False}) == ""
