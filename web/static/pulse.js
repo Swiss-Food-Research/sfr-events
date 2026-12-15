@@ -260,18 +260,17 @@
     recent.sort(function (a, b) { return sc(b) - sc(a) || (a.added < b.added ? 1 : -1); });
     return recent[0] || null;
   }
-  function renderIgChips() {
+  function renderIgSelect() {   // every group, A to Z, with its number of stories; groups without stories greyed out
     var n = {};
     data.stories.forEach(function (s) { igsOf(s).forEach(function (g) { n[g] = (n[g] || 0) + 1; }); });
-    var keys = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; });
-    var box = $("#pl-igs");
-    box.innerHTML = keys.map(function (g) {
-        var on = state.ig === g;
-        return '<button type="button" class="np-link' + (on ? " is-on" : "") + '" data-ig="' + (on ? "" : g) + '" aria-pressed="' + on + '">' + esc(IG[g][0]) + "</button>";
+    var keys = Object.keys(IG).sort(function (a, b) { return IG[a][0].localeCompare(IG[b][0]); });
+    var sel = $("#pl-ig");
+    sel.innerHTML = '<option value="">All Innovation Groups</option>' + keys.map(function (g) {
+        var k = n[g] || 0;
+        return '<option value="' + g + '"' + (state.ig === g ? " selected" : "") + (k || state.ig === g ? "" : " disabled") + ">" +
+          esc(IG[g][0]) + " (" + k + ")</option>";
       }).join("");
-    box.hidden = !keys.length;
-    var on = $(".np-link.is-on", box), bar = box.parentNode;   // keep the chosen group in view in the scrolling bar
-    if (on && bar) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - bar.clientWidth / 3);
+    sel.value = state.ig;
   }
   function rowsHtml(list, byWeek) {
     if (!list.length) return "";
@@ -353,7 +352,7 @@
   function showFeed() {
     $("#pl-story").hidden = true; $("#pl-feed").hidden = false;
     $("#pl-filters").hidden = false;
-    renderIgChips(); renderFeed();
+    renderIgSelect(); renderFeed();
     document.title = (state.ig ? IG[state.ig][0] + " | " : "") + "Pulse | Swiss Food Research";
   }
   function show() {
@@ -412,7 +411,7 @@
     history.replaceState({}, "", feedHref());
     if (!data) { go(feedHref()); return; }
     if (!$("#pl-story").hidden) { showFeed(); }
-    else { renderIgChips(); renderFeed(); document.title = (state.ig ? IG[state.ig][0] + " | " : "") + "Pulse | Swiss Food Research"; }
+    else { renderIgSelect(); renderFeed(); document.title = (state.ig ? IG[state.ig][0] + " | " : "") + "Pulse | Swiss Food Research"; }
     var top = $("#pl-hero"); if (top && top.scrollIntoView) window.scrollTo(0, 0);
   }
   document.addEventListener("click", function (e) {
@@ -447,6 +446,7 @@
       if (t.length >= 3 && t !== lastTerm && t.indexOf("@") < 0) { lastTerm = t; count("pl_search", t); }
     }, 1500);
   });
+  $("#pl-ig").addEventListener("change", function (e) { setIg(e.target.value); });
   $("#pl-sort").addEventListener("change", function (e) {
     state.sort = e.target.value; if (data) renderFeed();
     if (state.sort !== "new") count("pl_filter", "sort: " + e.target.options[e.target.selectedIndex].text);

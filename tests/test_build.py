@@ -206,10 +206,12 @@ def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
     assert 'name="robots" content="noindex"' in pl
     assert "assets/pulse.js" in pl and 'id="pl-list"' in pl and 'id="pl-story"' in pl
     # newspaper front page: masthead, section links, front page, the rows below
-    assert 'class="np-mast" id="pl-hero"' in pl and 'id="pl-front"' in pl and 'id="pl-igs"' in pl
+    assert 'class="np-mast" id="pl-hero"' in pl and 'id="pl-front"' in pl and '<select class="np-igsel" id="pl-ig">' in pl
     assert 'data-scope="swiss"' in pl and 'id="np-date"' in pl
     pjs = (b.ROOT / "static" / "pulse.js").read_text()
     assert "function frontHtml" in pjs and "np-cols" in pjs and "Most useful this week" in pjs
+    # the Innovation Group filter is a dropdown that lists every group, Fungi included, even without stories
+    assert "Object.keys(IG).sort" in pjs and '"pilze": ["Fungi & Fungal Systems"' in pjs
     # every Innovation Group art file the page script asks for ships with the site
     js = (b.ROOT / "static" / "pulse.js").read_text()
     import re

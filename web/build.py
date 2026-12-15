@@ -1442,7 +1442,8 @@ def pulse_page() -> str:
         <button type="button" class="np-link" data-scope="europe" aria-pressed="false">Europe</button>
         <button type="button" class="np-link" data-scope="global" aria-pressed="false">Global</button>
       </div>
-      <div class="np-igs" id="pl-igs" role="group" aria-label="Innovation Group"></div>
+      <label class="visually-hidden" for="pl-ig">Innovation Group</label>
+      <select class="np-igsel" id="pl-ig"><option value="">All Innovation Groups</option></select>
     </div>
     <form class="np-tools" role="search" onsubmit="return false">
       <label class="visually-hidden" for="pl-q">Search Pulse</label>

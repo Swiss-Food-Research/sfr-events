@@ -17,6 +17,7 @@ export const IGS: Record<string, string> = {
   bioconversion: "Bioconversion",
   nonthermalpreservation: "Non-Thermal Preservation",
   sustainablenutrition: "Sustainable Nutrition",
+  "getreide-backwaren": "Grains & Baked Goods",
   insekten: "Insects",
   pilze: "Fungi & Fungal Systems",
   schokolade: "Cocoa & Chocolate",
@@ -31,6 +32,8 @@ const ALIASES: Record<string, string> = {
   ntp: "nonthermalpreservation", "non thermal preservation": "nonthermalpreservation",
   sunu: "sustainablenutrition", nutrition: "sustainablenutrition",
   chocolate: "schokolade", cocoa: "schokolade", "ak schoko": "schokolade", coffee: "kaffee",
+  grains: "getreide-backwaren", "getreide backwaren": "getreide-backwaren", bakery: "getreide-backwaren",
+  "fungal systems": "pilze",
 };
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9& ]+/g, " ")
   .replace(/\s+/g, " ").trim();

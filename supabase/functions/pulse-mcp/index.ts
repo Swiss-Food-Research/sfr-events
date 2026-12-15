@@ -252,7 +252,7 @@ const TOOLS = [
       days: int("Look-back in days, 1-60, default 30"), innovation_group: IG_ARG, scope: SCOPE_ARG, limit: int("1-50, default 15"),
     } } },
   { name: "pulse_by_innovation_group", title: "Pulse by Innovation Group", annotations: RO,
-    description: "What is moving for each of SFR's twelve Innovation Groups: number of stories in the last days (default 7) and the best few stories of each group.",
+    description: "What is moving for each of SFR's thirteen Innovation Groups: number of stories in the last days (default 7) and the best few stories of each group.",
     inputSchema: { type: "object", properties: { days: int("Look-back in days, 1-60, default 7"), per_group: int("Stories per group, 0-10, default 3") } } },
   { name: "pulse_story", title: "Open a Pulse story", annotations: RO,
     description: "One story with every report on it (source, original title, link, date) and its link on the hub.",
