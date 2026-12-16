@@ -48,20 +48,18 @@
     });
   });
 
-  /* Media library (logo, master slides): the file list loads only for signed-in staff and board members
-     (GET /deck?media=list); each file then downloads through GET /deck?doc=<key>&mode=download. */
+  /* Media library: GET /deck?media=list gives everyone the logos and signed-in staff and board members every
+     file (master slides, templates); each file downloads through GET /deck?doc=<key>&mode=download. */
   var box = document.querySelector("[data-media]");
+  var lock = document.querySelector("[data-media-lock]");
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
   }
   function note(text) { box.innerHTML = '<p class="muted">' + esc(text) + "</p>"; }
-  function signInButton() {
-    box.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" data-media-signin>' + esc(T("sign_in", "Sign in")) + "</button>";
-  }
   function download(b, session) {
     var label = b.querySelector(".label"), text = label ? label.textContent : "";
     if (label) label.textContent = T("doc_opening", "Opening ...");
-    fetch(FN + "?mode=download&doc=" + encodeURIComponent(b.dataset.mediaDoc), { headers: { Authorization: "Bearer " + session.access_token } })
+    fetch(FN + "?mode=download&doc=" + encodeURIComponent(b.dataset.mediaDoc), { headers: session ? { Authorization: "Bearer " + session.access_token } : {} })
       .then(function (r) { return r.json().then(function (body) { return { status: r.status, body: body }; }); })
       .then(function (res) {
         if (label) label.textContent = text;
@@ -72,8 +70,11 @@
       })
       .catch(function () { if (label) label.textContent = text; say(T("doc_unavailable", "The document is not available right now.")); });
   }
-  function render(files) {
-    if (!files.length) { note(T("media_empty", "No files yet.")); return; }
+  function render(files, all, session) {
+    if (lock) lock.hidden = all;
+    var signin = !all && !session ?
+      '<button type="button" class="btn btn-secondary btn-sm" data-media-signin>' + esc(T("sign_in", "Sign in")) + "</button>" : "";
+    if (!files.length) { box.innerHTML = signin || '<p class="muted">' + esc(T("media_empty", "No files yet.")) + "</p>"; return; }
     var groups = {}, order = [];
     files.forEach(function (f) {
       if (!(f.folder in groups)) { groups[f.folder] = []; order.push(f.folder); }
@@ -85,20 +86,17 @@
           return '<li><button type="button" class="as-doc" data-media-doc="' + esc(f.key) + '"><span class="label">' +
             esc(f.filename) + '</span> <span aria-hidden="true">&darr;</span></button></li>';
         }).join("") + "</ul></div>";
-    }).join("");
+    }).join("") + signin;
   }
   var current = null;
   function loadMedia(session) {
     current = session;
     if (!box) return;
-    if (!session) { signInButton(); return; }
     note(T("media_loading", "Loading the files ..."));
-    fetch(FN + "?media=list", { headers: { Authorization: "Bearer " + session.access_token } })
+    fetch(FN + "?media=list", { headers: session ? { Authorization: "Bearer " + session.access_token } : {} })
       .then(function (r) { return r.json().then(function (body) { return { status: r.status, body: body }; }); })
       .then(function (res) {
-        if (res.status === 200) render(res.body.files || []);
-        else if (res.status === 401) signInButton();
-        else if (res.status === 403) note(T("media_no_access", "These files are for the office and the board of Swiss Food Research."));
+        if (res.status === 200) render(res.body.files || [], !!res.body.all, session);
         else note(T("doc_unavailable", "The document is not available right now."));
       })
       .catch(function () { note(T("doc_unavailable", "The document is not available right now.")); });
@@ -108,7 +106,7 @@
       var t = e.target.closest("button");
       if (!t) return;
       if (t.hasAttribute("data-media-signin")) { if (window.SFR) window.SFR.openDialog(); return; }
-      if (t.dataset.mediaDoc) { if (current) download(t, current); else if (window.SFR) window.SFR.openDialog(); }
+      if (t.dataset.mediaDoc) download(t, current);
     });
   }
 
@@ -123,5 +121,7 @@
       // a token refresh changes nothing the list depends on; sign-in and sign-out do
       if (e === "SIGNED_IN" || e === "SIGNED_OUT") loadMedia(s); else current = s;
     });
+  } else {
+    loadMedia(null);   // no sign-in library: the logos still show
   }
 })();

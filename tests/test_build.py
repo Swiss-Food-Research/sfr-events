@@ -1113,15 +1113,17 @@ def test_canton_partner_logo_on_event_pages():
 
 
 def test_association_media_library_box():
-    """The media library is an empty box that association.js fills after sign-in: no file name is built in."""
+    """The media library is an empty box that association.js fills on load (logos for everyone, the rest for staff
+    and board): no file name is built in, and no intro text (Lucas, 16 December 2026)."""
     for lang, head in (("de", "Medien"), ("fr", "Médiathèque"), ("en", "Media library")):
         html = b.association_page(lang, found=FOUND)
         assert 'id="media"' in html and "data-media " in html and "data-media-signin" in html and head in html
         box = html.split('id="media"')[1].split("</section>")[0]
         assert 'href="#media"' in html and "data-media-doc" not in box and ".pptx" not in box and ".potx" not in box
-    assert "Vorstand" in b.association_page("de")
+        assert "data-media-lock" in box and "<p>" not in box
+    assert "Vorstand" in b.association_page("de") and "Neue Dateien erscheinen" not in b.association_page("de")
     privacy = b.privacy_page()
-    assert "media library" in privacy and "members of its board only" in privacy
+    assert "media library" in privacy and "members of its board only" in privacy and "logos to everyone" in privacy
     assert b.js_strings("fr")["media_no_access"].startswith("Ces fichiers")
     js = (b.ROOT / "static" / "association.js").read_text()
     assert "?media=list" in js and "mode=download" in js

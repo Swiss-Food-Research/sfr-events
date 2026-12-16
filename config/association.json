@@ -1,5 +1,5 @@
 {
- "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place and a public agenda in the repository (no vote results, Lucas, 7 December 2026); 'media' holds the texts of the media library (logo, master slides), whose files come from one SharePoint folder and open for staff and board only; 'group_years' shows all assemblies of those years as one entry (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
+ "_help": "Association page (/de/association/, /fr/association/, /en/association/; web/build.py association_page). Every text has de, fr and en. Files: 'file' is a PDF in web/static/files/association/ (public); 'doc' is the key of a file served from SharePoint through the deck function (events.member_doc). The documents of each members' assembly are found on SharePoint automatically (one folder YYMMDD per assembly); 'assemblies' here adds only the place and a public agenda in the repository (no vote results, Lucas, 7 December 2026); 'media' holds the texts of the media library, whose files come from one SharePoint folder: logos open for everyone, everything else for staff and board only; 'group_years' shows all assemblies of those years as one entry (see sfr-hub-internal, docs/editing.md). A push republishes the site in about 10 minutes.",
  "title": {"de": "Das grösste Innovationsnetzwerk im Schweizer Agro-Food-Sektor.", "fr": "Le plus grand réseau d'innovation de l'agroalimentaire suisse.", "en": "The largest innovation network in Swiss agro-food."},
  "lead": {"de": "{n} Mitglieder aus Forschung, Unternehmen und Start-ups. Swiss Food Research ist ein gemeinnütziger Verein nach Schweizer Recht und das Nationale Thematische Innovationsnetzwerk für die Wertschöpfungskette von Agro-Food und Ernährung.",
           "fr": "{n} membres issus de la recherche, des entreprises et des start-up. Swiss Food Research est une association d'utilité publique de droit suisse et le réseau thématique national d'innovation pour la chaîne de valeur de l'agroalimentaire et de la nutrition.",
@@ -123,11 +123,8 @@
   ]
  },
  "media": {
-  "intro": {"de": "Logo, Masterfolien und weitere Vorlagen von Swiss Food Research für die Geschäftsstelle und den Vorstand. Neue Dateien erscheinen hier innert einer halben Stunde.",
-            "fr": "Logo, diapositives de référence et autres modèles de Swiss Food Research pour le secrétariat et le comité. Les nouveaux fichiers apparaissent ici dans la demi-heure.",
-            "en": "The Swiss Food Research logo, master slides and other templates for the office and the board. New files appear here within half an hour."},
-  "access": {"de": "Nur für die Geschäftsstelle und den Vorstand. Bitte melden Sie sich mit der E-Mail-Adresse an, die Swiss Food Research von Ihnen hat.",
-             "fr": "Réservé au secrétariat et au comité. Connectez-vous avec l'adresse e-mail que Swiss Food Research a enregistrée pour vous.",
-             "en": "For the office and the board only. Sign in with the email address Swiss Food Research has on file for you."}
+  "access": {"de": "Masterfolien und Vorlagen nur für die Geschäftsstelle und den Vorstand. Bitte melden Sie sich mit der E-Mail-Adresse an, die Swiss Food Research von Ihnen hat.",
+             "fr": "Diapositives de référence et modèles réservés au secrétariat et au comité. Connectez-vous avec l'adresse e-mail que Swiss Food Research a enregistrée pour vous.",
+             "en": "Master slides and templates are for the office and the board only. Sign in with the email address Swiss Food Research has on file for you."}
  }
 }
