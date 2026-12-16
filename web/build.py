@@ -1691,8 +1691,8 @@ the hub checks your email address, logs the request with your email address, the
 and the time, deletes that log after 13 months, and opens the file through a time-limited Microsoft
 link. Public documents such as the agendas, the statutes, the charter and the annual reports open without
 signing in; the hub does not log who opens those.</p>
-<p>The media library on the same page (logo, master slides and other templates) is for {ORG} staff and
-members of its board only. To know who sits on the board, the hub copies from {ORG}'s contact database the
+<p>The media library on the same page offers the {ORG} logos to everyone, without signing in and without
+logging. Its master slides and other templates are for {ORG} staff and members of its board only. To know who sits on the board, the hub copies from {ORG}'s contact database the
 email address of each board member, and nothing else, every half hour; an address leaves the hub when the
 person leaves the board. Board members may create a hub account with that address. The list of files and
 each download are checked against staff and board in the same way as above, and each download is logged
@@ -2112,8 +2112,8 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
     """/<lang>/association/: the association (values, purpose, bodies, funding), the charter (One Planetary
     Health), how the members' assembly works with every past assembly, and the documents (config/association.json).
     Minutes and financial papers of the assemblies open for members only (deck function, events.member_doc).
-    The media library (logo, master slides) is an empty box here: association.js lists its files after sign-in,
-    for staff and board members only, so no file name reaches the public page."""
+    The media library is an empty box here: association.js lists its files when the page loads, the logos for
+    everyone and the master slides and templates only for signed-in staff and board members."""
     cfg = json.loads(ASSOCIATION_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
     T = lambda k: tr(k, lang)  # noqa: E731
     L = lambda v: esc(loc(v, lang))  # noqa: E731
@@ -2274,8 +2274,7 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
 
   <section id="media" class="as-section" aria-labelledby="h-media">
     <h2 id="h-media" class="section-head">{T('as_media')}</h2>
-    <p>{L(media['intro'])}</p>
-    <p class="muted as-lock-note">{LOCK} {L(media['access'])}</p>
+    <p class="muted as-lock-note" data-media-lock>{LOCK} {L(media['access'])}</p>
     <div class="as-media" data-media aria-live="polite">
       <button type="button" class="btn btn-secondary btn-sm" data-media-signin>{T('sign_in')}</button>
     </div>

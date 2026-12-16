@@ -6,9 +6,10 @@
 //   GET /deck?health=1         anyone -> { graph: "ok" | error } (checks the Microsoft connection, no data)
 //   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
 //                              anyone for a public one -> { url, filename, kind } like a deck. Media files
-//                              (board_only) open for staff and board members only.
-//   GET /deck?media=list       signed-in staff or board member -> { files: [{ key, filename, folder, modified }] }:
-//                              the media library (logo, master slides), 401 / 403 for everyone else
+//                              (board_only) open for staff and board members only; logos are public.
+//   GET /deck?media=list       anyone -> { files: [{ key, filename, folder, modified, public }], all }: the media
+//                              library. Everyone gets the public files (logos); signed-in staff and board members
+//                              get every file (all = true)
 //   GET /deck?scan=assemblies  reads the members' assembly library on SharePoint (one folder per assembly,
 //                              named YYMMDD; agenda, minutes and presentation only) into events.assembly and
 //                              events.member_doc; at most once every
@@ -194,19 +195,27 @@ async function doc(req: Request, email: string | null, key: string, mode: string
 
 // ------------------------------------------------------------------ media library (staff and board)
 
-async function mediaList(req: Request, email: string): Promise<Response> {
-  const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_board_email(${email}) board`;
-  if (!r.staff && !r.board) return json(req, 403, { error: "no_access" });
-  const rows = await sql`select key, filename, coalesce(folder, '') folder, modified_at from events.member_doc
-                         where kind = 'media' and board_only order by folder nulls first, filename`;
+async function mediaList(req: Request, email: string | null): Promise<Response> {
+  let all = false;
+  if (email) {
+    const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_board_email(${email}) board`;
+    all = !!(r.staff || r.board);
+  }
+  const rows = await sql`select key, filename, coalesce(folder, '') folder, modified_at, public from events.member_doc
+                         where kind = 'media' and (public or ${all}) order by folder nulls first, filename`;
   return json(req, 200, {
-    files: rows.map((x) => ({ key: x.key, filename: x.filename, folder: x.folder, modified: x.modified_at })),
+    all,
+    files: rows.map((x) => ({ key: x.key, filename: x.filename, folder: x.folder, modified: x.modified_at, public: x.public })),
   });
 }
 
 /** Files that belong in the media library: no Office lock files, hidden files or shortcuts. */
 export const isMediaFile = (name: string) =>
   !/^(~\$|\.)/.test(name) && !/\.(url|lnk|tmp|ini|ds_store)$/i.test(name) && /\.[a-z0-9]{2,5}$/i.test(name);
+
+/** Logos are public (Lucas, 16 December 2026): a file or subfolder with "logo" in its name. Everything else
+    in the media folder (master slides, templates) is for staff and board only. */
+export const isPublicMedia = (name: string, folder: string) => /logo/i.test(name) || /logo/i.test(folder);
 
 /** Key of a media file: stable per SharePoint item, fits events.member_doc.key. */
 export const mediaKey = (itemId: string) => `media-${itemId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 50)}`;
@@ -229,10 +238,12 @@ async function scanMedia(): Promise<Record<string, unknown>> {
   for (const { it, folder } of found) {
     const key = mediaKey(it.id);
     keys.push(key);
+    const open = isPublicMedia(it.name, folder);
     await sql`insert into events.member_doc (key, drive_id, item_id, filename, public, board_only, kind, source, folder, modified_at)
-              values (${key}, ${drive}, ${it.id}, ${it.name}, false, true, 'media', 'media', ${folder}, ${it.lastModifiedDateTime ?? null})
+              values (${key}, ${drive}, ${it.id}, ${it.name}, ${open}, ${!open}, 'media', 'media', ${folder}, ${it.lastModifiedDateTime ?? null})
               on conflict (key) do update set filename = excluded.filename, folder = excluded.folder,
-                modified_at = excluded.modified_at, drive_id = excluded.drive_id
+                modified_at = excluded.modified_at, drive_id = excluded.drive_id,
+                public = excluded.public, board_only = excluded.board_only
                 where events.member_doc.source = 'media'`;
   }
   await sql`delete from events.member_doc where source = 'media' and not (key = any(${keys}))`;
@@ -378,11 +389,11 @@ Deno.serve(async (req) => {
     if (url.searchParams.has("health")) return await health(req);
     if (url.searchParams.get("scan") === "assemblies") return await scan(req);
     const email = await signedInEmail(req);
+    if (url.searchParams.get("media") === "list") return await mediaList(req, email);
     const key = url.searchParams.get("doc");
     if (key) return await doc(req, email, key, url.searchParams.get("mode") ?? "view");
     if (!email) return json(req, 401, { error: "sign_in" });
     if (url.searchParams.has("me")) return await me(req, email);
-    if (url.searchParams.get("media") === "list") return await mediaList(req, email);
     const id = url.searchParams.get("id");
     if (id) return await deck(req, email, id, url.searchParams.get("mode") ?? "view");
     return json(req, 400, { error: "missing_id" });
