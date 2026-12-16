@@ -70,6 +70,21 @@
       })
       .catch(function () { if (label) label.textContent = text; say(T("doc_unavailable", "The document is not available right now.")); });
   }
+  /* A readable label from the file name: "261216_SFR_Master-Slides-2027_v01.pdf" -> "Swiss Food Research Master
+     Slides 2027" and "PDF"; "Logo-SFRBlack.png" -> "Swiss Food Research Logo Black" and "PNG". */
+  var BRAND = /\bSFR\b|swiss food research/ig;
+  function label(name) {
+    var m = name.match(/\.([a-z0-9]+)$/i);
+    var s = name.replace(/\.[a-z0-9]+$/i, "")
+      .replace(/^\d{6,8}[_ -]+/, "")                 // date prefix (YYMMDD_)
+      .replace(/[_ -]+v\d+([._]\d+)?$/i, "")          // version suffix (_v01)
+      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")       // SFRBlack -> SFR Black
+      .replace(/([a-z])([A-Z])/g, "$1 $2")             // masterSlides -> master Slides
+      .replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    if (BRAND.test(s)) s = "Swiss Food Research " + s.replace(BRAND, "").replace(/\s+/g, " ").trim();
+    BRAND.lastIndex = 0;
+    return { text: s || name, ext: m ? m[1].toUpperCase() : "" };
+  }
   function render(files, all, session) {
     if (lock) lock.hidden = all;
     var signin = !all && !session ?
@@ -80,11 +95,15 @@
       if (!(f.folder in groups)) { groups[f.folder] = []; order.push(f.folder); }
       groups[f.folder].push(f);
     });
+    var headed = order.length > 1 || order[0] !== "";   // a single top-level group needs no heading
     box.innerHTML = order.map(function (g) {
-      return '<div class="as-media-group"><h3 class="as-h3">' + esc(g || T("media_general", "General")) + "</h3><ul class=\"as-list as-links\">" +
+      return '<div class="as-media-group">' + (headed ? '<h3 class="as-h3">' + esc(g || T("media_general", "General")) + "</h3>" : "") +
+        '<ul class="as-list as-links">' +
         groups[g].map(function (f) {
-          return '<li><button type="button" class="as-doc" data-media-doc="' + esc(f.key) + '"><span class="label">' +
-            esc(f.filename) + '</span> <span aria-hidden="true">&darr;</span></button></li>';
+          var l = label(f.filename);
+          return '<li><button type="button" class="as-doc" data-media-doc="' + esc(f.key) + '" title="' + esc(f.filename) + '">' +
+            '<span class="label">' + esc(l.text) + "</span>" + (l.ext ? ' <span class="as-ext">' + esc(l.ext) + "</span>" : "") +
+            ' <span aria-hidden="true">&darr;</span></button></li>';
         }).join("") + "</ul></div>";
     }).join("") + signin;
   }
