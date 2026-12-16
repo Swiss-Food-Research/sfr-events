@@ -460,3 +460,31 @@ def test_member_list_copy_and_build(db, tmp_path):
         assert files2 == files
     assert count == 260 and len(files) == 130 and tiles[0]["ig"] == ["digi"]
     assert q(db, "select count(*) from events.member_item")[0][0] == 260
+
+
+def test_board_list_and_media_access(db):
+    """sync/board.py copies the people ticked SFR Vorstand; they may sign up and open the media library."""
+    from sync import board
+    from tests.test_board import FakeMon, _item
+    dom = "board.test"
+    items = [_item(10 + i, f"p{i}@{dom}") for i in range(6)]
+    with psycopg.connect(db) as c:
+        assert "6 board members" in board.run(c, FakeMon(items))
+        assert "kept as it was" in board.run(c, FakeMon(items[:2]))        # a broken filter locks nobody out
+        assert c.execute("select count(*) from events.board_member").fetchone()[0] == 6
+        assert "5 board members" in board.run(c, FakeMon(items[:5]))
+
+        def one(s, *p):
+            return c.execute(s, p).fetchone()[0]
+        assert one("select events.is_board_email(%s)", f"P0@{dom}") is True
+        assert one("select events.is_board_email(%s)", f"p5@{dom}") is False
+        assert one("select events.may_sign_up(%s)", f"p1@{dom}") is True
+        assert one("select events.may_sign_up(%s)", f"p5@{dom}") is False
+        with pytest.raises(psycopg.errors.CheckViolation):              # a board-only file is never public
+            c.execute("insert into events.member_doc (key, drive_id, item_id, filename, public, board_only, kind, source) "
+                      "values ('media-x', 'd', 'x', 'logo.svg', true, true, 'media', 'media')")
+        c.rollback()
+        c.execute("insert into events.member_doc (key, drive_id, item_id, filename, board_only, kind, source, folder) "
+                  "values ('media-y', 'd', 'y', 'master-2027.potx', true, 'media', 'media', 'Slides')")
+        c.execute("insert into events.doc_source (name, drive_id, folder) values ('media', 'd', 'Media')")
+        c.rollback()

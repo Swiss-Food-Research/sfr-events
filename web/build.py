@@ -1690,6 +1690,12 @@ the hub checks your email address, logs the request with your email address, the
 and the time, deletes that log after 13 months, and opens the file through a time-limited Microsoft
 link. Public documents such as the agendas, the statutes, the charter and the annual reports open without
 signing in; the hub does not log who opens those.</p>
+<p>The media library on the same page (logo, master slides and other templates) is for {ORG} staff and
+members of its board only. To know who sits on the board, the hub copies from {ORG}'s contact database the
+email address of each board member, and nothing else, every half hour; an address leaves the hub when the
+person leaves the board. Board members may create a hub account with that address. The list of files and
+each download are checked against staff and board in the same way as above, and each download is logged
+with your email address, the file, the result and the time, and deleted after 13 months.</p>
 
 <h2>Registrations</h2>
 <p>Registrations made through ti.to or Eventbrite reach {ORG}'s event planning in monday.com. The hub
@@ -2104,7 +2110,9 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
                      found: dict | None = None, linked: dict | None = None) -> str:
     """/<lang>/association/: the association (values, purpose, bodies, funding), the charter (One Planetary
     Health), how the members' assembly works with every past assembly, and the documents (config/association.json).
-    Minutes and financial papers of the assemblies open for members only (deck function, events.member_doc)."""
+    Minutes and financial papers of the assemblies open for members only (deck function, events.member_doc).
+    The media library (logo, master slides) is an empty box here: association.js lists its files after sign-in,
+    for staff and board members only, so no file name reaches the public page."""
     cfg = json.loads(ASSOCIATION_FILE.read_text(encoding="utf-8")) if cfg is None else cfg
     T = lambda k: tr(k, lang)  # noqa: E731
     L = lambda v: esc(loc(v, lang))  # noqa: E731
@@ -2189,6 +2197,7 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
     past = (f'<ol class="as-gas">{"".join(ga_row(y, it) for y, it in recent)}</ol>'
             + older([ga_row(y, it) for y, it in old], [y for y, _ in old], "ol", "as-gas"))
     docs = cfg["documents"]
+    media = cfg["media"]   # files listed after sign-in (staff and board only), never in the built page
 
     def report_row(r: dict) -> str:
         return (f'<li><span class="as-report-year">{r["year"]}</span> ' + " ".join(
@@ -2199,7 +2208,8 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
     reports = (f'<ul class="as-reports">{"".join(report_row(r) for r in new_r)}</ul>'
                + older([report_row(r) for r in old_r], [r["year"] for r in old_r], "ul", "as-reports"))
     jump = "".join(f'<a href="#{k}">{T(label)}</a>' for k, label in
-                   (("association", "as_association"), ("charter", "as_charter"), ("assembly", "as_assembly"), ("documents", "as_documents")))
+                   (("association", "as_association"), ("charter", "as_charter"), ("assembly", "as_assembly"), ("documents", "as_documents"),
+                    ("media", "as_media")))
     count = f"{members:,}".replace(",", "\u2019") if members else ""
     lead = loc(cfg["lead"], lang).replace("{n} ", f"{count} " if count else "")
     lead = lead[:1].upper() + lead[1:]
@@ -2259,6 +2269,15 @@ def association_page(lang: str = "en", cfg: dict | None = None, members: int = 0
       <div><h3 class="as-h3">{T('as_reports')}</h3>{reports}</div>
     </div>
     <p class="muted as-note">{T('as_translation')}</p>
+  </section>
+
+  <section id="media" class="as-section" aria-labelledby="h-media">
+    <h2 id="h-media" class="section-head">{T('as_media')}</h2>
+    <p>{L(media['intro'])}</p>
+    <p class="muted as-lock-note">{LOCK} {L(media['access'])}</p>
+    <div class="as-media" data-media aria-live="polite">
+      <button type="button" class="btn btn-secondary btn-sm" data-media-signin>{T('sign_in')}</button>
+    </div>
   </section>
 </div>"""
     return shell(f"{T('tab_association')} | {ORG}", body, 2, loc(cfg["title"], lang), tab="association", lang=lang,

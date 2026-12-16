@@ -2,15 +2,20 @@
 //
 //   GET /deck?id=<deck uuid>   signed-in visitor -> { url, filename, kind } (opens in Microsoft's viewer;
 //                              &mode=download gives the one-hour download link instead)
-//   GET /deck?me=1             signed-in visitor -> { email, access: "staff"|"member"|"participant"|"none", events }
+//   GET /deck?me=1             signed-in visitor -> { email, access: "staff"|"member"|"participant"|"none", events, board }
 //   GET /deck?health=1         anyone -> { graph: "ok" | error } (checks the Microsoft connection, no data)
 //   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
-//                              anyone for a public one -> { url, filename, kind } like a deck
+//                              anyone for a public one -> { url, filename, kind } like a deck. Media files
+//                              (board_only) open for staff and board members only.
+//   GET /deck?media=list       signed-in staff or board member -> { files: [{ key, filename, folder, modified }] }:
+//                              the media library (logo, master slides), 401 / 403 for everyone else
 //   GET /deck?scan=assemblies  reads the members' assembly library on SharePoint (one folder per assembly,
 //                              named YYMMDD; agenda, minutes and presentation only) into events.assembly and
 //                              events.member_doc; at most once every
 //                              5 minutes, answers counts only. Called by the scheduler twice an hour.
 //                              Library: events.doc_source (name 'assembly': drive id and folder).
+//                              The same call lists the media folder (events.doc_source 'media') into
+//                              events.member_doc (kind 'media', board_only), so no second scheduler job is needed.
 //
 // Access rules live in the database (events.access_reason). Microsoft credentials
 // (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) are Edge Function secrets; the app
@@ -120,13 +125,14 @@ async function health(req: Request): Promise<Response> {
 }
 
 async function me(req: Request, email: string): Promise<Response> {
-  const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_member_email(${email}) member`;
-  if (r.staff || r.member) return json(req, 200, { email, access: r.staff ? "staff" : "member", events: "all" });
+  const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_member_email(${email}) member,
+                               events.is_board_email(${email}) board`;
+  if (r.staff || r.member) return json(req, 200, { email, access: r.staff ? "staff" : "member", events: "all", board: r.board });
   const rows = await sql`select distinct g.event_id from events.attendee a
                          join events.attendee_group g on g.monday_group_id = a.group_id
                          where lower(a.email) = ${email} and a.has_access and g.event_id is not null`;
   const events = rows.map((x) => Number(x.event_id));
-  return json(req, 200, { email, access: events.length ? "participant" : "none", events });
+  return json(req, 200, { email, access: events.length ? "participant" : "none", events, board: r.board });
 }
 
 async function deck(req: Request, email: string, id: string, mode: string): Promise<Response> {
@@ -155,15 +161,18 @@ async function deck(req: Request, email: string, id: string, mode: string): Prom
 
 async function doc(req: Request, email: string | null, key: string, mode: string): Promise<Response> {
   if (!/^[a-z0-9-]{3,60}$/.test(key)) return json(req, 400, { error: "bad_key" });
-  const [d] = await sql`select drive_id, item_id, filename, public from events.member_doc where key = ${key}`;
+  const [d] = await sql`select drive_id, item_id, filename, public, board_only from events.member_doc where key = ${key}`;
   if (!d) return json(req, 404, { error: "not_found" });
-  let reason: string | null = d.public ? "public" : null;
+  let reason: string | null = d.public && !d.board_only ? "public" : null;
   if (!reason) {
     if (!email) return json(req, 401, { error: "sign_in" });
-    const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_member_email(${email}) member`;
-    reason = r.staff ? "staff" : r.member ? "member" : null;
+    const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_member_email(${email}) member,
+                                 events.is_board_email(${email}) board`;
+    // media library: staff and board only; members are refused like the public
+    reason = d.board_only ? (r.staff ? "staff" : r.board ? "board" : null)
+                          : (r.staff ? "staff" : r.member ? "member" : null);
   }
-  if (email && !d.public) {   // public documents are not logged (Privacy page)
+  if (email && (!d.public || d.board_only)) {   // public documents are not logged (Privacy page)
     await sql`insert into events.download_log (deck_id, email, granted, reason)
               values (null, ${email}, ${reason !== null}, ${"doc " + key + ": " + (reason ?? "denied")})`;
   }
@@ -181,6 +190,53 @@ async function doc(req: Request, email: string | null, key: string, mode: string
     console.error("doc link failed", key, (e as Error).message);
     return json(req, 502, { error: "file_unavailable" });
   }
+}
+
+// ------------------------------------------------------------------ media library (staff and board)
+
+async function mediaList(req: Request, email: string): Promise<Response> {
+  const [r] = await sql`select events.is_staff_email(${email}) staff, events.is_board_email(${email}) board`;
+  if (!r.staff && !r.board) return json(req, 403, { error: "no_access" });
+  const rows = await sql`select key, filename, coalesce(folder, '') folder, modified_at from events.member_doc
+                         where kind = 'media' and board_only order by folder nulls first, filename`;
+  return json(req, 200, {
+    files: rows.map((x) => ({ key: x.key, filename: x.filename, folder: x.folder, modified: x.modified_at })),
+  });
+}
+
+/** Files that belong in the media library: no Office lock files, hidden files or shortcuts. */
+export const isMediaFile = (name: string) =>
+  !/^(~\$|\.)/.test(name) && !/\.(url|lnk|tmp|ini|ds_store)$/i.test(name) && /\.[a-z0-9]{2,5}$/i.test(name);
+
+/** Key of a media file: stable per SharePoint item, fits events.member_doc.key. */
+export const mediaKey = (itemId: string) => `media-${itemId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 50)}`;
+
+/** Lists the media folder (top level and one level of subfolders) into events.member_doc. Returns counts. */
+async function scanMedia(): Promise<Record<string, unknown>> {
+  const [src] = await sql`select drive_id, folder from events.doc_source where name = 'media'`;
+  if (!src) return { skipped: "no media folder set" };
+  const drive: string = src.drive_id, root: string = src.folder;
+  const found: { it: Item; folder: string }[] = [];
+  for (const x of await children(drive, root)) {
+    if (x.file && isMediaFile(x.name)) found.push({ it: x, folder: "" });
+    else if (x.folder && !x.name.startsWith(".")) {
+      for (const y of await children(drive, `${root}/${x.name}`)) {
+        if (y.file && isMediaFile(y.name)) found.push({ it: y, folder: x.name });
+      }
+    }
+  }
+  const keys: string[] = [];
+  for (const { it, folder } of found) {
+    const key = mediaKey(it.id);
+    keys.push(key);
+    await sql`insert into events.member_doc (key, drive_id, item_id, filename, public, board_only, kind, source, folder, modified_at)
+              values (${key}, ${drive}, ${it.id}, ${it.name}, false, true, 'media', 'media', ${folder}, ${it.lastModifiedDateTime ?? null})
+              on conflict (key) do update set filename = excluded.filename, folder = excluded.folder,
+                modified_at = excluded.modified_at, drive_id = excluded.drive_id
+                where events.member_doc.source = 'media'`;
+  }
+  await sql`delete from events.member_doc where source = 'media' and not (key = any(${keys}))`;
+  return { files: found.length };
 }
 
 // ------------------------------------------------------------------ assembly library scan
@@ -243,6 +299,13 @@ async function scan(req: Request): Promise<Response> {
     return json(req, 200, { skipped: "scanned less than 5 minutes ago" });
   }
   const note: Record<string, unknown> = { ignored: [] as string[] };
+  // the media folder first and on its own: a failure there never stops the assembly scan, and the reverse
+  try {
+    note.media = await scanMedia();
+  } catch (e) {
+    note.media = { error: (e as Error).message };
+    console.error("media scan failed", (e as Error).message);
+  }
   try {
     const [src] = await sql`select drive_id, folder from events.doc_source where name = 'assembly'`;
     if (!src) throw new Error("events.doc_source has no 'assembly' row");
@@ -319,6 +382,7 @@ Deno.serve(async (req) => {
     if (key) return await doc(req, email, key, url.searchParams.get("mode") ?? "view");
     if (!email) return json(req, 401, { error: "sign_in" });
     if (url.searchParams.has("me")) return await me(req, email);
+    if (url.searchParams.get("media") === "list") return await mediaList(req, email);
     const id = url.searchParams.get("id");
     if (id) return await deck(req, email, id, url.searchParams.get("mode") ?? "view");
     return json(req, 400, { error: "missing_id" });

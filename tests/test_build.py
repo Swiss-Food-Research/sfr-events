@@ -1108,3 +1108,18 @@ def test_canton_partner_logo_on_event_pages():
     assert b.canton_block(_ev(canton=None, slug="y"), {**cfg, "events": {"y": "ZH"}})  # set by slug
     assert b.canton_block(_ev(canton="BE"), {**cfg, "events": {"x": None}}) == ""   # set off by slug
     assert b.canton_block(_ev(canton="BE"), {**cfg, "enabled": False}) == ""
+
+
+def test_association_media_library_box():
+    """The media library is an empty box that association.js fills after sign-in: no file name is built in."""
+    for lang, head in (("de", "Medien"), ("fr", "Médiathèque"), ("en", "Media library")):
+        html = b.association_page(lang, found=FOUND)
+        assert 'id="media"' in html and "data-media " in html and "data-media-signin" in html and head in html
+        box = html.split('id="media"')[1].split("</section>")[0]
+        assert 'href="#media"' in html and "data-media-doc" not in box and ".pptx" not in box and ".potx" not in box
+    assert "Vorstand" in b.association_page("de")
+    privacy = b.privacy_page()
+    assert "media library" in privacy and "members of its board only" in privacy
+    assert b.js_strings("fr")["media_no_access"].startswith("Ces fichiers")
+    js = (b.ROOT / "static" / "association.js").read_text()
+    assert "?media=list" in js and "mode=download" in js

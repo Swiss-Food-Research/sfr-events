@@ -1,13 +1,13 @@
 /* Association page: documents served from SharePoint through the deck function (GET /deck?doc=<key>).
    Public documents open for everyone; minutes and financial papers of the members' assembly open for
-   signed-in members and staff. Each opening by a signed-in person is logged (see the Privacy page). */
+   signed-in members and staff; the media library for staff and board members only. Each opening by a signed-in person is logged (see the Privacy page). */
 (function () {
   "use strict";
   var cfg = window.SFR_EVENTS || {};
   var FN = cfg.supabaseUrl + "/functions/v1/deck";
   var T = function (k, en) { var d = window.SFR_T || {}; return d[k] || en; };
   var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-doc]"));
-  if (!buttons.length || !cfg.supabaseUrl) return;
+  if ((!buttons.length && !document.querySelector("[data-media]")) || !cfg.supabaseUrl) return;
 
   function say(msg) {
     if (window.SFR && window.SFR.toast) window.SFR.toast(msg);
@@ -48,12 +48,80 @@
     });
   });
 
+  /* Media library (logo, master slides): the file list loads only for signed-in staff and board members
+     (GET /deck?media=list); each file then downloads through GET /deck?doc=<key>&mode=download. */
+  var box = document.querySelector("[data-media]");
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function note(text) { box.innerHTML = '<p class="muted">' + esc(text) + "</p>"; }
+  function signInButton() {
+    box.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" data-media-signin>' + esc(T("sign_in", "Sign in")) + "</button>";
+  }
+  function download(b, session) {
+    var label = b.querySelector(".label"), text = label ? label.textContent : "";
+    if (label) label.textContent = T("doc_opening", "Opening ...");
+    fetch(FN + "?mode=download&doc=" + encodeURIComponent(b.dataset.mediaDoc), { headers: { Authorization: "Bearer " + session.access_token } })
+      .then(function (r) { return r.json().then(function (body) { return { status: r.status, body: body }; }); })
+      .then(function (res) {
+        if (label) label.textContent = text;
+        if (res.status === 200 && res.body.url) location.href = res.body.url;
+        else if (res.status === 401 && window.SFR) window.SFR.openDialog();
+        else say(res.status === 403 ? T("media_no_access", "These files are for the office and the board of Swiss Food Research.")
+                                    : T("doc_unavailable", "The document is not available right now."));
+      })
+      .catch(function () { if (label) label.textContent = text; say(T("doc_unavailable", "The document is not available right now.")); });
+  }
+  function render(files) {
+    if (!files.length) { note(T("media_empty", "No files yet.")); return; }
+    var groups = {}, order = [];
+    files.forEach(function (f) {
+      if (!(f.folder in groups)) { groups[f.folder] = []; order.push(f.folder); }
+      groups[f.folder].push(f);
+    });
+    box.innerHTML = order.map(function (g) {
+      return '<div class="as-media-group"><h3 class="as-h3">' + esc(g || T("media_general", "General")) + "</h3><ul class=\"as-list as-links\">" +
+        groups[g].map(function (f) {
+          return '<li><button type="button" class="as-doc" data-media-doc="' + esc(f.key) + '"><span class="label">' +
+            esc(f.filename) + '</span> <span aria-hidden="true">&darr;</span></button></li>';
+        }).join("") + "</ul></div>";
+    }).join("");
+  }
+  var current = null;
+  function loadMedia(session) {
+    current = session;
+    if (!box) return;
+    if (!session) { signInButton(); return; }
+    note(T("media_loading", "Loading the files ..."));
+    fetch(FN + "?media=list", { headers: { Authorization: "Bearer " + session.access_token } })
+      .then(function (r) { return r.json().then(function (body) { return { status: r.status, body: body }; }); })
+      .then(function (res) {
+        if (res.status === 200) render(res.body.files || []);
+        else if (res.status === 401) signInButton();
+        else if (res.status === 403) note(T("media_no_access", "These files are for the office and the board of Swiss Food Research."));
+        else note(T("doc_unavailable", "The document is not available right now."));
+      })
+      .catch(function () { note(T("doc_unavailable", "The document is not available right now.")); });
+  }
+  if (box) {
+    box.addEventListener("click", function (e) {
+      var t = e.target.closest("button");
+      if (!t) return;
+      if (t.hasAttribute("data-media-signin")) { if (window.SFR) window.SFR.openDialog(); return; }
+      if (t.dataset.mediaDoc) { if (current) download(t, current); else if (window.SFR) window.SFR.openDialog(); }
+    });
+  }
+
   /* Show the lock as open once a member or staff person is signed in */
   function mark(session) {
     document.body.classList.toggle("as-signed-in", !!session);
   }
   if (window.SFR && window.SFR.sb) {
-    window.SFR.sb.auth.getSession().then(function (r) { mark(r.data.session); });
-    window.SFR.sb.auth.onAuthStateChange(function (_e, s) { mark(s); });
+    window.SFR.sb.auth.getSession().then(function (r) { mark(r.data.session); loadMedia(r.data.session); });
+    window.SFR.sb.auth.onAuthStateChange(function (e, s) {
+      mark(s);
+      // a token refresh changes nothing the list depends on; sign-in and sign-out do
+      if (e === "SIGNED_IN" || e === "SIGNED_OUT") loadMedia(s); else current = s;
+    });
   }
 })();
