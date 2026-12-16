@@ -87,6 +87,8 @@ jobs:
         run: python -m web.services --refresh data/services
       - name: Copy the steering boards from monday People
         run: python -m web.steering --refresh data/steering.json
+      - name: Copy the board list from monday People (media library access)
+        run: python -m sync.board ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Copy the member list from monday (weekly)
         run: python -m sync.members ${{ inputs.refresh_members && '--force' || '' }} ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Build the page

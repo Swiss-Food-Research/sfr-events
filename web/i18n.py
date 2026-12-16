@@ -204,6 +204,7 @@ UI: dict[str, dict[str, str]] = {
                         "fr": "Réservé aux membres: connectez-vous avec votre e-mail professionnel.",
                         "en": "For members: sign in with your work email."},
     "as_documents": {"de": "Dokumente", "fr": "Documents", "en": "Documents"},
+    "as_media": {"de": "Medien", "fr": "Médiathèque", "en": "Media library"},
     "as_statutes": {"de": "Statuten", "fr": "Statuts", "en": "Statutes"},
     "as_regulations": {"de": "Geschäftsreglement", "fr": "Règlement de gestion", "en": "Business regulations"},
     "as_reports": {"de": "Jahresberichte", "fr": "Rapports annuels", "en": "Annual reports"},
@@ -272,6 +273,12 @@ JS: dict[str, dict[str, str]] = {
                       "en": "This document is for members of Swiss Food Research."},
     "doc_unavailable": {"de": "Das Dokument ist gerade nicht verfügbar.", "fr": "Le document n'est pas disponible pour le moment.",
                         "en": "The document is not available right now."},
+    "media_loading": {"de": "Dateien werden geladen ...", "fr": "Chargement des fichiers ...", "en": "Loading the files ..."},
+    "media_empty": {"de": "Noch keine Dateien.", "fr": "Aucun fichier pour le moment.", "en": "No files yet."},
+    "media_general": {"de": "Allgemein", "fr": "Général", "en": "General"},
+    "media_no_access": {"de": "Diese Dateien sind für die Geschäftsstelle und den Vorstand von Swiss Food Research.",
+                        "fr": "Ces fichiers sont réservés au secrétariat et au comité de Swiss Food Research.",
+                        "en": "These files are for the office and the board of Swiss Food Research."},
     "mbl_shown": {"de": "{n} von {total} Mitgliedern", "fr": "{n} membres sur {total}", "en": "{n} of {total} members"},
 }
 
