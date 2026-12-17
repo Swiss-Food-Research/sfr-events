@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16  # ECR mirror of the official image, avoids Docker Hub pull limits
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
