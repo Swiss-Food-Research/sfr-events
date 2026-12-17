@@ -3023,6 +3023,21 @@
   "presentations": 0
  },
  {
+  "id": 62,
+  "slug": "2027-03-16-12th-ig-fungi",
+  "kind": "ig",
+  "title": "12th IG Fungi",
+  "date": "2027-03-16",
+  "year": 2027,
+  "location": "Bern Area",
+  "url": null,
+  "innovation_groups": [
+   "Fungi & Fungal Systems"
+  ],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 58,
   "slug": "2027-04-13-17-treffen-ig-coffee",
   "kind": "ig",
