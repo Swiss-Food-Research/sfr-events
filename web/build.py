@@ -1520,7 +1520,8 @@ def stats_page() -> str:
 PRIVACY_UPDATED = "14 December 2026"
 
 
-# Connector pages: per connector the edge function, how it is named and what it reads. /connect/ is Radicle's
+# Connector pages: per connector the edge function, how it is named, what it reads and its line in the switcher at
+# the top of every connector page ("pick"). /connect/ is Radicle's
 # (kept at that address because people already use it), /connect/pulse/ is Pulse's.
 CONNECTORS = {
     "radicle": {
@@ -1533,6 +1534,7 @@ CONNECTORS = {
     It can narrow projects by funder, institution, year and budget, for example "Innosuisse projects at ZHAW since 2020".
     Radicle is for members of {org}: you sign in with your work address, as on the Knowledge tab.""",
         "typical": "A typical research question uses five to ten.",
+        "pick": "Swiss research projects, research gaps and funding programmes. For members.",
     },
     "pulse": {
         "fn": "pulse-mcp", "name": "Pulse", "path": "connect/pulse/", "tab": "pulse",
@@ -1544,6 +1546,7 @@ CONNECTORS = {
     Innovation Group, always with the source and the link to the original report. Ask it, for example, "What happened in
     packaging this week?". You sign in with your work address, as on the Pulse tab; whoever can read Pulse on the hub can connect it.""",
         "typical": "A typical question uses one to three.",
+        "pick": "Agro-food news with sources, by Innovation Group. For staff and members.",
     },
 }
 
@@ -1556,6 +1559,11 @@ def connect_page(app: str = "radicle") -> str:
     name, depth = c["name"], c["path"].count("/")
     up = "../" * depth
     url = f"{SUPABASE_URL}/functions/v1/{c['fn']}"
+    # Every connector page lists all connectors, so whoever lands on one finds the others.
+    pick = "".join(
+        f'<span class="cx-pick-item is-on" aria-current="page"><strong>{o["name"]}</strong>{o["pick"]}</span>' if k == app else
+        f'<a class="cx-pick-item" href="{up}{o["path"]}"><strong>{o["name"]}</strong>{o["pick"]}</a>'
+        for k, o in CONNECTORS.items())
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
   <p class="sfr-sub01 eyebrow">{c["eyebrow"]}</p>
@@ -1568,6 +1576,7 @@ def connect_page(app: str = "radicle") -> str:
     <div id="cx-body"></div>
   </section>
   <div class="cx-guide" id="cx-guide">
+    <nav class="cx-pick" aria-label="Hub connectors">{pick}</nav>
     <p class="lead">{c["lead"].format(org=ORG)}</p>
     <h2>Connector address</h2>
     <div class="cx-url"><code id="cx-url">{esc(url)}</code><button type="button" class="btn btn-secondary btn-sm" id="cx-copy">Copy</button></div>

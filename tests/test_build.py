@@ -1067,8 +1067,14 @@ def test_connect_pages_for_radicle_and_pulse():
     r, p = b.connect_page(), b.connect_page("pulse")
     assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/radicle-mcp"' in r and 'data-app="radicle"' in r
     assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/pulse-mcp"' in p and 'data-app="pulse"' in p
-    assert "Use Pulse in your AI" in p and "Name it <strong>Pulse</strong>" in p and "Radicle" not in p
+    assert "Use Pulse in your AI" in p and "Name it <strong>Pulse</strong>" in p
+    before, switcher = p.split('<nav class="cx-pick"', 1)
+    assert "Radicle" not in before + switcher.split("</nav>", 1)[1]       # Radicle only in the connector switcher
     assert 'href="../../privacy/#pulse-connector"' in p and 'href="../privacy/#radicle-connector"' in r
+    # each page lists both connectors, marks its own and links the other
+    assert '<a class="cx-pick-item" href="../connect/pulse/"><strong>Pulse</strong>' in r
+    assert '<a class="cx-pick-item" href="../../connect/"><strong>Radicle</strong>' in p
+    assert 'aria-current="page"><strong>Radicle</strong>' in r and 'aria-current="page"><strong>Pulse</strong>' in p
     assert '<meta name="robots" content="noindex">' in p
     assert 'id="pulse-connector"' in b.privacy_page() and f"{b.PULSE_DAILY_CAP} calls for members" in b.privacy_page()
 
