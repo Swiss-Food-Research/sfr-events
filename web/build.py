@@ -1520,95 +1520,125 @@ def stats_page() -> str:
 PRIVACY_UPDATED = "14 December 2026"
 
 
-# Connector pages: per connector the edge function, how it is named, what it reads and its line in the switcher at
-# the top of every connector page ("pick"). /connect/ is Radicle's
-# (kept at that address because people already use it), /connect/pulse/ is Pulse's.
+# Connectors: per connector the edge function, how it is named, what it reads and how the guide describes it.
+# The guide for all of them is one page, /connect/ ("Connect your AI to our Knowledge"). Each connector's
+# <fn>/authorize still sends people to its own sign-in page ("path"): /connect/ for Radicle (the address people
+# already use), /connect/pulse/ for Pulse. /connect/pulse/ without a request forwards to /connect/#pulse.
 CONNECTORS = {
     "radicle": {
         "fn": "radicle-mcp", "name": "Radicle", "path": "connect/", "tab": "knowledge",
-        "eyebrow": "Radicle for members", "cap": RADICLE_DAILY_CAP, "privacy": "radicle-connector",
+        "cap": RADICLE_DAILY_CAP, "privacy": "radicle-connector",
         "who": "members of Swiss Food Research", "who_short": "a member address",
         "reads": "Radicle's topic articles, research gaps, research projects and funding programmes",
-        "lead": """Radicle connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
-    search Radicle's topic articles, research gaps, Swiss research projects and funding programmes and cite them in its answers.
-    It can narrow projects by funder, institution, year and budget, for example "Innosuisse projects at ZHAW since 2020".
-    Radicle is for members of {org}: you sign in with your work address, as on the Knowledge tab.""",
-        "typical": "A typical research question uses five to ten.",
-        "pick": "Swiss research projects, research gaps and funding programmes. For members.",
+        "what": "Swiss research projects, research gaps and funding programmes",
+        "about": """Your AI can search Radicle's topic articles, research gaps, Swiss research projects and funding programmes
+      and cite them in its answers. It can narrow projects by funder, institution, year and budget, for example "Innosuisse
+      projects at ZHAW since 2020". Radicle is for members of {org}: you sign in with your work address, as on the Knowledge tab.""",
+        "typical": "A typical research question uses five to ten calls.",
     },
     "pulse": {
         "fn": "pulse-mcp", "name": "Pulse", "path": "connect/pulse/", "tab": "pulse",
-        "eyebrow": "Pulse in your AI", "cap": PULSE_DAILY_CAP, "privacy": "pulse-connector",
+        "cap": PULSE_DAILY_CAP, "privacy": "pulse-connector",
         "who": "Swiss Food Research staff and members", "who_short": "an address that may read Pulse",
         "reads": "the news stories Pulse shows, with their summaries, sources and links",
-        "lead": """Pulse connects to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI can then
-    read the stories Pulse shows: the latest news, a search for a company, technology or regulation, and what is moving for each
-    Innovation Group, always with the source and the link to the original report. Ask it, for example, "What happened in
-    packaging this week?". You sign in with your work address, as on the Pulse tab; whoever can read Pulse on the hub can connect it.""",
-        "typical": "A typical question uses one to three.",
-        "pick": "Agro-food news with sources, by Innovation Group. For staff and members.",
+        "what": "agro-food news with sources, by Innovation Group",
+        "about": """Your AI can read the stories Pulse shows: the latest news, a search for a company, technology or regulation,
+      and what is moving for each Innovation Group, always with the source and the link to the original report. Ask it, for
+      example, "What happened in packaging this week?". Whoever can read Pulse on the hub can connect it, with the same work address.""",
+        "typical": "A typical question uses one to three calls.",
     },
 }
 
 
-def connect_page(app: str = "radicle") -> str:
-    """A connector's page: how to add it to an AI app, and the sign-in step of its OAuth flow.
-    <fn>/authorize sends people here with ?req=<signed request>; connect.js signs them in with the hub
-    login and posts the session to <fn>/approve. Not linked from the menu."""
+def _connect_root(app: str, guide: str) -> str:
+    """The element connect.js works on: which connector's sign-in this page handles, and where its guide is."""
     c = CONNECTORS[app]
-    name, depth = c["name"], c["path"].count("/")
-    up = "../" * depth
     url = f"{SUPABASE_URL}/functions/v1/{c['fn']}"
-    # Every connector page lists all connectors, so whoever lands on one finds the others.
-    pick = "".join(
-        f'<span class="cx-pick-item is-on" aria-current="page"><strong>{o["name"]}</strong>{o["pick"]}</span>' if k == app else
-        f'<a class="cx-pick-item" href="{up}{o["path"]}"><strong>{o["name"]}</strong>{o["pick"]}</a>'
-        for k, o in CONNECTORS.items())
+    return (f'<div class="wrap block cx" id="connect" data-mcp="{esc(url)}" data-app="{esc(app)}" data-name="{esc(c["name"])}"\n'
+            f'     data-cap="{c["cap"]}" data-who="{esc(c["who"])}" data-who-short="{esc(c["who_short"])}" '
+            f'data-reads="{esc(c["reads"])}" data-guide="{esc(guide)}">\n'
+            f'  <section class="cx-approve" id="cx-approve" hidden aria-live="polite">\n'
+            f'    <h2 id="cx-title">Connect {c["name"]}</h2>\n    <div id="cx-body"></div>\n  </section>')
+
+
+def connect_page(app: str = "radicle") -> str:
+    """/connect/: the guide for all connectors, and Radicle's sign-in step. /connect/pulse/ (app="pulse"): Pulse's
+    sign-in step only; without a request connect.js forwards it to /connect/#pulse. <fn>/authorize sends people to
+    the connector's page with ?req=<signed request>; connect.js signs them in with the hub login and posts the
+    session to <fn>/approve. Not linked from the menu."""
+    c = CONNECTORS[app]
+    depth = c["path"].count("/")
+    up = "../" * depth
+    head = '<head>\n<meta name="robots" content="noindex">'
+    if app != "radicle":
+        body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{c["name"]}</p>
+  <h1>Connect your AI to our Knowledge</h1>
+</div></section>
+{_connect_root(app, f"{up}connect/#{app}")}
+  <div class="cx-guide" id="cx-guide">
+    <p>How to connect {c["name"]} and our other connectors: <a href="{up}connect/#{app}">Connect your AI to our Knowledge</a>.</p>
+  </div>
+</div>"""
+        return shell(f"Connect {c['name']} | {ORG}", body, depth, f"Connect {c['name']} to Claude, ChatGPT or another AI app.",
+                     tab=c["tab"], scripts=("connect.js",)).replace("<head>", head, 1)
+
+    names = [o["name"] for o in CONNECTORS.values()]
+    both = " and ".join(names) if len(names) < 3 else ", ".join(names[:-1]) + " and " + names[-1]
+    pick = "".join(f'<a class="cx-pick-item" href="#{k}"><strong>{o["name"]}</strong>{o["what"][0].upper() + o["what"][1:]}.</a>'
+                   for k, o in CONNECTORS.items())
+    sections = ""
+    for k, o in CONNECTORS.items():
+        url = f"{SUPABASE_URL}/functions/v1/{o['fn']}"
+        sections += f"""
+    <section class="cx-conn" id="{k}">
+      <h2>{o["name"]}: {o["what"]}</h2>
+      <p>{o["about"].format(org=ORG)}</p>
+      <div class="cx-url"><code>{esc(url)}</code><button type="button" class="btn btn-secondary btn-sm cx-copy" data-copy="{esc(url)}">Copy</button></div>
+      <p class="muted">Members can make {o["cap"]} {o["name"]} calls a day; {ORG} staff have no daily limit. {o["typical"]}
+      Each call is logged with your email address (<a href="{up}privacy/#{o["privacy"]}">privacy notes</a>).</p>
+    </section>"""
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
-  <p class="sfr-sub01 eyebrow">{c["eyebrow"]}</p>
-  <h1>Use {name} in your AI</h1>
+  <p class="sfr-sub01 eyebrow">{both} in Claude, ChatGPT and other AI apps</p>
+  <h1>Connect your AI to our Knowledge</h1>
 </div></section>
-<div class="wrap block cx" id="connect" data-mcp="{esc(url)}" data-app="{esc(app)}" data-name="{esc(name)}"
-     data-cap="{c["cap"]}" data-who="{esc(c["who"])}" data-who-short="{esc(c["who_short"])}" data-reads="{esc(c["reads"])}">
-  <section class="cx-approve" id="cx-approve" hidden aria-live="polite">
-    <h2 id="cx-title">Connect {name}</h2>
-    <div id="cx-body"></div>
-  </section>
+{_connect_root(app, "")}
   <div class="cx-guide" id="cx-guide">
-    <nav class="cx-pick" aria-label="Hub connectors">{pick}</nav>
-    <p class="lead">{c["lead"].format(org=ORG)}</p>
-    <h2>Connector address</h2>
-    <div class="cx-url"><code id="cx-url">{esc(url)}</code><button type="button" class="btn btn-secondary btn-sm" id="cx-copy">Copy</button></div>
-    <h2>Claude</h2>
+    <p class="lead">{both} connect to Claude, ChatGPT and other AI apps that support remote MCP connectors. Your AI then
+    answers from {ORG}'s own sources and cites them. Add one connector or all of them; each has its own address and sign-in.</p>
+    <nav class="cx-pick" aria-label="Connectors">{pick}</nav>
+    {sections}
+    <h2>Add a connector to Claude</h2>
     <ol>
       <li>Open <strong>Customize &gt; Connectors</strong>, select <strong>+</strong>, then <strong>Add custom connector</strong>.</li>
-      <li>Name it <strong>{name}</strong>, paste the connector address and select <strong>Add</strong>.</li>
+      <li>Name it <strong>{"</strong> or <strong>".join(names)}</strong>, paste its address and select <strong>Add</strong>.</li>
       <li>Select <strong>Connect</strong> and sign in with your work address on the page that opens.</li>
     </ol>
     <p class="muted">On Claude Team and Enterprise plans an Owner adds the connector for the organisation first; members then select Connect.
     The Free plan allows one custom connector.</p>
-    <h2>ChatGPT</h2>
+    <h2>Add a connector to ChatGPT</h2>
     <ol>
       <li>Open <strong>Settings &gt; Apps &amp; Connectors &gt; Advanced settings</strong> and turn on <strong>Developer mode</strong>
       (on Business and Enterprise plans an admin may need to allow it).</li>
-      <li>Select <strong>Create</strong>, name it <strong>{name}</strong>, paste the connector address and choose <strong>OAuth</strong>.</li>
+      <li>Select <strong>Create</strong>, name it <strong>{"</strong> or <strong>".join(names)}</strong>, paste its address and choose <strong>OAuth</strong>.</li>
       <li>Sign in with your work address on the page that opens.</li>
     </ol>
     <h2>Other apps</h2>
-    <p>Le Chat, Cursor, VS Code and other MCP clients work the same way: add a remote (HTTP) MCP server with the address above and
-    sign in when asked.</p>
+    <p>Le Chat, Cursor, VS Code and other MCP clients work the same way: add a remote (HTTP) MCP server with the connector's
+    address and sign in when asked.</p>
     <h2>Good to know</h2>
     <ul>
-      <li>{name} only reads: your AI cannot change anything.</li>
-      <li>Each member can make {c["cap"]} {name} calls a day; {ORG} staff have no daily limit. {c["typical"]}</li>
-      <li>Each call is logged with your email address, as described in our <a href="{up}privacy/#{c["privacy"]}">privacy notes</a>.</li>
+      <li>The connectors only read: your AI cannot change anything.</li>
+      <li>Repeat the steps for each connector you want; you can disconnect any of them at any time in the app.</li>
       <li>Questions: <a href="mailto:{CONTACT}">{CONTACT}</a>.</li>
     </ul>
   </div>
 </div>"""
-    return shell(f"Use {name} in your AI | {ORG}", body, depth, f"Connect {name} to Claude, ChatGPT or another AI app.",
-                 tab=c["tab"], scripts=("connect.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+    return shell(f"Connect your AI to our Knowledge | {ORG}", body, depth,
+                 f"Connect {both} to Claude, ChatGPT or another AI app.",
+                 tab=c["tab"], scripts=("connect.js",)).replace("<head>", head, 1)
 
 
 def privacy_page() -> str:

@@ -264,7 +264,7 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .prose h2 { font-size: var(--text-xl); margin: var(--space-8) 0 var(--space-3); }
 .prose p { line-height: var(--leading-relaxed, 1.65); }
 
-/* Connector pages (/connect/ Radicle, /connect/pulse/ Pulse); .cx-pick lists all connectors at the top */
+/* Connector guide (/connect/, all connectors) and sign-in pages (/connect/, /connect/pulse/); .cx-pick jumps to a connector */
 .cx { max-width: 760px; }
 .cx-approve { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: #fff; padding: var(--space-8); }
 .cx-approve h2 { margin-top: 0; }
@@ -276,7 +276,9 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
   background: #fff; font-size: var(--text-sm); color: var(--text-muted); text-decoration: none; }
 .cx-pick-item strong { display: block; margin-bottom: 2px; color: var(--text-heading); font-size: var(--text-base); }
 a.cx-pick-item:hover { border-color: var(--text-muted); }
-.cx-pick-item.is-on { border-color: var(--text-heading); box-shadow: inset 0 0 0 1px var(--text-heading); }
+.cx-conn { scroll-margin-top: 96px; padding-top: var(--space-2); }
+.cx-conn + .cx-conn { border-top: 1px solid var(--border-subtle); margin-top: var(--space-8); }
+.cx-conn .cx-url { margin: var(--space-4) 0; }
 .cx-guide h2 { font-size: var(--text-lg); margin: var(--space-8) 0 var(--space-3); }
 .cx-guide ol, .cx-guide ul { padding-left: 1.3em; }
 .cx-guide li { margin-bottom: var(--space-2); }
