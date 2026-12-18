@@ -1,4 +1,5 @@
-/* Connector pages (Radicle at /connect/, Pulse at /connect/pulse/): the sign-in step. The connector's
+/* Connector pages: /connect/ is the guide for all connectors and Radicle's sign-in step, /connect/pulse/ is
+   Pulse's sign-in step and otherwise forwards to /connect/#pulse (data-guide). The connector's
    <fn>/authorize sends people here with ?req=<signed request>; the page's data attributes name the connector.
    They sign in with the hub login (app.js), see which app asks and where it returns, and allow or cancel.
    connect.js then posts the request and the hub session to <fn>/approve and follows the answer
@@ -35,26 +36,28 @@
   function store(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
 
-  /* copy button on the guide */
-  var copy = document.getElementById("cx-copy");
-  if (copy) copy.addEventListener("click", function () {
-    var t = document.getElementById("cx-url").textContent;
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (window.SFR) window.SFR.toast("Address copied"); });
-    else prompt("Copy the connector address:", t);
+  /* copy buttons on the guide, one per connector */
+  Array.prototype.forEach.call(document.querySelectorAll(".cx-copy"), function (copy) {
+    copy.addEventListener("click", function () {
+      var t = copy.getAttribute("data-copy");
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (window.SFR) window.SFR.toast("Address copied"); });
+      else prompt("Copy the connector address:", t);
+    });
   });
+  var GUIDE = root.getAttribute("data-guide") || "";   // set on sign-in-only pages: where the guide is
 
   /* the pending request: from the address, or from storage after an email sign-in link */
   var q = new URLSearchParams(location.search).get("req");
   if (q) { store(q); history.replaceState(null, "", location.pathname); }
   var req = q || stored();
   var info = req && payload(req);
-  if (!req) return;                       // plain guide page
+  if (!req) { if (GUIDE) location.replace(GUIDE); return; }   // plain visit: the guide, on /connect/
   box.hidden = false; guide.hidden = true;
   if (!info || !info.exp || info.exp * 1000 < Date.now()) {
     store(null);
     title.textContent = "This request has expired";
     body.innerHTML = "<p>Connection requests are valid for 20 minutes. Start again from your AI app.</p>" +
-      '<p><a href="./">How to connect ' + esc(NAME) + "</a></p>";
+      '<p><a href="' + esc(GUIDE || "./") + '">How to connect ' + esc(NAME) + "</a></p>";
     return;
   }
 

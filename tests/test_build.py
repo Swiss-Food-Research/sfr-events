@@ -1065,11 +1065,17 @@ def test_structured_data_on_home_and_event_pages():
 
 def test_connect_pages_for_radicle_and_pulse():
     r, p = b.connect_page(), b.connect_page("pulse")
-    assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/radicle-mcp"' in r and 'data-app="radicle"' in r
+    # /connect/ is the one guide for every connector, and Radicle's sign-in step
+    assert "<h1>Connect your AI to our Knowledge</h1>" in r and "Use Radicle in your AI" not in r
+    assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/radicle-mcp"' in r and 'data-app="radicle"' in r and 'data-guide=""' in r
+    for k, o in b.CONNECTORS.items():
+        assert f'id="{k}"' in r and f'href="#{k}"' in r
+        assert f'data-copy="{b.SUPABASE_URL}/functions/v1/{o["fn"]}"' in r
+        assert f'href="../privacy/#{o["privacy"]}"' in r
+    # /connect/pulse/ stays Pulse's sign-in step (pulse-mcp/authorize sends people there) and forwards to the guide
     assert f'data-mcp="{b.SUPABASE_URL}/functions/v1/pulse-mcp"' in p and 'data-app="pulse"' in p
-    assert "Use Pulse in your AI" in p and "Name it <strong>Pulse</strong>" in p and "Radicle" not in p
-    assert 'href="../../privacy/#pulse-connector"' in p and 'href="../privacy/#radicle-connector"' in r
-    assert '<meta name="robots" content="noindex">' in p
+    assert 'data-guide="../../connect/#pulse"' in p and 'href="../../connect/#pulse"' in p
+    assert '<meta name="robots" content="noindex">' in p and '<meta name="robots" content="noindex">' in r
     assert 'id="pulse-connector"' in b.privacy_page() and f"{b.PULSE_DAILY_CAP} calls for members" in b.privacy_page()
 
 

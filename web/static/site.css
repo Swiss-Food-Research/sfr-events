@@ -264,13 +264,21 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .prose h2 { font-size: var(--text-xl); margin: var(--space-8) 0 var(--space-3); }
 .prose p { line-height: var(--leading-relaxed, 1.65); }
 
-/* Radicle connector page (/connect/) */
+/* Connector guide (/connect/, all connectors) and sign-in pages (/connect/, /connect/pulse/); .cx-pick jumps to a connector */
 .cx { max-width: 760px; }
 .cx-approve { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: #fff; padding: var(--space-8); }
 .cx-approve h2 { margin-top: 0; }
 .cx-meta { display: flex; gap: var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-sm); }
 .cx-meta span { min-width: 110px; color: var(--text-muted); }
 .cx-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.cx-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-8); }
+.cx-pick-item { display: block; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: #fff; font-size: var(--text-sm); color: var(--text-muted); text-decoration: none; }
+.cx-pick-item strong { display: block; margin-bottom: 2px; color: var(--text-heading); font-size: var(--text-base); }
+a.cx-pick-item:hover { border-color: var(--text-muted); }
+.cx-conn { scroll-margin-top: 96px; padding-top: var(--space-2); }
+.cx-conn + .cx-conn { border-top: 1px solid var(--border-subtle); margin-top: var(--space-8); }
+.cx-conn .cx-url { margin: var(--space-4) 0; }
 .cx-guide h2 { font-size: var(--text-lg); margin: var(--space-8) 0 var(--space-3); }
 .cx-guide ol, .cx-guide ul { padding-left: 1.3em; }
 .cx-guide li { margin-bottom: var(--space-2); }
