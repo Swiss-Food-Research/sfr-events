@@ -3081,6 +3081,21 @@
   "presentations": 0
  },
  {
+  "id": 65,
+  "slug": "2027-04-29-3rd-meeting-ig-sustainable-nutrition",
+  "kind": "ig",
+  "title": "3rd Meeting IG Sustainable Nutrition",
+  "date": "2027-04-29",
+  "year": 2027,
+  "location": "Bern, Schweiz",
+  "url": null,
+  "innovation_groups": [
+   "Sustainable Nutrition"
+  ],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 369804,
   "slug": "2027-06-03-technopark-zmorge",
   "kind": "sfr",
