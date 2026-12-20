@@ -34,20 +34,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16  # ECR mirror of the official image, avoids Docker Hub pull limits
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    # The database tests use the PostgreSQL that comes installed on GitHub's Ubuntu runners, so no
+    # image is pulled. Pulling postgres:16 failed first at Docker Hub (16 Dec 2026) and then at the
+    # ECR Public mirror ("Data limit exceeded", 19 and 20 Dec 2026), each time stopping the run.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
+      - name: Start the runner's PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do pg_isready -h localhost -p 5432 && break; sleep 1; done
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+          psql --version
       - run: pip install -r requirements.txt
       - run: pytest -q
         env:
