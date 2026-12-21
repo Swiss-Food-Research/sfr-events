@@ -1,7 +1,7 @@
 // Radicle connector: an MCP server (Streamable HTTP, stateless JSON) that lets SFR members use Radicle
 // from Claude, ChatGPT, Le Chat, Cursor or any MCP client that supports OAuth sign-in.
 //
-// Sign-in reuses the hub login: /authorize sends the person to hub.swissfoodresearch.ch/connect/,
+// Sign-in reuses the hub login: /authorize sends the person to www.swissfoodresearch.ch/connect/,
 // where they sign in as on the Knowledge tab (email link or Microsoft) and allow the connection;
 // the page posts the hub session to /approve, which applies the Knowledge tab's rule (member by exact
 // email domain, or staff; participants and free-mail addresses are refused) and returns a one-time code.
@@ -20,9 +20,9 @@ import { describe, FOLD_FROM, FOLD_TO, hasFilter, parseFilters, SNF_FUNDER } fro
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const HUB = (Deno.env.get("HUB_URL") ?? "https://hub.swissfoodresearch.ch").replace(/\/$/, "");
+const HUB = (Deno.env.get("HUB_URL") ?? "https://www.swissfoodresearch.ch").replace(/\/$/, "");
 const HUB_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
-  "https://hub.swissfoodresearch.ch,https://swiss-food-research.github.io,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
+  "https://www.swissfoodresearch.ch,https://hub.swissfoodresearch.ch,https://swiss-food-research.github.io,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
 const CAP = Number(Deno.env.get("RADICLE_DAILY_CAP") ?? 200) || 200;
 const BASE = `${SUPABASE_URL}/functions/v1/radicle-mcp`;
 const ACCESS_TTL = 8 * 3600, REFRESH_TTL = 30 * 86400, REQUEST_TTL = 20 * 60, CODE_TTL = 300;

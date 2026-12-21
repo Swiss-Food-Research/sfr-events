@@ -67,12 +67,12 @@ jobs:
             --no-progress --max-concurrency 4 --timeout 30 --max-retries 2
             --accept 200..=299,301,302,303,307,308,429
             --exclude linkedin\.com
-            https://hub.swissfoodresearch.ch/de/ https://hub.swissfoodresearch.ch/fr/ https://hub.swissfoodresearch.ch/en/
-            https://hub.swissfoodresearch.ch/de/services/ https://hub.swissfoodresearch.ch/fr/services/ https://hub.swissfoodresearch.ch/en/services/
-            https://hub.swissfoodresearch.ch/de/association/ https://hub.swissfoodresearch.ch/fr/association/ https://hub.swissfoodresearch.ch/en/association/
-            https://hub.swissfoodresearch.ch/de/membership/ https://hub.swissfoodresearch.ch/fr/membership/ https://hub.swissfoodresearch.ch/en/membership/
-            https://hub.swissfoodresearch.ch/de/team/ https://hub.swissfoodresearch.ch/fr/team/
-            https://hub.swissfoodresearch.ch/en/team/ https://hub.swissfoodresearch.ch/de/imprint/ https://hub.swissfoodresearch.ch/privacy/
+            https://www.swissfoodresearch.ch/de/ https://www.swissfoodresearch.ch/fr/ https://www.swissfoodresearch.ch/en/
+            https://www.swissfoodresearch.ch/de/services/ https://www.swissfoodresearch.ch/fr/services/ https://www.swissfoodresearch.ch/en/services/
+            https://www.swissfoodresearch.ch/de/association/ https://www.swissfoodresearch.ch/fr/association/ https://www.swissfoodresearch.ch/en/association/
+            https://www.swissfoodresearch.ch/de/membership/ https://www.swissfoodresearch.ch/fr/membership/ https://www.swissfoodresearch.ch/en/membership/
+            https://www.swissfoodresearch.ch/de/team/ https://www.swissfoodresearch.ch/fr/team/
+            https://www.swissfoodresearch.ch/en/team/ https://www.swissfoodresearch.ch/de/imprint/ https://www.swissfoodresearch.ch/privacy/
       - name: Check member websites (reported, never fails the run)
         id: members
         if: always() && steps.day.outputs.run == 'yes'
@@ -86,7 +86,7 @@ jobs:
             --no-progress --max-concurrency 4 --timeout 30 --max-retries 2
             --accept 200..=299,301,302,303,307,308,429
             --exclude linkedin\.com
-            https://hub.swissfoodresearch.ch/de/members/
+            https://www.swissfoodresearch.ch/de/members/
       - name: Flag member websites that did not answer
         if: always() && steps.day.outputs.run == 'yes' && steps.members.outputs.exit_code != '0'
         run: echo "::warning::Some member websites on /de/members/ did not answer; see the run summary. A 404 usually means the website on monday Mitglieder is out of date."

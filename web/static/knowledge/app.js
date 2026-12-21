@@ -16,7 +16,7 @@
   fitHeader();
   window.addEventListener('resize', fitHeader);
   var FN = CFG.supabaseUrl + '/functions/v1/knowledge';
-  var COACHING = 'https://www.swissfoodresearch.ch/de/agro-food-innovations-services/coaching/';
+  var COACHING = '/en/services/coach/';
   var session = null;
 
   /* ---------------- state ---------------- */

@@ -3,7 +3,7 @@
 // OAuth sign-in.
 //
 // Sign-in works as for the Radicle connector (radicle-mcp, same code for the OAuth part): /authorize sends the
-// person to hub.swissfoodresearch.ch/connect/pulse/, where they sign in with the hub login and allow the
+// person to www.swissfoodresearch.ch/connect/pulse/, where they sign in with the hub login and allow the
 // connection; the page posts the hub session to /approve, which applies the Pulse tab's rule through
 // pulse.mcp_take and returns a one-time code. This function then issues its own tokens (access 8 h,
 // refresh 30 days, access re-checked on renewal), signed with a key of its own.
@@ -19,9 +19,9 @@ import { knownReturn } from "./return_hosts.ts";
 import { brief, byIg, full, IGS, igKey, keep, match, SCOPES, type Story, terms } from "./stories.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const HUB = (Deno.env.get("HUB_URL") ?? "https://hub.swissfoodresearch.ch").replace(/\/$/, "");
+const HUB = (Deno.env.get("HUB_URL") ?? "https://www.swissfoodresearch.ch").replace(/\/$/, "");
 const HUB_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
-  "https://hub.swissfoodresearch.ch,https://swiss-food-research.github.io,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
+  "https://www.swissfoodresearch.ch,https://hub.swissfoodresearch.ch,https://swiss-food-research.github.io,https://foodinnovation.github.io,http://localhost:8000").split(",").map((s) => s.trim());
 const CAP = Number(Deno.env.get("PULSE_DAILY_CAP") ?? 200) || 200;
 const BASE = `${SUPABASE_URL}/functions/v1/pulse-mcp`;
 const ACCESS_TTL = 8 * 3600, REFRESH_TTL = 30 * 86400, REQUEST_TTL = 20 * 60, CODE_TTL = 300;
@@ -229,7 +229,7 @@ async function toolStory(id: string) {
 
 // ------------------------------------------------------------------ MCP
 const INSTRUCTIONS = [
-  "Pulse is Swiss Food Research's AI-curated news feed on agro-food and nutrition, the Pulse tab of hub.swissfoodresearch.ch. It reads open sources (news sites, agencies, journals, EU and Swiss authorities) and the newsletters SFR subscribes to, groups reports of the same event into one story, writes an English summary, rates relevance for SFR from 1 to 5 (with a 0-100 score) and tags the Innovation Groups the story concerns. Only stories rated well enough and with a checked link are shown.",
+  "Pulse is Swiss Food Research's AI-curated news feed on agro-food and nutrition, the Pulse tab of www.swissfoodresearch.ch. It reads open sources (news sites, agencies, journals, EU and Swiss authorities) and the newsletters SFR subscribes to, groups reports of the same event into one story, writes an English summary, rates relevance for SFR from 1 to 5 (with a 0-100 score) and tags the Innovation Groups the story concerns. Only stories rated well enough and with a checked link are shown.",
   "How to answer: for \"what is new\" use pulse_latest (default last 7 days, best first; sort newest for a timeline); for a theme, company or term use pulse_search; for an overview by Innovation Group use pulse_by_innovation_group; open one story with all its reports with pulse_story.",
   "Always give the story title, source, date and link. Summaries are written by AI from the reports: point people to the original link before they rely on a detail. Newsletter stories arrive in a weekly batch on Monday, so the last days are thinner than earlier weeks.",
   "Answer only from what the tools return and say plainly when Pulse has nothing on a question. Pulse covers at most the last 60 days.",
