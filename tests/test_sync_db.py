@@ -23,6 +23,7 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname='anon') then create role anon; end if;
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated; end if;
   if not exists (select 1 from pg_roles where rolname='supabase_auth_admin') then create role supabase_auth_admin; end if;
+  if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role; end if;
 end $$;
 create schema private;
 create table public.ig_groups (id int primary key, name text, crm_label text);
@@ -488,3 +489,80 @@ def test_board_list_and_media_access(db):
                   "values ('media-y', 'd', 'y', 'master-2027.potx', true, 'media', 'media', 'Slides')")
         c.execute("insert into events.doc_source (name, drive_id, folder) values ('media', 'd', 'Media')")
         c.rollback()
+
+
+# ------------------------------------------------------------------ Pulse e-newspaper
+
+ISSUE_BODY = {"count": 2, "stories": {"a": {"title": "A", "figure": {"value": "10%"}, "chart": {"rows": []}}, "b": {"title": "B"}}}
+
+
+def issue(c, staff=False):
+    return c.execute("select pulse.hub_issue(%s)", (staff,)).fetchone()[0]
+
+
+def save(c, day, live, body=ISSUE_BODY):
+    return c.execute("select public.pulse_paper_save(%s, now() + %s::interval, %s)", (day, live, json.dumps(body))).fetchone()[0]
+
+
+def test_issue_is_a_draft_until_its_hour_or_until_staff_decide(db):
+    with psycopg.connect(db, autocommit=True) as c:
+        c.execute("truncate pulse.issue")
+        assert issue(c, True) is None
+        save(c, "2026-12-14", "-1 day")
+        save(c, "2026-12-21", "3 hours")
+        # members keep reading last week's issue and learn nothing about the draft
+        seen = issue(c)
+        assert seen["date"] == "2026-12-14" and set(seen) == {"date", "body"}
+        assert str(c.execute("select pulse.hub_issue_date(false)").fetchone()[0]) == "2026-12-14"
+        draft = issue(c, True)
+        assert draft["date"] == "2026-12-21" and draft["live"] is False and draft["held"] is False
+        # held back: stays away from members even after its hour
+        assert c.execute("select pulse.issue_act('2026-12-21', 'hold')").fetchone()[0]
+        c.execute("update pulse.issue set live_at = now() - interval '1 hour'")
+        assert issue(c)["date"] == "2026-12-14" and issue(c, True)["held"]
+        # a new run does not overrule the decision
+        assert save(c, "2026-12-21", "-1 hour")["status"] == "held"
+        c.execute("select pulse.issue_act('2026-12-21', 'publish')")
+        assert issue(c)["date"] == "2026-12-21"
+        # an issue without an hour waits for staff
+        save(c, "2026-12-28", None)
+        assert issue(c, True)["live"] is False and issue(c)["date"] == "2026-12-21"
+        assert c.execute("select pulse.issue_act('2020-01-01', 'publish')").fetchone()[0] is False
+        with pytest.raises(psycopg.Error):
+            c.execute("select pulse.issue_act('2026-12-21', 'delete')")
+
+
+def test_staff_take_out_a_figure_and_put_it_back(db):
+    with psycopg.connect(db, autocommit=True) as c:
+        c.execute("truncate pulse.issue")
+        save(c, "2026-12-21", "-1 hour")
+        assert c.execute("select pulse.issue_act('2026-12-21', 'drop', 'a')").fetchone()[0]
+        assert c.execute("select pulse.issue_act('2026-12-21', 'drop', 'zzz')").fetchone()[0] is False
+        assert issue(c)["body"]["stories"]["a"] == {"title": "A"} and issue(c, True)["dropped"] == 1
+        c.execute("select pulse.issue_act('2026-12-21', 'restore')")
+        assert issue(c)["body"]["stories"]["a"]["figure"]["value"] == "10%"
+
+
+def test_only_the_service_role_reaches_the_issue_functions(db):
+    with psycopg.connect(db, autocommit=True) as c:
+        for role in ("anon", "authenticated"):
+            for fn in ("pulse.hub_issue(boolean)", "pulse.issue_act(date, text, text)",
+                       "public.pulse_paper_stories(integer, date)", "public.pulse_paper_save(date, timestamptz, jsonb)"):
+                assert not c.execute("select has_function_privilege(%s, %s, 'execute')", (role, fn)).fetchone()[0], (role, fn)
+            assert not c.execute("select has_table_privilege(%s, 'pulse.issue', 'select')", (role,)).fetchone()[0]
+        assert c.execute("select has_function_privilege('service_role', 'public.pulse_paper_stories(integer, date)', 'execute')").fetchone()[0]
+
+
+def test_paper_stories_carry_no_votes_and_name_the_previous_issue(db):
+    with psycopg.connect(db, autocommit=True) as c:
+        c.execute("truncate pulse.issue")
+        c.execute("""insert into pulse.sources values ('ps', 'Paper source') on conflict do nothing;
+          insert into pulse.items (id, origin, source_id, url, title, published_at, lang, summary_en, relevance, igs, scope)
+          values ('ps:1', 'open', 'ps', 'https://lid.ch/ps1', 'Paper story', now(), 'de', 'A summary.', 5, '{zgl}', 'swiss')
+          on conflict do nothing;""")
+        save(c, "2026-12-14", "-1 day")
+        r = c.execute("select public.pulse_paper_stories(7, '2026-12-21')").fetchone()[0]
+        assert any(s["title"] == "Paper story" for s in r["stories"])
+        assert all("votes" not in s and "mine" not in s for s in r["stories"])
+        assert sorted(r["previous"]) == ["a", "b"]
+        assert c.execute("select public.pulse_paper_stories(7, '2026-12-14')").fetchone()[0]["previous"] == []

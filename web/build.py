@@ -1455,7 +1455,26 @@ def pulse_page() -> str:
         <option value="votes">Most useful</option>
       </select>
     </form>
+    <div class="ep-toggle" id="pl-view" role="group" aria-label="View" hidden>
+      <button type="button" class="is-on" data-view="feed" aria-pressed="true">Feed</button>
+      <button type="button" data-view="paper" aria-pressed="false">E-newspaper</button>
+    </div>
   </nav>
+  <div id="pl-paper" hidden>
+    <div class="ep-bar">
+      <nav class="ep-tabs" id="ep-tabs" aria-label="Pages of the e-newspaper">
+        <a class="np-link" href="?view=paper" data-ep-page="1">Front page</a>
+        <a class="np-link" href="?view=paper&amp;p=2" data-ep-page="2">Switzerland</a>
+        <a class="np-link" href="?view=paper&amp;p=3" data-ep-page="3">Europe and world</a>
+        <a class="np-link" href="?view=paper&amp;p=4" data-ep-page="4">Innovation Groups</a>
+      </nav>
+      <div class="ep-toggle" role="group" aria-label="View">
+        <button type="button" data-view="feed" aria-pressed="false">Feed</button>
+        <button type="button" class="is-on" data-view="paper" aria-pressed="true">E-newspaper</button>
+      </div>
+    </div>
+    <div id="ep-page"></div>
+  </div>
   <div id="pl-feed">
     <div id="pl-front"></div>
     <h2 class="np-section-head" id="pl-grid-head" hidden>Latest</h2>
@@ -1470,6 +1489,8 @@ def pulse_page() -> str:
       <li>We read open news feeds and the free newsletters sent to {ORG}.</li>
       <li>AI selects what matters for our members, writes a short English summary and groups reports of the same event.</li>
       <li>Every summary links to the original article. Pictures are our own Innovation Group art.</li>
+      <li>Once a week the e-newspaper gathers the best stories on four pages. AI takes its figures from the summaries,
+        and each number is checked against the summary it came from.</li>
     </ol>
     <p class="pl-small"><a href="mailto:{CONTACT}?subject=Pulse%3A%20wrong%20summary">Report a wrong summary</a></p>
   </section>
@@ -1477,7 +1498,7 @@ def pulse_page() -> str:
 <noscript><p class="wrap">Pulse needs JavaScript.</p></noscript>"""
     page = shell(f"Pulse | {ORG}", body, 1, path="pulse/" if public else None, description=
                  "Pulse: what moved in Swiss and European agro-food, summarised in English with links to the originals.",
-                 tab="pulse", scripts=("pulse.js",))
+                 tab="pulse", scripts=("pulse-paper.js", "pulse.js"))
     if not public:
         page = page.replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
     return page
