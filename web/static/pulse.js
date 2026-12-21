@@ -1,6 +1,7 @@
 /* SFR hub: Pulse tab. Loads stories from functions/v1/pulse (staff only until the tab is opened),
    filters them in the browser, shows one story at ?s=<id> and one Innovation Group at ?g=<slug>,
    and lets members mark a story useful. Pictures are SFR's own Innovation Group art.
+   ?view=paper&p=<1-4> shows the weekly e-newspaper, drawn by pulse-paper.js.
    Stores nothing in the browser. Counts, through app.js (no cookie, no id): stories opened, clicks
    to the original reports, Useful votes, filters and searches. */
 (function () {
@@ -46,13 +47,14 @@
   var SCOPE = { swiss: "Switzerland", europe: "Europe", global: "Global" };
   var LANG = { de: "German", fr: "French", it: "Italian", nl: "Dutch", es: "Spanish" };
   var SOURCE = {   // newsletter senders appear by domain; a few get their usual name
-    "lid.ch": "LID", "schweizerbauer.ch": "Schweizer Bauer", "foodaktuell.ch": "foodaktuell",
+    "lid.ch": "LID", "LID Landwirtschaftlicher Informationsdienst": "LID", "schweizerbauer.ch": "Schweizer Bauer", "foodaktuell.ch": "foodaktuell",
     "agroscope.ch": "Agroscope", "blv.admin.ch": "BLV", "blw.admin.ch": "BLW", "agridea.ch": "Agridea",
     "bauernzeitung.ch": "BauernZeitung", "fibl.org": "FiBL"
   };
 
   var session = null, access = null, data = null, can = false, started = false;
-  var state = { scope: "all", ig: "", q: "", sort: "new" };
+  var state = { scope: "all", ig: "", q: "", sort: "new", view: "feed", page: 1 };
+  var issue = null, paper = null;   // the e-newspaper: the issue as served, and its renderer
 
   /* ------------------------------------------------------------------ counting */
   var titles = {};   // story id -> title, for the counts (the stats page shows titles, not ids)
@@ -308,7 +310,7 @@
     }).join("");
     var igs = igsOf(s).map(function (g) { return IG[g][0]; });
     $("#pl-story").innerHTML =
-      '<p class="pl-back"><a href="./" data-back>&larr; Back to Pulse</a></p>' +
+      '<p class="pl-back"><a href="' + feedHref() + '" data-back>&larr; Back to ' + (state.view === "paper" ? "the e-newspaper" : "Pulse") + "</a></p>" +
       '<p class="item-meta">' + (SCOPE[s.scope] ? SCOPE[s.scope] + " · " : "") + meta(s) + ' · <span class="pl-added">' + added(s.added) + "</span></p>" +
       '<h2 class="pl-story-title">' + esc(s.title) + "</h2>" +
       '<figure class="np-story-pic"><img src="' + artUrl(mainIg(s), "wide") + '" alt="" decoding="async">' +
@@ -331,8 +333,11 @@
   }
   function closed(status, body) {
     var signedIn = !!session;
-    $("#pl-feed").hidden = true; $("#pl-story").hidden = true;
-    if (body && body.detail === "not_open_yet") {
+    $("#pl-feed").hidden = true; $("#pl-story").hidden = true; hidePaper();
+    if (body && body.detail === "no_issue") {
+      $("#pl-hero").hidden = false;
+      note('There is no e-newspaper yet. The next issue appears on Monday. <a href="./" data-view="feed">Read the latest stories</a>', true);
+    } else if (body && body.detail === "not_open_yet") {
       note(signedIn ? "Pulse is in a test run and opens to everyone in December. Staff can preview it now."
                     : 'Pulse is in a test run and opens to everyone in December. Staff can preview it after <a href="#" data-pl-signin>signing in</a>.', !signedIn);
     } else if (body && body.detail === "members_only") {
@@ -348,15 +353,74 @@
     }
   }
   function param(k) { return new URLSearchParams(location.search).get(k); }
-  function feedHref() { return location.pathname + (state.ig ? "?g=" + encodeURIComponent(state.ig) : ""); }
+  function paperHref(n) { return location.pathname + "?view=paper" + (n > 1 ? "&p=" + n : ""); }
+  function feedHref() { return state.view === "paper" ? paperHref(state.page) : location.pathname + (state.ig ? "?g=" + encodeURIComponent(state.ig) : ""); }
   function showFeed() {
     $("#pl-story").hidden = true; $("#pl-feed").hidden = false;
-    $("#pl-filters").hidden = false;
+    hidePaper(); $("#pl-hero").hidden = false;
+    $("#pl-filters").hidden = false; $("#pl-view").hidden = !data.paper;
     renderIgSelect(); renderFeed();
     document.title = (state.ig ? IG[state.ig][0] + " | " : "") + "Pulse | Swiss Food Research";
   }
+
+  /* ------------------------------------------------------------------ e-newspaper */
+  function hidePaper() { $("#pl-paper").hidden = true; }
+  function showPaper() {
+    $("#pl-feed").hidden = true; $("#pl-story").hidden = true; $("#pl-filters").hidden = true; $("#pl-hero").hidden = true;
+    $("#pl-paper").hidden = false;
+    $$("[data-ep-page]", $("#ep-tabs")).forEach(function (a) {
+      var on = +a.getAttribute("data-ep-page") === state.page;
+      a.classList.toggle("is-on", on);
+      if (on) { a.setAttribute("aria-current", "page"); a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 20; }
+      else a.removeAttribute("aria-current");
+    });
+    $("#ep-page").innerHTML = paper.render(state.page);
+    document.title = window.PulsePaper.PAGES[state.page - 1] + " | Pulse e-newspaper | Swiss Food Research";
+    note("");
+  }
+  function setIssue(body) {
+    issue = body.issue;
+    remember(Object.keys((issue.body || {}).stories || {}).map(function (k) { return { id: k, title: issue.body.stories[k].title }; }));
+    paper = window.PulsePaper.make(issue, { IG: IG, SCOPE: SCOPE, base: BASE, esc: esc, icon: icon, srcName: srcName, lang: lang,
+                                            href: paperHref, staff: body.role === "staff" });
+  }
+  function loadIssue() {
+    return fetch(FN + "?issue=latest", { headers: headers() }).then(function (r) {
+      return r.json().then(function (b) {
+        if (!r.ok) { closed(r.status, b); return false; }
+        setIssue(b); return true;
+      });
+    });
+  }
+  function openPaper() {
+    state.view = "paper"; state.ig = "";
+    state.page = Math.max(1, Math.min(4, parseInt(param("p"), 10) || 1));
+    if (paper) { showPaper(); window.scrollTo(0, 0); return; }
+    $("#pl-feed").hidden = true; $("#pl-story").hidden = true;
+    note("Loading the e-newspaper…");
+    loadIssue().then(function (ok) {
+      if (!ok || param("view") !== "paper") return;   // refused, or the reader has moved on
+      count("pl_filter", "view: e-newspaper");
+      showPaper(); window.scrollTo(0, 0);
+    }).catch(function () { closed(0, null); });
+  }
+  function staffAct(btn) {
+    var act = btn.getAttribute("data-ep-act"), item = btn.getAttribute("data-ep-item");
+    if (act === "hold" && issue.live && !window.confirm("Take this issue away from members?")) return;
+    btn.disabled = true;
+    var fail = function () { btn.disabled = false; if (window.SFR) window.SFR.toast("That could not be saved. Please try again."); };
+    fetch(FN, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, headers()),
+                body: JSON.stringify(Object.assign({ issue: issue.date, action: act }, item ? { item: item } : {})) })
+      .then(function (r) {
+        if (!r.ok) { fail(); return; }
+        return loadIssue().then(function (ok) { if (ok) showPaper(); });
+      }).catch(fail);
+  }
+
   function show() {
     var id = param("s"), g = param("g");
+    if (!id && param("view") === "paper") { openPaper(); return; }
+    if (!id) state.view = "feed";
     state.ig = g && IG[g] ? g : "";
     if (!id && data) { showFeed(); window.scrollTo(0, 0); return; }   // stories already loaded
     note("Loading Pulse…");
@@ -369,6 +433,7 @@
       remember(res.body.stories);
       if (id) {
         $("#pl-feed").hidden = true; $("#pl-story").hidden = false;
+        hidePaper(); $("#pl-hero").hidden = false;
         renderStory(res.body.stories[0]);
         count("pl_story", storyRef(res.body.stories[0].id));
       } else {
@@ -408,6 +473,7 @@
   function setIg(g) {
     state.ig = g && IG[g] ? g : "";
     if (state.ig) count("pl_filter", "group: " + IG[state.ig][0]);
+    if (state.view === "paper") { state.view = "feed"; go(feedHref()); return; }   // a new page, so Back returns to the issue
     history.replaceState({}, "", feedHref());
     if (!data) { go(feedHref()); return; }
     if (!$("#pl-story").hidden) { showFeed(); }
@@ -423,10 +489,19 @@
     }
   });
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-open],[data-back],[data-vote],[data-pl-signin],[data-scope],[data-ig]");
+    var t = e.target.closest("[data-open],[data-back],[data-vote],[data-pl-signin],[data-scope],[data-ig],[data-view],[data-ep-page],[data-ep-act]");
     if (!t || !(root.contains(t) || $("#pl-hero").contains(t))) return;
     if (t.hasAttribute("data-vote")) { e.preventDefault(); e.stopPropagation(); vote(t.getAttribute("data-vote"), t); }
     else if (t.hasAttribute("data-open")) { e.preventDefault(); go("?s=" + encodeURIComponent(t.getAttribute("data-open"))); }
+    else if (t.hasAttribute("data-ep-act")) { staffAct(t); }
+    else if (t.hasAttribute("data-ep-page")) {
+      e.preventDefault(); go(paperHref(+t.getAttribute("data-ep-page")));
+      var h1 = $("#ep-h"); if (h1) h1.focus({ preventScroll: true });
+    } else if (t.hasAttribute("data-view")) {
+      e.preventDefault();
+      var v = t.getAttribute("data-view");
+      if (v === "paper") go(paperHref(1)); else { state.view = "feed"; go(feedHref()); }
+    }
     else if (t.hasAttribute("data-back")) { e.preventDefault(); go(feedHref()); }
     else if (t.hasAttribute("data-pl-signin")) { e.preventDefault(); if (window.SFR) window.SFR.openDialog(); }
     else if (t.hasAttribute("data-scope")) {
@@ -458,7 +533,7 @@
     var changed = !started || uid(session) !== uid(s);   // not on a token refresh
     session = s; access = a;
     $$("[data-pl-signin]").forEach(function (b) { b.hidden = !!s; });
-    if (changed) { started = true; data = null; show(); }
+    if (changed) { started = true; data = null; issue = paper = null; show(); }
   }
   document.addEventListener("sfr:session", function (e) { start(e.detail.session, e.detail.access); });
   setTimeout(function () { if (!started) start(null, null); }, 4000);   // sign-in check did not answer

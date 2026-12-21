@@ -235,6 +235,26 @@ def test_pulse_page_and_tab_follow_the_settings_file(tmp_path, monkeypatch):
     assert 'name="robots"' not in b.pulse_page()
 
 
+def test_pulse_e_newspaper_ships_with_its_switch_and_pictures():
+    import re
+    pl = b.pulse_page()
+    # the switch is hidden until the function reports an issue; the renderer loads before the page script
+    assert 'class="ep-toggle" id="pl-view" role="group" aria-label="View" hidden' in pl
+    assert pl.index("assets/pulse-paper.js") < pl.index("assets/pulse.js")
+    assert re.findall(r'data-ep-page="(\d)"', pl) == ["1", "2", "3", "4"]
+    pjs = (b.ROOT / "static" / "pulse.js").read_text()
+    paper = (b.ROOT / "static" / "pulse-paper.js").read_text()
+    # every group has an icon, and a photo unless it has no artwork either
+    groups = re.findall(r'"[a-z0-9-]+": \["[^"]+", "([a-z0-9-]+)", "([a-z0-9-]*)"', pjs)
+    assert len(groups) == 13
+    for icon, art in groups:
+        assert (b.ROOT / "static" / "img" / "ig" / f"{icon}.svg").exists()
+        assert (b.ROOT / "static" / "img" / "ig" / f"{icon}.webp").exists() == bool(art), icon
+    # neither script keeps anything in the browser, and no em dash reaches the reader
+    for js in (pjs, paper):
+        assert "localStorage" not in js and "sessionStorage" not in js and "document.cookie" not in js and "\u2014" not in js
+
+
 def test_privacy_page_explains_pulse_votes():
     priv = b.privacy_page()
     assert "<h2>Pulse</h2>" in priv and "marks a story as useful" in priv
