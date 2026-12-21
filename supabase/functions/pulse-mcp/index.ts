@@ -12,9 +12,10 @@
 // while it says 'members' or 'true'), 200 calls per member per day (staff uncapped), log in pulse.mcp_log.
 // Stories come from pulse.hub_stories, exactly what the Pulse tab shows; filtering and shaping are in stories.ts.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { jwtVerify, SignJWT } from "npm:jose@5";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { jwtVerify, SignJWT } from "npm:jose@5.10.0";
 import postgres from "npm:postgres@3.4.5";
+import { knownReturn } from "./return_hosts.ts";
 import { brief, byIg, full, IGS, igKey, keep, match, SCOPES, type Story, terms } from "./stories.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -117,7 +118,7 @@ async function authorize(url: URL) {
     return redirect(withParams(ru, { error: "invalid_request", state: p.get("state") ?? "" }));
   const cid = p.get("client_id") ?? "";
   const reqToken = await sign({ typ: "request", ru, cs: p.get("state") ?? "", cc: p.get("code_challenge"), cid,
-    cn: clientName(cid), host: hostOf(ru) }, REQUEST_TTL);
+    cn: clientName(cid), host: hostOf(ru), known: knownReturn(ru) }, REQUEST_TTL);
   return redirect(`${HUB}/connect/pulse/?req=${encodeURIComponent(reqToken)}`);
 }
 
@@ -133,7 +134,10 @@ async function approve(req: Request) {
   let r: Record<string, any>;
   try { r = await verifyOwn(String(body.req ?? ""), "request"); }
   catch { return json({ detail: "expired" }, 400, h); }
-  if (body.deny === true) return json({ redirect: withParams(r.ru, { error: "access_denied", state: r.cs }) }, 200, h);
+  // Cancel returns to the app only when it is a known one, so the page cannot be used to forward people elsewhere.
+  if (body.deny === true) return json(r.known ? { redirect: withParams(r.ru, { error: "access_denied", state: r.cs }) } : { cancelled: true }, 200, h);
+  if (r.known !== true && String(body.confirm ?? "").trim().toLowerCase() !== String(r.host ?? "").toLowerCase())
+    return json({ detail: "confirm_host", host: r.host }, 400, h);
   const { data, error } = await auth.auth.getUser(String(body.token ?? ""));
   const email = !error && data.user?.email_confirmed_at ? String(data.user.email ?? "").toLowerCase() : "";
   if (!email) return json({ detail: "sign_in" }, 401, h);

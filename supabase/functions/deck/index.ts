@@ -3,7 +3,7 @@
 //   GET /deck?id=<deck uuid>   signed-in visitor -> { url, filename, kind } (opens in Microsoft's viewer;
 //                              &mode=download gives the one-hour download link instead)
 //   GET /deck?me=1             signed-in visitor -> { email, access: "staff"|"member"|"participant"|"none", events, board }
-//   GET /deck?health=1         anyone -> { graph: "ok" | error } (checks the Microsoft connection, no data)
+//   GET /deck?health=1         anyone -> { graph: "ok" | "error" } (checks the Microsoft connection, no data; kept 1 minute)
 //   GET /deck?doc=<key>        a document of the association (events.member_doc): members and staff, or
 //                              anyone for a public one -> { url, filename, kind } like a deck. Media files
 //                              (board_only) open for staff and board members only; logos are public.
@@ -23,7 +23,7 @@
 // has Sites.Selected with read on the team2 site only.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 3, prepare: false });
@@ -112,16 +112,27 @@ async function signedInEmail(req: Request): Promise<string | null> {
   return data.user.email.toLowerCase();
 }
 
+// Health answers are kept for a minute, so repeated calls cannot drive Microsoft Graph into throttling.
+// Error details go to the function log only; the caller sees "ok" or "error".
+let lastHealth: { at: number; status: number; body: unknown } | null = null;
 async function health(req: Request): Promise<Response> {
+  if (lastHealth && Date.now() - lastHealth.at < 60_000) return json(req, lastHealth.status, lastHealth.body);
+  const r = await healthCheck();
+  lastHealth = { at: Date.now(), ...r };
+  return json(req, r.status, r.body);
+}
+
+async function healthCheck(): Promise<{ status: number; body: unknown }> {
   try {
     const [d] = await sql`select drive_id, item_id from events.deck
                           where in_web_folder and removed_at is null limit 1`;
     await downloadUrl(d.drive_id, d.item_id);
     let preview = "ok";
-    try { await viewUrl(d.drive_id, d.item_id); } catch (e) { preview = String((e as Error).message); }
-    return json(req, 200, { graph: "ok", preview });
+    try { await viewUrl(d.drive_id, d.item_id); } catch (e) { preview = "error"; console.error("health preview", (e as Error).message); }
+    return { status: 200, body: { graph: "ok", preview } };
   } catch (e) {
-    return json(req, 503, { graph: String((e as Error).message) });
+    console.error("health graph", (e as Error).message);
+    return { status: 503, body: { graph: "error" } };
   }
 }
 
@@ -207,6 +218,14 @@ async function mediaList(req: Request, email: string | null): Promise<Response> 
     all,
     files: rows.map((x) => ({ key: x.key, filename: x.filename, folder: x.folder, modified: x.modified_at, public: x.public })),
   });
+}
+
+/** Constant-time comparison for the scheduler's key. */
+export function sameKey(given: string, expected: string): boolean {
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  return diff === 0;
 }
 
 /** Files that belong in the media library: no Office lock files, hidden files or shortcuts. */
@@ -305,10 +324,16 @@ export const isPublic = (kind: string, name: string) =>
   kind === "agenda" && /\.pdf$/i.test(name) && /traktand|agenda|ordre du jour/i.test(name);
 
 async function scan(req: Request): Promise<Response> {
+  // Since 21 December 2026: with the secret TRIGGER_KEY set, only the scheduler (header x-trigger-key) may scan,
+  // and at most one scan starts every 5 minutes, whether the last one worked or not (claim taken atomically).
+  const KEY = Deno.env.get("TRIGGER_KEY") ?? "";
+  if (KEY && !sameKey(req.headers.get("x-trigger-key") ?? "", KEY)) return json(req, 401, { error: "key" });
   const [last] = await sql`select at, ok from events.doc_scan order by at desc limit 1`;
   if (last && last.ok && Date.now() - new Date(last.at).getTime() < 5 * 60_000) {
     return json(req, 200, { skipped: "scanned less than 5 minutes ago" });
   }
+  const [{ ok: claimed }] = await sql`select events.claim_dispatch('assembly-scan', '5 minutes'::interval) as ok`;
+  if (!claimed) return json(req, 200, { skipped: "a scan started less than 5 minutes ago" });
   const note: Record<string, unknown> = { ignored: [] as string[] };
   // the media folder first and on its own: a failure there never stops the assembly scan, and the reverse
   try {

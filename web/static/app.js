@@ -9,6 +9,11 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   /* Interface text in the page's language (window.SFR_T, set by the page); English as the fallback */
   var T = function (k, en) { var d = window.SFR_T || {}; return d[k] || en; };
+  /* Search and filter forms work as you type; Enter must not reload the page. Done here because the
+     Content-Security-Policy allows no inline handlers such as onsubmit="return false". */
+  document.addEventListener("submit", function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-no-submit")) e.preventDefault();
+  });
 
   /* ------------------------------------------------------------------ language */
   /* German, French and English pages remember the choice, so the language-neutral addresses (/, /services/ ...)

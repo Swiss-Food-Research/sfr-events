@@ -1,0 +1,8 @@
+# The packages the sync, the build and the tests need. requirements.txt is generated from this file with exact
+# versions and hashes, so a new or tampered release cannot slip into a run that holds the secrets:
+#   uv pip compile requirements.in --universal --python-version 3.12 --generate-hashes -o requirements.txt
+requests==2.34.2
+psycopg[binary]==3.3.10
+pytest==9.1.1
+Pillow==13.0.0
+beautifulsoup4==4.15.0
