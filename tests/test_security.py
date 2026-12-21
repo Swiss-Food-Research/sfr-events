@@ -88,7 +88,8 @@ def test_trigger_and_scan_take_the_key():
     trig = (REPO / "supabase" / "functions" / "sync-trigger" / "index.ts").read_text()
     deck = (REPO / "supabase" / "functions" / "deck" / "index.ts").read_text()
     cron = (REPO / "supabase" / "scheduled" / "sync_schedule.sql").read_text()
-    assert 'Deno.env.get("TRIGGER_KEY")' in trig and "keyOk(req, url)" in trig
-    assert 'Deno.env.get("TRIGGER_KEY")' in deck and "claim_dispatch('assembly-scan'" in deck
+    for src in (trig, deck):
+        assert 'Deno.env.get("TRIGGER_KEY")' in src and "name = 'sfr_trigger_key'" in src
+    assert "await keyOk(req, url)" in trig and "claim_dispatch('assembly-scan'" in deck
     assert cron.count("sfr_trigger_key") >= 3
     assert not re.search(r"x-trigger-key',\s*'[^(]", cron)     # the key itself is never in this public file
