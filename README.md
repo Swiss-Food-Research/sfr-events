@@ -1,4 +1,4 @@
-# sfr-events
+# sfr-website
 
 The code behind the Swiss Food Research hub at www.swissfoodresearch.ch.
 
