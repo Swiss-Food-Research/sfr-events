@@ -22,7 +22,7 @@ from pathlib import Path
 
 FINDER = "https://swiss-food-research.github.io/sfr-service-finder/"
 CACHE = Path(__file__).resolve().parent.parent / "data" / "services"
-UA = {"User-Agent": "sfr-hub-sync (+https://hub.swissfoodresearch.ch)"}
+UA = {"User-Agent": "sfr-hub-sync (+https://www.swissfoodresearch.ch)"}
 
 
 def _get(url: str) -> bytes:

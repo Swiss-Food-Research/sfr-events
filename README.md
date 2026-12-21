@@ -1,6 +1,6 @@
 # sfr-events
 
-The code behind the Swiss Food Research hub at hub.swissfoodresearch.ch.
+The code behind the Swiss Food Research hub at www.swissfoodresearch.ch.
 
 * **Home** (`/`): the next SFR and Innovation Group events, Pulse's top stories of the week,
   a free 1:1 session, Radicle and the newsletter.
@@ -28,7 +28,7 @@ Search engines and AI assistants find the public pages through `robots.txt`, `si
 services, events).
 
 The site loads nothing from third parties. A small counter records page views and clicks without
-cookies, IP addresses or email addresses; the [Privacy page](https://hub.swissfoodresearch.ch/privacy/)
+cookies, IP addresses or email addresses; the [Privacy page](https://www.swissfoodresearch.ch/privacy/)
 describes it.
 
 ## Layout

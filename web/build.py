@@ -46,12 +46,12 @@ from web.i18n import DEFAULT_LANG, HTML_LANG, LANGS, js_strings, loc, tr  # noqa
 
 SUPABASE_URL = "https://iudsjtrdtncqqhswcnfu.supabase.co"
 PUBLISHABLE_KEY = "sb_publishable_o-EAN8xKYr-dKhcoflQ5SQ_49go67yT"   # public by design
-SITE_BASE = os.environ.get("SITE_BASE", "/")   # path of the site root on its host (hub.swissfoodresearch.ch)
+SITE_BASE = os.environ.get("SITE_BASE", "/")   # path of the site root on its host (www.swissfoodresearch.ch)
 ORG = "Swiss Food Research"
 CONTACT = "contact@swissfoodresearch.ch"
 RADICLE_DAILY_CAP = 200   # keep in step with RADICLE_DAILY_CAP in supabase/functions/radicle-mcp
 PULSE_DAILY_CAP = 200     # keep in step with PULSE_DAILY_CAP in supabase/functions/pulse-mcp
-SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://hub.swissfoodresearch.ch")   # for hreflang links
+SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://www.swissfoodresearch.ch")   # for hreflang links
 # Pages in German, French and English under /de/, /fr/, /en/ (decision of 7 December 2026); everything
 # else stays English. The language-neutral addresses (/, /services/, /team/, ...) forward to the visitor's
 # language: the one chosen before, else the browser's, else German.
@@ -1661,7 +1661,10 @@ Questions and requests: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 <p>The hub sets no cookies and loads no fonts, scripts or images from other websites: they all come
 from the hub itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
 servers record technical access data such as IP addresses under
-<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.
+Every request first passes through Cloudflare (Cloudflare, Inc., USA), which protects the site, forwards the
+addresses of the former website to their new pages and likewise records technical access data such as IP addresses under
+<a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 <p>The home, services, association, membership, members, team and imprint pages exist in German, French and English.
 The language you choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language
 next time. Besides your sign-in (see below), the hub stores only three other things in your browser, and none leaves it:
@@ -2038,7 +2041,8 @@ IMPRINT = {
         contact="Kontakt", register="Handelsregistereintrag", reg_name="Eingetragener Firmenname",
         number="Nummer", office="Handelsregisteramt", vat="Mehrwertsteuernummer", mgmt="Verantwortliche Personen",
         director="CEO", president="Präsident", hosting="Hosting",
-        hosting_text="Die Seiten werden über GitHub Pages (GitHub, Inc., USA) ausgeliefert. Anmeldung, Präsentationen "
+        hosting_text="Die Seiten werden über GitHub Pages (GitHub, Inc., USA) ausgeliefert, jeder Aufruf läuft zuerst über "
+                     "Cloudflare (Cloudflare, Inc., USA). Anmeldung, Präsentationen "
                      "und Statistik laufen über Supabase im Rechenzentrum Zürich.",
         disclaimer="Haftungsausschluss",
         d1="Der Autor übernimmt keinerlei Gewähr hinsichtlich der inhaltlichen Richtigkeit, Genauigkeit, Aktualität, "
@@ -2061,7 +2065,8 @@ IMPRINT = {
         contact="Contact", register="Inscription au registre du commerce", reg_name="Raison sociale",
         number="Numéro", office="Office du registre du commerce", vat="Numéro de TVA", mgmt="Personnes responsables",
         director="CEO", president="Président", hosting="Hébergement",
-        hosting_text="Les pages sont servies par GitHub Pages (GitHub, Inc., États-Unis). La connexion, les "
+        hosting_text="Les pages sont servies par GitHub Pages (GitHub, Inc., États-Unis) ; chaque visite passe d'abord "
+                     "par Cloudflare (Cloudflare, Inc., États-Unis). La connexion, les "
                      "présentations et les statistiques passent par Supabase, dans son centre de données de Zurich.",
         disclaimer="Exclusion de responsabilité",
         d1="L'auteur n'offre aucune garantie quant à l'exactitude, la précision, l'actualité, la fiabilité et "
@@ -2082,7 +2087,8 @@ IMPRINT = {
         contact="Contact information", register="Commercial register entry", reg_name="Registered name",
         number="Number", office="Commercial register office", vat="VAT number", mgmt="Management",
         director="CEO", president="President", hosting="Hosting",
-        hosting_text="The pages are served by GitHub Pages (GitHub, Inc., USA). Sign-in, presentations and statistics "
+        hosting_text="The pages are served by GitHub Pages (GitHub, Inc., USA); every visit first passes through "
+                     "Cloudflare (Cloudflare, Inc., USA). Sign-in, presentations and statistics "
                      "run on Supabase, in its Zurich data centre.",
         disclaimer="Disclaimer",
         d1="The author accepts no liability for the correctness, accuracy, timeliness, reliability or completeness of "
@@ -2695,8 +2701,14 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "stats" / "index.html").write_text(stats_page())
     (out / "privacy").mkdir()
     (out / "privacy" / "index.html").write_text(privacy_page())
-    (out / "404.html").write_text(shell(f"Not found | {ORG}", '<div class="wrap block"><h1>Page not found</h1>'
-                                        f'<p><a href="{SITE_BASE}events/">All events</a> &middot; <a href="{SITE_BASE}">Home</a></p></div>', 0))
+    # Visitors arriving from addresses of the former website may read German, French or English, so the
+    # page offers all three. Plain links only: the CSP allows no inline script.
+    (out / "404.html").write_text(shell(f"Not found | {ORG}", '<div class="wrap block">'
+        '<h1>Seite nicht gefunden &middot; Page introuvable &middot; Page not found</h1>'
+        f'<p lang="de"><a href="{SITE_BASE}de/">Startseite</a> &middot; <a href="{SITE_BASE}de/services/">Angebote</a></p>'
+        f'<p lang="fr"><a href="{SITE_BASE}fr/">Accueil</a> &middot; <a href="{SITE_BASE}fr/services/">Prestations</a></p>'
+        f'<p lang="en"><a href="{SITE_BASE}en/">Home</a> &middot; <a href="{SITE_BASE}en/services/">Services</a> '
+        f'&middot; <a href="{SITE_BASE}events/">All events</a></p></div>', 0))
     add_csp(out)
     (out / ".nojekyll").write_text("")
     (out / "robots.txt").write_text(robots_txt())
