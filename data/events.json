@@ -2915,6 +2915,19 @@
   "presentations": 0
  },
  {
+  "id": 572216,
+  "slug": "2027-02-04-future-food-symposium-2027",
+  "kind": "sfr",
+  "title": "Future Food Symposium 2027",
+  "date": "2027-02-04",
+  "year": 2027,
+  "location": "PROGR Turnhalle, Waisenhausplatz 30, 3011 Bern, Schweiz",
+  "url": null,
+  "innovation_groups": [],
+  "sessions": 0,
+  "presentations": 0
+ },
+ {
   "id": 369,
   "slug": null,
   "kind": "external",
