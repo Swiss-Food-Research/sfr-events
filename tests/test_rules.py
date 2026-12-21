@@ -221,3 +221,22 @@ def test_speakers_take_their_own_company_not_the_mirror_order():
     assert ev.sessions[0].speakers == [{"name": "Hélène Iven", "organisation": "Digit Soil AG"},
                                        {"name": "Peter Gloor", "organisation": "Galaxy Advisory"},
                                        {"name": "Katarzyna Geiger", "organisation": None}]
+
+
+def test_confirmed_slot_without_start_time_stays_off_the_website():
+    """Safety net (Lucas, 21.12.2026): "Zugesagt" alone is not enough, the slot also needs a time."""
+    from sync.monday import Monday
+    from sync.rules import session_is_published
+    assert session_is_published("Zugesagt", "13:30")
+    assert not session_is_published("Zugesagt", None)
+    assert not session_is_published("Zugesagt", "  ")
+    assert not session_is_published("Angefragt", "13:30")
+
+    def sub(sid, name, status, start):
+        cv = {"status": {"text": status}, "prio_mkkcr5f0": {"text": start}, "checkbox__1": {"text": ""}}
+        return {"id": sid, "name": name, "column_values": [{"id": k, **v} for k, v in cv.items()]}
+    item = {"id": "9", "name": "Symposium", "group": {"id": "g", "title": "G"}, "column_values": [],
+            "subitems": [sub("1", "TBD", "Zugesagt", ""), sub("2", "Keynote", "Zugesagt", " 12:45 "),
+                         sub("3", "Panel", "Angefragt", "14:00")]}
+    ev = Monday._event(item)
+    assert [(s.title, s.start_time) for s in ev.sessions] == [("Keynote", "12:45")]

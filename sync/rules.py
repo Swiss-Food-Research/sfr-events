@@ -7,6 +7,9 @@ Decisions (Lucas, 23.11.2026):
 - Internal events appear once they have a date, unless Website Status is
   "Nicht publizieren". External events appear only when Website Status is
   "Bereit für Website" (or the older "Publiziert").
+- A programme slot (subitem) appears only when its status is "Zugesagt" and
+  its "Start Zeit" is filled in (Lucas, 21.12.2026: safety net, so a
+  confirmed slot without a time stays off the website).
 - Attendees keep access unless their status is a cancellation or a no-show
   ("Not Attending", "excused", "no show" in any spelling). Blank keeps access.
 - Attendee groups are matched to events by the date in the group title,
@@ -44,6 +47,14 @@ def is_published(kind: str, event_date: date | None, website_status: str | None)
     if kind in ("ig", "sfr"):
         return status != STATUS_DO_NOT_PUBLISH
     return status in STATUS_PUBLISH
+
+
+SESSION_CONFIRMED = "Zugesagt"
+
+
+def session_is_published(status: str | None, start_time: str | None) -> bool:
+    """A programme slot is shown only when it is confirmed and has a start time."""
+    return (status or "").strip() == SESSION_CONFIRMED and bool((start_time or "").strip())
 
 
 # --------------------------------------------------------------------------- attendees

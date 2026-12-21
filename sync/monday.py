@@ -9,6 +9,8 @@ from datetime import date, time as dtime
 
 import requests
 
+from sync.rules import session_is_published
+
 API = "https://api.monday.com/v2"
 EVENTS_BOARD = 1689148147      # Events Planung
 ATTENDEES_BOARD = 5091086886   # Events attendees
@@ -133,12 +135,13 @@ class Monday:
         sessions = []
         for s in item.get("subitems") or []:
             sc = {c["id"]: c for c in s["column_values"]}
-            if (sc.get("status", {}).get("text") or "") != "Zugesagt":
+            start = (sc.get("prio_mkkcr5f0", {}).get("text") or "").strip() or None
+            if not session_is_published(sc.get("status", {}).get("text"), start):
                 continue
             speakers = _speakers(sc)
             sessions.append(Session(
                 monday_subitem_id=int(s["id"]),
-                start_time=(sc.get("prio_mkkcr5f0", {}).get("text") or None),
+                start_time=start,
                 title=s["name"].strip(),
                 speakers=speakers,
                 consent=(sc.get("checkbox__1", {}).get("text") or "") == "v",
