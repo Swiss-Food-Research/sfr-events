@@ -43,6 +43,9 @@ jobs:
   links:
     # Mondays (or by hand): every link on the public multilingual pages, internal and external. A broken
     # link fails the run, so GitHub sends the usual failure email. LinkedIn blocks robots and is skipped.
+    # The member list (/de/members/) is checked in a second step that only reports: its links are the
+    # members' own websites from monday, and several of them turn robots away (403, TLS, HTTP/2 errors),
+    # which failed the run on 21 Dec 2026 although nothing on the hub was broken.
     runs-on: ubuntu-latest
     steps:
       - name: Mondays only, unless started by hand with links ticked
@@ -65,5 +68,22 @@ jobs:
             https://hub.swissfoodresearch.ch/de/services/ https://hub.swissfoodresearch.ch/fr/services/ https://hub.swissfoodresearch.ch/en/services/
             https://hub.swissfoodresearch.ch/de/association/ https://hub.swissfoodresearch.ch/fr/association/ https://hub.swissfoodresearch.ch/en/association/
             https://hub.swissfoodresearch.ch/de/membership/ https://hub.swissfoodresearch.ch/fr/membership/ https://hub.swissfoodresearch.ch/en/membership/
-            https://hub.swissfoodresearch.ch/de/members/ https://hub.swissfoodresearch.ch/de/team/ https://hub.swissfoodresearch.ch/fr/team/
+            https://hub.swissfoodresearch.ch/de/team/ https://hub.swissfoodresearch.ch/fr/team/
             https://hub.swissfoodresearch.ch/en/team/ https://hub.swissfoodresearch.ch/de/imprint/ https://hub.swissfoodresearch.ch/privacy/
+      - name: Check member websites (reported, never fails the run)
+        id: members
+        if: always() && steps.day.outputs.run == 'yes'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          fail: false
+          jobSummary: true
+          output: lychee/members.md
+          args: >-
+            --no-progress --max-concurrency 4 --timeout 30 --max-retries 2
+            --accept 200..=299,301,302,303,307,308,429
+            --exclude linkedin\.com
+            https://hub.swissfoodresearch.ch/de/members/
+      - name: Flag member websites that did not answer
+        if: always() && steps.day.outputs.run == 'yes' && steps.members.outputs.exit_code != '0'
+        run: echo "::warning::Some member websites on /de/members/ did not answer; see the run summary. A 404 usually means the website on monday Mitglieder is out of date."
