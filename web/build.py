@@ -1043,10 +1043,9 @@ def home_page(events: list[dict], today: date, cfg: dict | None = None, lang: st
     </section>
   </div>
 </div>{newsletter_popup(cfg.get("popup"), lang)}"""
-    title = f"{ORG} hub" if lang == "en" else ORG
     from web.services import load as load_services
     about = load_services(lang=lang)["text"].get("about", {}).get("summary", "")
-    return shell(title, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js", "testimonials.js"),
+    return shell(ORG, body, 1, loc(hero["lead"], lang), tab="home", scripts=("home.js", "booking.js", "newsletter-popup.js", "testimonials.js"),
                  lang=lang, page="", jsonld=[organization_ld(members_claim(about))])
 
 

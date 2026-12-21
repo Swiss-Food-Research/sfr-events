@@ -283,6 +283,12 @@ def test_home_page_shows_next_three_sfr_and_ig_events_only():
     assert "—" not in page and "&mdash;" not in page
 
 
+def test_home_page_title_is_the_organisation_name_in_every_language():
+    from datetime import date
+    for lang in ("de", "fr", "en"):
+        assert "<title>Swiss Food Research</title>" in b.home_page([], date(2026, 11, 25), lang=lang)
+
+
 def test_home_page_keeps_calendly_and_pulse_off_until_asked():
     from datetime import date
     page = b.home_page([], date(2026, 11, 25))
