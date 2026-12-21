@@ -18,8 +18,9 @@ import postgres from "npm:postgres@3.4.5";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2, prepare: false });
 const TOKEN = Deno.env.get("GITHUB_DISPATCH_TOKEN") ?? "";
-// owner/repository the workflows run in; moved from foodinnovation to Swiss-Food-Research in December 2026
-const REPO = Deno.env.get("GITHUB_REPO") ?? "Swiss-Food-Research/sfr-events";
+// owner/repository the workflows run in; moved to Swiss-Food-Research and renamed from sfr-events in December 2026.
+// GitHub forwards the old name, so the secret GITHUB_REPO, if set, keeps working until it is updated.
+const REPO = Deno.env.get("GITHUB_REPO") ?? "Swiss-Food-Research/sfr-website";
 const BOARDS = new Set([1689148147]);                       // Events Planung
 const WORKFLOWS: Record<string, { file: string; gap: string }> = {
   sync: { file: "sync.yml", gap: "15 seconds" },   // < the ~25 s test job, so a held-back edit is still read
@@ -88,7 +89,7 @@ async function dispatch(source: string, workflow: string, item: number | null): 
       Authorization: `Bearer ${TOKEN}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "sfr-events-sync-trigger",
+      "User-Agent": "sfr-website-sync-trigger",
     },
     body: JSON.stringify({ ref: "main" }),
   });
