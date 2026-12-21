@@ -220,6 +220,25 @@ async function mediaList(req: Request, email: string | null): Promise<Response> 
   });
 }
 
+// The key: the Edge Function secret TRIGGER_KEY if set, otherwise the Vault secret 'sfr_trigger_key' (the one
+// the scheduler sends), read at most once a minute. No key anywhere: calls need none, as before.
+let vaultKey: { at: number; value: string } | null = null;
+async function triggerKey(): Promise<string> {
+  const env = Deno.env.get("TRIGGER_KEY") ?? "";
+  if (env) return env;
+  if (vaultKey && Date.now() - vaultKey.at < 60_000) return vaultKey.value;
+  let value = "";
+  try {
+    const [r] = await sql`select decrypted_secret v from vault.decrypted_secrets where name = 'sfr_trigger_key'`;
+    value = r?.v ?? "";
+  } catch (e) {
+    console.error("trigger key: vault unreadable", (e as Error).message);
+    value = vaultKey?.value ?? "";
+  }
+  vaultKey = { at: Date.now(), value };
+  return value;
+}
+
 /** Constant-time comparison for the scheduler's key. */
 export function sameKey(given: string, expected: string): boolean {
   const a = new TextEncoder().encode(given), b = new TextEncoder().encode(expected);
@@ -324,10 +343,10 @@ export const isPublic = (kind: string, name: string) =>
   kind === "agenda" && /\.pdf$/i.test(name) && /traktand|agenda|ordre du jour/i.test(name);
 
 async function scan(req: Request): Promise<Response> {
-  // Since 21 December 2026: with the secret TRIGGER_KEY set, only the scheduler (header x-trigger-key) may scan,
+  // Since 21 December 2026: with a key set (as for sync-trigger), only the scheduler (header x-trigger-key) may scan,
   // and at most one scan starts every 5 minutes, whether the last one worked or not (claim taken atomically).
-  const KEY = Deno.env.get("TRIGGER_KEY") ?? "";
-  if (KEY && !sameKey(req.headers.get("x-trigger-key") ?? "", KEY)) return json(req, 401, { error: "key" });
+  const key = await triggerKey();
+  if (key && !sameKey(req.headers.get("x-trigger-key") ?? "", key)) return json(req, 401, { error: "key" });
   const [last] = await sql`select at, ok from events.doc_scan order by at desc limit 1`;
   if (last && last.ok && Date.now() - new Date(last.at).getTime() < 5 * 60_000) {
     return json(req, 200, { skipped: "scanned less than 5 minutes ago" });
