@@ -196,13 +196,18 @@
   // or the malformed "[#src:id] (url)" the model sometimes emits.
   var RE_PROJ = /\[?#(aramis|snf|regiosuisse|zhaw|bfh|fibl|blw):([0-9A-Za-z](?:[0-9A-Za-z._-]*[0-9A-Za-z])?)\]?(?:\s*\(([^)\s]*)\))?/gi;
   var RE_WIKI = /\[\[\s*([^\[\]]+?)\s*\]\]/g;
+  // Only plain web addresses become links: no javascript:, data: or control characters in front.
+  function safeUrl(u) {
+    u = str(u).trim();
+    return /^https?:\/\/[^\s"'<>\u0000-\u001f]+$/i.test(u) ? u : '';
+  }
   // Linkify an ALREADY-ESCAPED string -> safe HTML (our hrefs are controlled).
   function linkifyEscaped(s) {
     s = str(s).replace(RE_PROJ, function (m, src, id, given) {
       // a link the server already built wins; otherwise the project's address
-      var url = (given && /^https?:\/\//.test(given)) ? given : projectUrl(src, id);
+      var url = safeUrl(given) || safeUrl(projectUrl(src, id));
       var label = '#' + src.toLowerCase() + ':' + id;
-      return url ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="proj-ref">' + label + '</a>' : label;
+      return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="proj-ref">' + label + '</a>' : label;
     });
     s = s.replace(RE_WIKI, function (m, name) { return topicLinkHtml(name); });
     return s;
@@ -219,31 +224,23 @@
     return sanitizeHtml(html);
   }
 
+  // DOMPurify (bundled in vendor/) does the cleaning; without it the article shows as plain text.
+  // Links may only use http, https or mailto, or be relative (DOMPurify's default rule without its other schemes).
+  var PURIFY = {
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed', 'base', 'link', 'meta', 'svg', 'math'],
+    FORBID_ATTR: ['style', 'srcset', 'formaction', 'xlink:href'],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
+  };
   function sanitizeHtml(html) {
+    if (!window.DOMPurify || !DOMPurify.isSupported) return '<p>' + esc(html.replace(/<[^>]*>/g, ' ')) + '</p>';
+    var clean = DOMPurify.sanitize(html, PURIFY);
     var doc;
-    try { doc = new DOMParser().parseFromString(html, 'text/html'); }
-    catch (e) { return esc(html); }
-    var bad = doc.querySelectorAll('script, style, iframe, object, embed, form, link, meta, base');
-    bad.forEach(function (n) { n.remove(); });
-    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
-    var node;
-    while ((node = walker.nextNode())) {
-      // strip event handlers + dangerous urls
-      for (var i = node.attributes.length - 1; i >= 0; i--) {
-        var a = node.attributes[i];
-        var name = a.name.toLowerCase();
-        var val = str(a.value).replace(/\s+/g, '').toLowerCase();
-        if (name.indexOf('on') === 0) { node.removeAttribute(a.name); continue; }
-        if ((name === 'href' || name === 'src' || name === 'xlink:href') &&
-            (val.indexOf('javascript:') === 0 || val.indexOf('data:text/html') === 0 || val.indexOf('vbscript:') === 0)) {
-          node.removeAttribute(a.name);
-        }
-      }
-      if (node.tagName === 'A') {
-        node.setAttribute('target', '_blank');
-        node.setAttribute('rel', 'noopener noreferrer');
-      }
-    }
+    try { doc = new DOMParser().parseFromString(clean, 'text/html'); }
+    catch (e) { return esc(clean); }
+    doc.body.querySelectorAll('a').forEach(function (a) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+    });
     // Bold topic slugs (e.g. **food_processing** in "Connections") -> topic links.
     doc.body.querySelectorAll('strong, b').forEach(function (b) {
       if (b.children.length === 0 && isKnownTopic(b.textContent)) {
@@ -780,7 +777,7 @@
     var when = i.deadline ? 'Deadline ' + fmtDate(i.deadline)
       : i.deadline_type && i.deadline_type !== 'closed' ? i.deadline_type.charAt(0).toUpperCase() + i.deadline_type.slice(1) : '';
     if (i.opens_on && i.deadline_type === 'upcoming / announced') when = 'Opens ' + fmtDate(i.opens_on) + (when ? ' · ' + when : '');
-    var link = i.link ? '<a class="inst-link" href="' + esc(i.link) + '" target="_blank" rel="noopener noreferrer">Open →</a>' : '';
+    var link = safeUrl(i.link) ? '<a class="inst-link" href="' + esc(safeUrl(i.link)) + '" target="_blank" rel="noopener noreferrer">Open →</a>' : '';
     var topic = i.project_topic ? '<div class="inst-topic">' + esc(str(i.project_topic).slice(0, 150)) + (str(i.project_topic).length > 150 ? '…' : '') + '</div>' : '';
     return '<div class="inst-card">' +
       '<div class="inst-top"><span class="inst-name">' + esc(i.name) + '</span>' + badge + '</div>' +

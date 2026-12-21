@@ -7,6 +7,9 @@ on:
         description: "Address to send a sign-in link to (staff, a member domain or a registered participant)"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   send:
     runs-on: ubuntu-latest

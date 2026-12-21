@@ -17,7 +17,7 @@
 // radicle and the monday board Funding Schemes by the sync job (sync/knowledge.py).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import postgres from "npm:postgres@3.4.5";
 
 // '#source:id' citations in wiki articles, for every source radicle holds

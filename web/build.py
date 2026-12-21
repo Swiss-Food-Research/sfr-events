@@ -20,6 +20,7 @@ Participant lists are never listed.
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import functools
 import hashlib
@@ -630,7 +631,7 @@ def index_page(events: list[dict], today: date, ads: dict | None = None) -> str:
   </div>
 </section>
 <div class="wrap">
-  <form class="filters" id="filters" role="search" onsubmit="return false">
+  <form class="filters" id="filters" role="search" data-no-submit>
     <div class="chips" role="group" aria-label="Event type">
       <button type="button" class="chip is-on" data-kind="all" aria-pressed="true">All</button>
       <button type="button" class="chip" data-kind="ig" aria-pressed="false">Innovation Groups</button>
@@ -1409,8 +1410,8 @@ def knowledge_page() -> str:
                  "Radicle: Swiss agro-food research topics, funded projects and a funding finder for members "
                  f"of {ORG}.", tab="knowledge", body_class="kn-page",
                  styles=("knowledge/app.css",),
-                 scripts=("knowledge/vendor/marked.min.js", "knowledge/vendor/force-graph.min.js",
-                          "knowledge/app.js"))
+                 scripts=("knowledge/vendor/marked.min.js", "knowledge/vendor/purify.min.js",
+                          "knowledge/vendor/force-graph.min.js", "knowledge/app.js"))
 
 
 # --------------------------------------------------------------------------- pulse tab
@@ -1445,7 +1446,7 @@ def pulse_page() -> str:
       <label class="visually-hidden" for="pl-ig">Innovation Group</label>
       <select class="np-igsel" id="pl-ig"><option value="">All Innovation Groups</option></select>
     </div>
-    <form class="np-tools" role="search" onsubmit="return false">
+    <form class="np-tools" role="search" data-no-submit>
       <label class="visually-hidden" for="pl-q">Search Pulse</label>
       <input id="pl-q" type="search" placeholder="Search Pulse">
       <label class="visually-hidden" for="pl-sort">Sort</label>
@@ -1493,7 +1494,7 @@ def stats_page() -> str:
   <h1>Statistics</h1>
 </div></section>
 <div class="wrap block" id="stats" data-ad-names="{esc(json.dumps({k: v.get("label") or k for k, v in [("membership", load_ads().get("membership") or {})] + list((load_ads().get("services") or {}).items())}))}">
-  <form class="st-controls" onsubmit="return false">
+  <form class="st-controls" data-no-submit>
     <label for="st-period">Period</label>
     <select id="st-period">
       <option value="7">Last 7 days</option>
@@ -2588,6 +2589,56 @@ def llms_txt() -> str:
     return "\n".join(lines)
 
 
+# --------------------------------------------------------------------------- Content-Security-Policy
+# GitHub Pages cannot send headers, so every page carries the policy as a meta tag (security review of
+# 21 December 2026). Scripts run only from this site, from the inline blocks the build itself writes (allowed
+# by their SHA-256 hash) and from the ti.to and Eventbrite sign-up widgets; no inline event handlers and no
+# javascript: links. frame-ancestors cannot be set in a meta tag: the connect pages guard against framing in
+# connect.js instead.
+CSP_WIDGETS = ("https://js.tito.io https://*.tito.io https://ti.to https://www.eventbrite.com "
+               "https://*.eventbrite.com https://*.evbstatic.com https://*.evbuc.com")
+_INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
+
+
+def csp_policy(html_text: str) -> str:
+    hashes = []
+    for attrs, body in _INLINE_SCRIPT.findall(html_text):
+        if re.search(r"type=\"application/(ld\+)?json\"", attrs):
+            continue          # data blocks never run
+        digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
+        hashes.append(f"'sha256-{digest}'")
+    supa = SUPABASE_URL.replace("https://", "wss://")
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' {' '.join(dict.fromkeys(hashes))} {CSP_WIDGETS}".replace("  ", " "),
+        "style-src 'self' 'unsafe-inline' https:",
+        "img-src 'self' data: blob: https:",
+        "font-src 'self' data: https:",
+        f"connect-src 'self' https: {supa}",
+        "frame-src https:",
+        "form-action 'self' https:",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+    ])
+
+
+def with_csp(html_text: str) -> str:
+    """The page with its Content-Security-Policy meta tag right after <meta charset>, before any script."""
+    tag = '<meta charset="utf-8">'
+    if tag not in html_text or 'http-equiv="Content-Security-Policy"' in html_text:
+        return html_text
+    meta = f'<meta http-equiv="Content-Security-Policy" content="{csp_policy(html_text)}">'
+    return html_text.replace(tag, tag + "\n" + meta, 1)
+
+
+def add_csp(out: Path) -> None:
+    for f in out.rglob("*.html"):
+        if f.relative_to(out).parts[0] == "assets":
+            continue
+        f.write_text(with_csp(f.read_text()))
+
+
 def build(out: Path, events: list[dict], today: date, attending: dict | None = None,
           logos: dict[str, bytes] | None = None, wall: dict | None = None,
           members: tuple[list[dict], dict[str, bytes], int] | None = None,
@@ -2646,6 +2697,7 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "privacy" / "index.html").write_text(privacy_page())
     (out / "404.html").write_text(shell(f"Not found | {ORG}", '<div class="wrap block"><h1>Page not found</h1>'
                                         f'<p><a href="{SITE_BASE}events/">All events</a> &middot; <a href="{SITE_BASE}">Home</a></p></div>', 0))
+    add_csp(out)
     (out / ".nojekyll").write_text("")
     (out / "robots.txt").write_text(robots_txt())
     (out / "sitemap.xml").write_text(sitemap_xml(out))

@@ -13,9 +13,12 @@ const KINDS = new Set(["view", "register", "ad_view", "ad_click", "mail_click", 
 const ROLES = new Set(["visitor", "participant", "member", "staff"]);
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const HOSTS = /^(swiss-food-research\.github\.io|foodinnovation\.github\.io|hub\.swissfoodresearch\.ch|localhost(:\d+)?)$/;
+// pages that may send counts: the hub's addresses, and www for the planned domain move
+const ORIGIN_HOSTS = /^(swiss-food-research\.github\.io|foodinnovation\.github\.io|hub\.swissfoodresearch\.ch|www\.swissfoodresearch\.ch|localhost(:\d+)?)$/;
 
-// crude per-instance guard against floods
+// crude per-instance guard against floods: 600 rows a minute in all, 60 a minute for one kind on one page
 let windowStart = Date.now(), inWindow = 0;
+let perPage = new Map<string, number>();
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "") || null;
 
@@ -41,9 +44,11 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return ok;
   if (req.method !== "POST") return new Response(null, { status: 405 });
   if (BOT.test(req.headers.get("user-agent") ?? "")) return ok;
+  // Browsers always send Origin with these cross-site posts; a call without it is not from the hub's pages
+  // (security review, 21 December 2026). This stops casual scripts, not a determined one.
   const origin = req.headers.get("origin") ?? "";
   try {
-    if (origin && !HOSTS.test(new URL(origin).host)) return ok;
+    if (!origin || !ORIGIN_HOSTS.test(new URL(origin).host)) return ok;
   } catch { return ok; }
   const text = await req.text();
   if (text.length > 4000) return new Response(null, { status: 413 });
@@ -52,11 +57,16 @@ Deno.serve(async (req: Request) => {
   const rows = (Array.isArray(batch) ? batch : [batch]).slice(0, 20)
     .map((e) => (e && typeof e === "object" ? clean(e as Record<string, unknown>) : null))
     .filter((r): r is NonNullable<ReturnType<typeof clean>> => r !== null);
-  if (Date.now() - windowStart > 60_000) { windowStart = Date.now(); inWindow = 0; }
-  inWindow += rows.length;
-  if (!rows.length || inWindow > 600) return ok;
+  if (Date.now() - windowStart > 60_000) { windowStart = Date.now(); inWindow = 0; perPage = new Map(); }
+  const kept = rows.filter((r) => {
+    const k = `${r.kind} ${r.page}`, n = (perPage.get(k) ?? 0) + 1;
+    perPage.set(k, n);
+    return n <= 60;
+  });
+  inWindow += kept.length;
+  if (!kept.length || inWindow > 600) return ok;
   try {
-    await sql`insert into events.metric ${sql(rows, "kind", "page", "ref", "role", "source", "mobile")}`;
+    await sql`insert into events.metric ${sql(kept, "kind", "page", "ref", "role", "source", "mobile")}`;
   } catch (e) {
     console.error("metric insert failed", (e as Error).message);
   }

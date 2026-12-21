@@ -53,6 +53,17 @@
   var info = req && payload(req);
   if (!req) { if (GUIDE) location.replace(GUIDE); return; }   // plain visit: the guide, on /connect/
   box.hidden = false; guide.hidden = true;
+  /* Never inside another site's frame: an invisible frame could trick a click on Allow (clickjacking).
+     GitHub Pages cannot send a frame-ancestors header, so the page checks for itself. */
+  var framed = true;
+  try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  if (framed) {
+    title.textContent = "Open this page on its own";
+    body.innerHTML = "<p>For your safety, connecting " + esc(NAME) + " only works when this page is open in its own tab, " +
+      "not inside another website.</p>" +
+      '<p><a class="btn btn-primary" href="' + esc(location.pathname + "?req=" + encodeURIComponent(req)) + '" target="_blank" rel="noopener">Open in a new tab</a></p>';
+    return;
+  }
   if (!info || !info.exp || info.exp * 1000 < Date.now()) {
     store(null);
     title.textContent = "This request has expired";
@@ -62,7 +73,10 @@
   }
 
   var app = info.cn || "AI assistant", host = info.host || "unknown";
-  var known = KNOWN.test(host.replace(/:\d+$/, "")) || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || / app$/.test(host);
+  /* The connector marks the usual AI apps as known; for any other return address the person types its host
+     before Allow works, and the connector checks that too. */
+  var known = info.known === true || (info.known === undefined &&
+    (KNOWN.test(host.replace(/:\d+$/, "")) || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || / app$/.test(host)));
   var busy = false;
 
   function show(session, access) {
@@ -70,8 +84,8 @@
     title.textContent = "Connect " + NAME + " to " + app;
     var who = '<p class="cx-meta"><span>App</span><strong>' + esc(app) + "</strong></p>" +
       '<p class="cx-meta"><span>Returns to</span><strong>' + esc(host) + "</strong></p>" +
-      (known ? "" : '<p class="form-message error">This return address is not one of the usual AI apps. ' +
-        "Only continue if you started this connection yourself.</p>");
+      (known ? "" : '<p class="form-message error">This return address is not one of the usual AI apps, and the app name ' +
+        "above is what the app says about itself. Only continue if you started this connection yourself.</p>");
     if (!session) {
       body.innerHTML = who + "<p>Sign in with your work address to let this app read " + esc(NAME) + " for you.</p>" +
         '<p class="cx-actions"><button type="button" class="btn btn-primary" id="cx-signin">Sign in</button>' +
@@ -96,9 +110,15 @@
       "<p>" + esc(app) + " will be able to <strong>read</strong> " + esc(READS) + " for you. It cannot change anything. " +
       "Each call is logged with your email address; members can make " + esc(CAP) + " calls a day, staff have no limit. " +
       "You can disconnect at any time in the app.</p>" +
-      '<p class="cx-actions"><button type="button" class="btn btn-primary" id="cx-allow">Allow</button>' +
+      (known ? "" : '<p><label for="cx-confirm">To continue, type the return address shown above (<strong>' + esc(host) +
+        '</strong>)</label><br><input id="cx-confirm" type="text" autocomplete="off" spellcheck="false" style="width:100%;max-width:24rem"></p>') +
+      '<p class="cx-actions"><button type="button" class="btn btn-primary" id="cx-allow"' + (known ? "" : " disabled") + '>Allow</button>' +
       '<button type="button" class="btn btn-ghost" id="cx-cancel">Cancel</button></p>';
-    document.getElementById("cx-allow").addEventListener("click", function () { decide(session, false); });
+    var confirmBox = document.getElementById("cx-confirm"), allow = document.getElementById("cx-allow");
+    if (confirmBox) confirmBox.addEventListener("input", function () {
+      allow.disabled = confirmBox.value.trim().toLowerCase() !== host.toLowerCase();
+    });
+    allow.addEventListener("click", function () { decide(session, false); });
     document.getElementById("cx-cancel").addEventListener("click", function () { decide(session, true); });
   }
 
@@ -108,7 +128,8 @@
     $$btn(true);
     fetch(MCP + "/approve", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ req: req, token: session ? session.access_token : "", deny: deny })
+      body: JSON.stringify({ req: req, token: session ? session.access_token : "", deny: deny,
+        confirm: (document.getElementById("cx-confirm") || {}).value || "" })
     }).then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
       .then(function (res) {
         if (res.status === 200 && res.body.redirect) {
@@ -119,7 +140,15 @@
           location.href = res.body.redirect;
           return;
         }
+        if (res.status === 200 && res.body.cancelled) {
+          store(null);
+          title.textContent = "Cancelled";
+          body.innerHTML = "<p>Nothing was connected. You can close this tab.</p>";
+          return;
+        }
         busy = false;
+        if (res.body.detail === "confirm_host") { $$btn(false);
+          if (window.SFR) window.SFR.toast("Type the return address exactly as shown to continue."); return; }
         if (res.body.detail === "expired") { store(null); title.textContent = "This request has expired";
           body.innerHTML = "<p>Start again from your AI app.</p>"; return; }
         if (res.body.detail === "members_only") {

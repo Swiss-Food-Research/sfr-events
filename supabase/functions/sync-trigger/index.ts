@@ -6,8 +6,11 @@
 //   scheduler       POST ?source=cron&workflow=sync|health        (pg_cron via pg_net, every 30 min / daily)
 //   status          GET  ?status=1  -> whether the GitHub token is set, and the last dispatches
 //
-// The only effect of a call is that a sync starts, at most once per MIN_GAP per workflow. That is
-// harmless, so the endpoint needs no key; the GitHub token never leaves this function.
+// Key (since the security review of 21 December 2026): when the secret TRIGGER_KEY is set, every call except
+// monday's set-up challenge must carry it, as the header x-trigger-key (scheduler) or as ?key= in the address
+// (monday webhooks, which cannot send headers). Calls without it get 401 and touch neither GitHub nor the
+// database. Without TRIGGER_KEY the function behaves as before, so it can be deployed before the key is set.
+// The GitHub token never leaves this function.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.5";
@@ -16,6 +19,7 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2, prepare: false 
 const TOKEN = Deno.env.get("GITHUB_DISPATCH_TOKEN") ?? "";
 // owner/repository the workflows run in; moved from foodinnovation to Swiss-Food-Research in December 2026
 const REPO = Deno.env.get("GITHUB_REPO") ?? "Swiss-Food-Research/sfr-events";
+const KEY = Deno.env.get("TRIGGER_KEY") ?? "";
 const BOARDS = new Set([1689148147]);                       // Events Planung
 const WORKFLOWS: Record<string, { file: string; gap: string }> = {
   sync: { file: "sync.yml", gap: "15 seconds" },   // < the ~25 s test job, so a held-back edit is still read
@@ -24,6 +28,20 @@ const WORKFLOWS: Record<string, { file: string; gap: string }> = {
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+/** Constant-time comparison, so the key cannot be guessed from response times. */
+export function sameKey(given: string, expected: string): boolean {
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  return diff === 0;
+}
+
+/** True when no key is configured, or the call carries the right one. */
+function keyOk(req: Request, url: URL): boolean {
+  if (!KEY) return true;
+  return sameKey(req.headers.get("x-trigger-key") ?? url.searchParams.get("key") ?? "", KEY);
+}
 
 async function log(source: string, workflow: string, item: number | null, dispatched: boolean,
                    status: number | null, note: string) {
@@ -68,6 +86,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
     if (req.method === "GET" && url.searchParams.get("status")) {
+      if (!keyOk(req, url)) return json(401, { error: "key" });
       const last = await sql`select at, source, workflow, dispatched, status, note from events.trigger_log
                              where source <> 'claim' order by at desc limit 10`;
       return json(200, { token: TOKEN ? "set" : "missing", last });
@@ -76,6 +95,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     if (body && typeof body.challenge === "string") return json(200, { challenge: body.challenge });
+    if (!keyOk(req, url)) return json(401, { error: "key" });
 
     const source = url.searchParams.get("source") ?? (body?.event ? "monday" : "manual");
     const workflow = url.searchParams.get("workflow") ?? "sync";
