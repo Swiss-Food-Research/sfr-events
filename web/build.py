@@ -57,7 +57,7 @@ SITE_ORIGIN = os.environ.get("SITE_ORIGIN", "https://www.swissfoodresearch.ch") 
 # language: the one chosen before, else the browser's, else German.
 MULTI_PAGES = ("", "services/", "association/", "membership/", "members/", "team/", "imprint/", "newsletter/")
 MEMBERSHIP_URL = f"{SITE_BASE}membership/"
-HUB_DESCRIPTION = ("The Swiss Food Research hub: upcoming Innovation Group meetings and network events, "
+HUB_DESCRIPTION = ("Swiss Food Research: upcoming Innovation Group meetings and network events, "
                    "agro-food news, Radicle \u2013 Knowledge and a free 1:1 session for your idea or project.")
 EVENTS_DESCRIPTION = ("Events of Swiss Food Research: Innovation Group meetings, network events and partner events, "
                       "with presentations for members and participants.")
@@ -1511,13 +1511,13 @@ def stats_page() -> str:
   <p class="muted" id="stats-note" role="status">Sign in with your Swiss Food Research address to see the statistics.</p>
   <div id="stats-out"></div>
 </div>"""
-    return shell(f"Statistics | {ORG}", body, 1, "Usage statistics of the Swiss Food Research hub, for staff.", tab="stats",
+    return shell(f"Statistics | {ORG}", body, 1, "Usage statistics of the Swiss Food Research website, for staff.", tab="stats",
                  scripts=("stats.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
 
 
 # --------------------------------------------------------------------------- privacy
 
-PRIVACY_UPDATED = "14 December 2026"
+PRIVACY_UPDATED = "21 December 2026"
 
 
 # Connectors: per connector the edge function, how it is named, what it reads and how the guide describes it.
@@ -1645,11 +1645,11 @@ def privacy_page() -> str:
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
   <p class="sfr-sub01 eyebrow">{ORG}</p>
-  <h1>Privacy on the Swiss Food Research hub</h1>
+  <h1>Privacy on the Swiss Food Research website</h1>
 </div></section>
 <div class="wrap block"><div class="prose">
-<p class="lead">This page explains what the Swiss Food Research hub (Events, Radicle \u2013 Knowledge, Pulse and the presentation
-archive) does with personal data. For personal data that {ORG} processes outside the hub, for example in its
+<p class="lead">This page explains what the Swiss Food Research website (Events, Radicle \u2013 Knowledge, Pulse and the presentation
+archive) does with personal data. For personal data that {ORG} processes outside the website, for example in its
 member administration, write to <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 
 <h2>Who is responsible</h2>
@@ -1657,16 +1657,16 @@ member administration, write to <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 Questions and requests: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
 
 <h2>Browsing without signing in</h2>
-<p>The hub sets no cookies and loads no fonts, scripts or images from other websites: they all come
-from the hub itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
+<p>The website sets no cookies and loads no fonts, scripts or images from other websites: they all come
+from the website itself. The pages are served by GitHub Pages (GitHub, Inc., USA), whose
 servers record technical access data such as IP addresses under
 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.
 Every request first passes through Cloudflare (Cloudflare, Inc., USA), which protects the site, forwards the
 addresses of the former website to their new pages and likewise records technical access data such as IP addresses under
 <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 <p>The home, services, association, membership, members, team and imprint pages exist in German, French and English.
-The language you choose is remembered in your browser's local storage (not a cookie), so the hub opens in that language
-next time. Besides your sign-in (see below), the hub stores only three other things in your browser, and none leaves it:
+The language you choose is remembered in your browser's local storage (not a cookie), so the website opens in that language
+next time. Besides your sign-in (see below), the website stores only three other things in your browser, and none leaves it:
 the open topic tabs of Radicle \u2013 Knowledge for the current browser session; while you connect an AI app to
 Radicle, that app's request for up to 20 minutes; and whether you have closed the newsletter pop-up of the home page
 (so that it stays away for 30 days) or gone on to the newsletter page (so that it does not come back). An email address
@@ -1674,7 +1674,7 @@ typed into the pop-up is passed to the newsletter page within the browser sessio
 sends nothing anywhere.</p>
 
 <h2>Usage counting</h2>
-<p>To learn which events and services interest visitors, the hub counts a few actions: page views,
+<p>To learn which events and services interest visitors, the website counts a few actions: page views,
 clicks on Register, ads shown and clicked, clicks on email buttons and on the home page's buttons, whether the home
 page's newsletter pop-up was shown, used or closed, the questions chosen,
 services opened and buttons used on the services page, whether the 1:1 booking calendar was opened (home and services
@@ -1695,14 +1695,14 @@ Only {ORG} staff can see the totals.</p>
 <h2>Signing in</h2>
 <p>To open presentations, the members' documents of the association, Pulse or Radicle \u2013 Knowledge you sign
 in with Microsoft or with a link or code sent to your email address. The sign-in email is sent from
-{CONTACT} through {ORG}'s Microsoft 365. The hub then stores your email address and the times you signed in. Your
+{CONTACT} through {ORG}'s Microsoft 365. The website then stores your email address and the times you signed in. Your
 sign-in is kept in your browser's local storage (not a cookie) until you sign out. With Microsoft
 sign-in, Microsoft confirms your address under its own privacy terms. The sign-in service also keeps
 a record of sign-ins with the network (IP) address used, to protect accounts against misuse.
 To delete your account, write to us.</p>
 
 <h2 id="radicle-connector">Radicle in your AI app</h2>
-<p>Members can connect Radicle to Claude, ChatGPT or another AI app (an MCP connector). You sign in with the hub
+<p>Members can connect Radicle to Claude, ChatGPT or another AI app (an MCP connector). You sign in with the website
 login; the app then receives its own access, valid for eight hours and renewed for up to 30 days while you
 remain a member. Each call the app makes to Radicle is logged with your email address, the domain of your
 organisation, the tool used and the time, so that we can enforce the daily limit of {RADICLE_DAILY_CAP} calls for members (staff have none), trace
@@ -1711,7 +1711,7 @@ answers. It is deleted after 13 months, and only {ORG} staff can see it. Your qu
 processed by the provider of your AI app under its own terms.</p>
 
 <h2 id="pulse-connector">Pulse in your AI app</h2>
-<p>Whoever may read Pulse on the hub can also connect it to Claude, ChatGPT or another AI app (an MCP connector). Sign-in
+<p>Whoever may read Pulse on the website can also connect it to Claude, ChatGPT or another AI app (an MCP connector). Sign-in
 and access work as for Radicle: the app receives its own access, valid for eight hours and renewed for up to 30 days
 while you may still read Pulse. Each call the app makes to Pulse is logged with your email address, the domain of your
 organisation, the tool used and the time, so that we can enforce the daily limit of {PULSE_DAILY_CAP} calls for members (staff
@@ -1719,7 +1719,7 @@ have none), trace misuse and see how Pulse is used. The log does not contain wha
 It is deleted after 13 months, and only {ORG} staff can see it. The connector does not show who voted for a story.</p>
 
 <h2>Presentations</h2>
-<p>Presentations stay on the SharePoint site of {ORG}. When you open one, the hub checks whether you may:
+<p>Presentations stay on the SharePoint site of {ORG}. When you open one, the website checks whether you may:
 members of {ORG} by the domain of their email address, participants by their registration. Each
 request is logged with your email address, the presentation, the result and the time, so that misuse
 can be traced. This log is deleted after 13 months. The presentation itself opens through a
@@ -1727,24 +1727,24 @@ time-limited Microsoft link.</p>
 
 <h2>Association documents</h2>
 <p>The Association page (in German, French and English) lists the members' assemblies with their agenda,
-minutes and presentation. Minutes and presentations are for members of {ORG}. The hub finds them on its
+minutes and presentation. Minutes and presentations are for members of {ORG}. The website finds them on its
 SharePoint site twice an hour and opens them in the same way as presentations:
-the hub checks your email address, logs the request with your email address, the document, the result
+the website checks your email address, logs the request with your email address, the document, the result
 and the time, deletes that log after 13 months, and opens the file through a time-limited Microsoft
 link. Public documents such as the agendas, the statutes, the charter and the annual reports open without
-signing in; the hub does not log who opens those.</p>
+signing in; the website does not log who opens those.</p>
 <p>The media library on the same page offers the {ORG} logos to everyone, without signing in and without
-logging. Its master slides and other templates are for {ORG} staff and members of its board only. To know who sits on the board, the hub copies from {ORG}'s contact database the
-email address of each board member, and nothing else, every half hour; an address leaves the hub when the
-person leaves the board. Board members may create a hub account with that address. The list of files and
+logging. Its master slides and other templates are for {ORG} staff and members of its board only. To know who sits on the board, the website copies from {ORG}'s contact database the
+email address of each board member, and nothing else, every half hour; an address leaves the website when the
+person leaves the board. Board members may create a website account with that address. The list of files and
 each download are checked against staff and board in the same way as above, and each download is logged
 with your email address, the file, the result and the time, and deleted after 13 months.</p>
 
 <h2>Registrations</h2>
-<p>Registrations made through ti.to or Eventbrite reach {ORG}'s event planning in monday.com. The hub
+<p>Registrations made through ti.to or Eventbrite reach {ORG}'s event planning in monday.com. The website
 copies only the email address and the registration status, to give participants access to the
-presentations of their event. A registration leaves the hub when it is removed there.</p>
-<p>On the page of an upcoming event, the hub shows the logos of member organisations whose people have
+presentations of their event. A registration leaves the website when it is removed there.</p>
+<p>On the page of an upcoming event, the website shows the logos of member organisations whose people have
 registered, once at least five member organisations have. Registrations from other organisations are
 only counted. No person is named. A member organisation that does not want to appear can write to
 <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
@@ -1780,14 +1780,14 @@ writing to <a href="mailto:{CONTACT}">{CONTACT}</a>; an unsubscribe is noted in 
 added again.</p>
 
 <h2>Applying for membership</h2>
-<p>The membership page offers the application forms as PDF files from the hub itself. The contact form for sending
+<p>The membership page offers the application forms as PDF files from the website itself. The contact form for sending
 an application is provided by monday.com (monday.com Ltd., Israel). It loads only when you click "Show the form";
 until then the page contacts no monday.com server. The details you enter go to {ORG}'s membership records in
 monday.com, under <a href="https://monday.com/l/privacy/privacy-policy/">monday.com's privacy policy</a>, and are used
 only to handle your application.</p>
 
 <h2>Radicle \u2013 Knowledge</h2>
-<p>Searches and Funding Finder requests are processed to show results and are not saved in the hub's
+<p>Searches and Funding Finder requests are processed to show results and are not saved in the website's
 database. The articles,
 projects and funding programmes come from public sources and from {ORG}'s own records. The projects come
 from the federal ARAMIS database, the Swiss National Science Foundation, regiosuisse, the public project
@@ -1796,7 +1796,7 @@ published there.</p>
 
 <h2>Pulse</h2>
 <p>Pulse shows short summaries of public news articles, written by AI, with a link to each original. When a
-member marks a story as useful, the hub stores the member's email address with the story, so that each
+member marks a story as useful, the website stores the member's email address with the story, so that each
 member counts once and can withdraw the vote. Others see only the number of votes. Votes are deleted on request.</p>
 
 <h2>Translations</h2>
@@ -1805,7 +1805,7 @@ Anthropic (Anthropic PBC, USA). Only the title and description of the event are 
 Anthropic's commercial terms.</p>
 
 <h2>Where data is kept</h2>
-<p>The hub's database and functions run on Supabase, in its Zurich data centre: sign-ins, the usage counts, the
+<p>The website's database and functions run on Supabase, in its Zurich data centre: sign-ins, the usage counts, the
 access logs of presentations, association documents and the Radicle and Pulse connectors, Pulse votes, the copies of the
 member list with logos, of registrations and of steering boards, and the index of documents. Event data comes from
 monday.com. Presentations and the association's documents are held in Microsoft SharePoint. Like any web service, Supabase keeps
@@ -1813,13 +1813,13 @@ technical request logs for a few days, which can include IP addresses and the ad
 requests; {ORG} uses them only to fix faults.</p>
 
 <h2>Your rights</h2>
-<p>You can ask what data the hub holds about you, have it corrected or deleted, and withdraw from
+<p>You can ask what data the website holds about you, have it corrected or deleted, and withdraw from
 signing in at any time: write to <a href="mailto:{CONTACT}">{CONTACT}</a>. You may also complain to the
 Federal Data Protection and Information Commissioner (FDPIC).</p>
 
 <p class="muted">Last updated {PRIVACY_UPDATED}.</p>
 </div></div>"""
-    return shell(f"Privacy | {ORG}", body, 1, f"How the hub of {ORG} handles personal data.", tab="", path="privacy/")
+    return shell(f"Privacy | {ORG}", body, 1, f"How the website of {ORG} handles personal data.", tab="", path="privacy/")
 
 
 # --------------------------------------------------------------------------- imprint
