@@ -195,6 +195,13 @@ a.item-title:hover { color: var(--text-link); text-decoration: underline; }
 .datebox-ig::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; background: var(--sfr-orange); }
 .datebox-ext { background: transparent; border-style: dashed; border-color: var(--border-strong); }
 .datebox-ext .d { color: var(--text-body); }
+/* Innovation Booster Future Food Farming: its icon, faded, behind the date */
+.datebox-booster { position: relative; isolation: isolate; }
+.datebox-booster::before { content: ""; position: absolute; z-index: -1; inset: 3px; opacity: .3;
+  background: url("img/partners/booster-future-food-farming.webp") center / contain no-repeat; }
+.datebox-booster .d, .datebox-booster .m, .datebox-booster .y { color: var(--text-heading); }
+.datebox-own.datebox-booster { background: var(--surface-card); border-color: var(--border-strong); }
+.datebox-own.datebox-booster::after { content: none; }
 
 /* Header tabs: Events | Radicle – Knowledge */
 .hub-tabs { display: flex; gap: var(--space-1); padding-left: var(--space-6); border-left: 1px solid var(--border-subtle); }
