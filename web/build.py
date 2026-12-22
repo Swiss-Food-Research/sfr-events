@@ -110,6 +110,15 @@ KIND_LABEL = {"ig": "Innovation Group", "sfr": "Network event", "external": "Par
 # date box per kind: dark for network events run by Swiss Food Research, light with an orange base line
 # for Innovation Group meetings, dashed for partner events
 DATEBOX = {"sfr": "datebox-own", "ig": "datebox-ig", "external": "datebox-ext"}
+# The Innovation Booster Future Food Farming has its icon behind the date, whichever group the event is in.
+# Other Innovation Boosters have icons of their own, so the title must name this one ("FFF" counts).
+BOOSTER_FFF = re.compile(r"innovation\s+booster.*(future\s+food\s+farming|\bfff\b)|"
+                         r"(future\s+food\s+farming|\bfff\b).*innovation\s+booster", re.I)
+
+
+def datebox_class(e: dict) -> str:
+    return DATEBOX[e["kind"]] + (" datebox-booster" if BOOSTER_FFF.search(e["title"] or "") else "")
+
 
 esc = lambda s: html.escape(s or "", quote=True)  # noqa: E731
 
@@ -538,7 +547,7 @@ def list_item(e: dict, today: date, base: str = "") -> str:
     extra = '<span class="item-flag">Presentations</span>' if has_decks else ""
     search = " ".join([e["title"] or "", e["location"] or "", " ".join(igs), KIND_LABEL[e["kind"]]]).lower()
     return f"""<li class="item" data-kind="{e['kind']}" data-igs="{' '.join(str(i) for i in sorted(e['igs']))}" data-search="{esc(search)}">
-  <div class="datebox {DATEBOX[e['kind']]}{' datebox-year' if not e['date'] else ''}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
+  <div class="datebox {datebox_class(e)}{' datebox-year' if not e['date'] else ''}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
   <div class="item-body">
     <div class="tags">{''.join(tags)}{extra}</div>
     {link}
@@ -881,7 +890,7 @@ def home_event(e: dict, lang: str = "en", up: str = "") -> str:
               if signup(e["url"]) else
               f'<a class="btn btn-secondary btn-sm" href="{href}" data-home="event" data-ref="{esc(e["slug"])}">{tr("details", lang)}</a>')
     return f"""<li class="item home-item">
-  <div class="datebox {DATEBOX[e['kind']]}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
+  <div class="datebox {datebox_class(e)}"><span class="d">{day}</span><span class="m">{mon}</span><span class="y">{yr}</span></div>
   <div class="item-body">
     <div class="tags">{''.join(tags)}</div>
     <a class="item-title" href="{href}" lang="en">{esc(e['title'])}</a>
