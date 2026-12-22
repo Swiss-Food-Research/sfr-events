@@ -292,7 +292,7 @@
       a.textContent = 'Sign in with another address';
     } else {
       t.textContent = 'Sign in to open Radicle \u2013 Knowledge';
-      p.textContent = 'Topic articles on Swiss agro-food research, about 6,600 funded projects from ARAMIS, SNF and Regiosuisse, and a funding finder for your project idea. Open to everyone at a member organisation of Swiss Food Research.';
+      p.textContent = 'Topic articles on Swiss agro-food research, more than 9\'000 funded projects from public sources such as ARAMIS, SNF and Regiosuisse, and a funding finder for your project idea. Open to everyone at a member organisation of Swiss Food Research.';
       a.textContent = 'Sign in';
     }
     g.hidden = false;

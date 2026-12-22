@@ -3,7 +3,7 @@
 Sources
   radicle (Supabase project 'radicle', read-only login knowledge_reader)
       wiki_articles        -> knowledge.article
-      projects (passed)    -> knowledge.project   (the ~6,600 projects the articles cite)
+      projects (passed)    -> knowledge.project   (more than 9,000 projects, which the articles cite)
       white_spots          -> knowledge.gap       (used by the funding finder)
   monday board 'Funding Schemes' (1737639790) -> knowledge.instrument
   CONTACTS below          -> knowledge.contact   (routing only; no email addresses)

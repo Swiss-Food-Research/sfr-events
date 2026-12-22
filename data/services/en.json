@@ -154,9 +154,9 @@
   },
   "radicle": {
    "title": "Radicle",
-   "line": "Switzerland's agro-food wiki: over 6'500 projects from 50 years. Who researches what, who fits as a partner.",
+   "line": "Switzerland's agro-food wiki: over 9'000 projects from 50 years. Who researches what, who fits as a partner.",
    "audience": "Members and interested organisations",
-   "blurb": "Radicle gathers research and innovation projects from public sources such as ARAMIS, the Swiss National Science Foundation and Regiosuisse, and prepares them with artificial intelligence: more than 6'500 projects from the last 50 years, updated every quarter. Find out in minutes who works on your topic, what has been funded and who would make a good partner. Use it in the web portal or directly in Claude. A project of the Federal Office for Agriculture, implemented by Swiss Food Research.",
+   "blurb": "Radicle gathers research and innovation projects from public sources such as ARAMIS, the Swiss National Science Foundation and Regiosuisse, and prepares them with artificial intelligence: more than 9'000 projects from the last 50 years, updated every quarter. Find out in minutes who works on your topic, what has been funded and who would make a good partner. Use it in the web portal or directly in Claude. A project of the Federal Office for Agriculture, implemented by Swiss Food Research.",
    "button": "Join the pilot"
   },
   "maas": {
