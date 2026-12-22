@@ -1,8 +1,9 @@
 // Sells access to the funding schemes in Radicle's Funding Finder. The schemes themselves come from the function
-// knowledge, which asks funding.has_access.
+// knowledge, which asks funding.may_read.
 //
 //   GET  ?path=/offer     price, months and number of open programmes (public); with a sign-in also its access:
-//                         'member', 'buyer' (with access_until) or 'none', and the state of its last order
+//                         'member' (included), 'buyer' (with access_until) or 'none', and the state of its last order.
+//                         A start-up member without an annual fee has to buy too (funding.must_buy)
 //   POST ?path=/order     {name, company, terms, price_rappen, phone} -> {qr, code} for the TWINT app, or on a phone
 //                         {link}: TWINT's payment page; needs a sign-in
 //   GET  ?path=/orders    the orders; staff only
@@ -82,7 +83,7 @@ async function offer(req: Request) {
 }
 
 async function accessOf(email: string) {
-  const [a] = await sql`select knowledge.can_read(${email}) member, funding.has_access(${email}) buyer,
+  const [a] = await sql`select knowledge.can_read(${email}) and not funding.must_buy(${email}) member, funding.has_access(${email}) buyer,
     (select to_char(max(access_until) at time zone 'Europe/Zurich', 'YYYY-MM-DD') from funding.purchase
       where email = ${email} and status = 'paid') access_until`;
   return a.member ? { access: "member" } : a.buyer ? { access: "buyer", access_until: a.access_until } : { access: "none" };

@@ -219,3 +219,35 @@ def test_reported_payment(cur):
     cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))       # asked twice
     assert one(cur, until, p) == first
     assert cur.execute("select transaction_id, changed_by from funding.purchase where id = %s", (p,)).fetchone() == ("t", "twint")
+
+
+def test_start_up_members_without_a_fee_buy_too(cur):
+    """Only while the sale is on, never staff, and never when a paying member shares the domain."""
+    members = [(901, "free-startup.ch", True), (902, "paying.ch", False), (903, "unknown.ch", None),
+               (904, "shared.ch", True), (905, "shared.ch", False)]
+    for i, domain, free in members:
+        cur.execute("insert into public.crm_members (domain, status, item_id, name) values (%s, 'active', %s, 'X')", (domain, i))
+        cur.execute("insert into events.member_item (item_id, name, fee_free_startup) values (%s, 'X', %s)", (i, free))
+    cur.execute("insert into public.crm_members (domain, status, item_id, name) values ('not-copied.ch', 'active', 906, 'X')")
+
+    def reads(domain):
+        return one(cur, "select funding.may_read(%s)", f"A@{domain}")
+    free, others = "free-startup.ch", ["paying.ch", "unknown.ch", "shared.ch", "not-copied.ch"]
+    assert all(map(reads, [free, *others]))                                  # the sale is off: nothing changes
+    cur.execute("update funding.offer set enabled = true")
+    assert not reads(free) and all(map(reads, others)) and not reads("stranger.ch")
+    assert one(cur, "select knowledge.can_read(%s)", f"a@{free}")            # topics, search and gaps stay open
+    cur.execute("select * from funding.open_access(%s, 'twint')", (buy(cur, f"a@{free}"),))
+    assert reads(free) and not one(cur, "select funding.may_read(%s)", f"b@{free}")
+
+
+def test_fee_mark_from_monday():
+    from sync.members import parse
+
+    def free(fee, size="Start-up", contract="Start-up"):
+        cols = {"mitgliedsbeitrag__1": fee, "companysize__1": size, "contractformat__1": contract}
+        row = parse({"id": "1", "name": "X", "column_values": [{"id": k, "text": v} for k, v in cols.items()]})
+        assert not {"fee", "contract"} & set(row)                            # only the yes or no is kept
+        return row["fee_free_startup"]
+    assert free("0") and free("0.0", contract="Association") and free("0", size="Research")
+    assert not any([free("150"), free(""), free(None), free("n/a"), free("0", "Organization", "gegenseitige Mitgliedschaft")])

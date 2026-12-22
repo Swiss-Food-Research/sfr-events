@@ -1,7 +1,7 @@
 -- Sale of access to the list of funding programmes, paid with TWINT. The function funding-list asks TWINT
 -- about each payment and opens the access. Staff can also open or close an access by hand.
 -- A buyer pays once and reads the programmes in Radicle's Funding Finder for a fixed number of months, with the email address
--- of the account that bought.
+-- of the account that bought. Members read them at no extra cost, except start-ups that pay no annual fee: they buy too.
 -- Only the edge function funding-list writes here; the function knowledge asks has_access. No visitor policies: nothing is reachable through the Data API.
 
 create schema if not exists funding;
@@ -50,6 +50,30 @@ as $$
   select exists (select 1 from funding.purchase p
                  where p.email = lower(p_email) and p.status = 'paid' and p.access_until > now());
 $$;
+
+-- Start-up members without an annual fee, marked by the weekly copy of the member list (sync/members.py). Null: not known.
+-- Only the yes or no is kept here, never the fee.
+alter table events.member_item add column if not exists fee_free_startup boolean;
+
+-- A member who has to buy the programmes: while the sale is on, everyone at a start-up member without an annual fee.
+-- Someone whose domain also belongs to a paying member, or to one whose fee is not known, does not have to.
+create or replace function funding.must_buy(p_email text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from funding.offer where enabled)
+     and not coalesce(events.is_staff_email(p_email), false)
+     and coalesce((select bool_and(coalesce(i.fee_free_startup, false))
+                     from public.crm_members m left join events.member_item i on i.item_id::text = m.item_id::text
+                    where m.status in ('active', 'foundations - no voting rights')
+                      and lower(m.domain) = lower(split_part(p_email, '@', 2))), false);
+$$;
+
+-- Who may read the programmes: buyers, and everyone with access to Knowledge who does not have to buy.
+create or replace function funding.may_read(p_email text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$ select funding.has_access(p_email) or (knowledge.can_read(p_email) and not funding.must_buy(p_email)); $$;
 
 -- Opens the access of a pending order. Safe to call twice. A second purchase starts when the first one ends.
 -- Returns the row only when this call opened the access. Called by confirm and confirm_payment only.

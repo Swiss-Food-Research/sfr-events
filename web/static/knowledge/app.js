@@ -336,6 +336,35 @@
   }
   function unlock() { SALE.open(session, function () { offer = null; openForGuest(); }); }
 
+  /* A start-up member without an annual fee reads everything but the funding schemes: the server leaves them out and
+     says locked. The Funding Finder then shows the purchase in their place. */
+  function lockedHtml() {
+    var o = state.finder.offer;
+    return '<div class="finder-section"><div class="finder-section-t">Funding schemes</div>' +
+      '<p class="finder-lead">' + (o ? esc(o.programmes) + ' funding schemes for Swiss food and farming projects are open. ' : '') +
+      'They are not included in a start-up membership without an annual fee.' +
+      (o && o.enabled ? ' Unlock them for ' + esc(o.price) + '.' : '') + '</p>' +
+      (o && o.enabled ? '<button class="finder-go finder-unlock" type="button" data-unlock>Unlock the funding schemes</button>' : '') + '</div>';
+  }
+  function unlockAsMember() { SALE.open(session, showUnlocked); }
+  function showUnlocked() {
+    state.finder.locked = false; state.finder.result = null; state.finder.instruments = null;
+    if (state.activeSlug === FINDER_SLUG) renderFinder();
+  }
+  function showLocked() {
+    var who = session;
+    state.finder.locked = true;
+    if (!SALE) return;
+    SALE.check(session).then(function (o) {
+      if (session !== who || !state.finder.locked) return;
+      state.finder.offer = o;
+      if (o.access !== 'none') { showUnlocked(); return; }      // paid on a phone; asking for the offer settled it
+      if (state.activeSlug !== FINDER_SLUG) return;
+      var box = $('#finder-results'); if (box && !state.finder.loading) box.innerHTML = finderResultsHtml();
+      if (SALE.returned && o.enabled) { SALE.returned = false; unlockAsMember(); }
+    }).catch(function () {});
+  }
+
   // The Funding Finder is a non-topic view that lives in its own tab, keyed by
   // this reserved slug (no real topic can collide — slugs are lowercase words).
   var FINDER_SLUG = '__finder__';
@@ -760,6 +789,8 @@
     h += '</div>';
     }
 
+    if (r.locked) return h + lockedHtml() + '</div>';
+
     // Instruments — split into tailored (topic match) vs general (fallback),
     // so a weak/absent match is never presented as tailored to the idea.
     var tailored = r.instruments.filter(function (i) { return i.tailored; });
@@ -785,6 +816,7 @@
 
   function finderBrowseHtml() {
     var f = state.finder;
+    if (f.locked) return lockedHtml();
     if (!f.instruments) return '<div class="state-block"><div class="spinner"></div>Loading instruments…</div>';
     var list = f.instruments.filter(function (i) { return i.active; });
     var h = '<div class="finder-section"><div class="finder-section-t">Funding instruments (' + list.length + ' active)</div>' +
@@ -836,9 +868,9 @@
     if (!go) return;
 
     // Load the browse list once, if we have no search result yet.
-    if (!state.finder.result && !state.finder.instruments) {
+    if (!state.finder.result && !state.finder.instruments && !state.finder.locked) {
       api('/instruments').then(function (list) {
-        state.finder.instruments = arr(list);
+        if (list && list.locked) showLocked(); else state.finder.instruments = arr(list);
         if (state.activeSlug === FINDER_SLUG && !state.finder.result) {
           var box = $('#finder-results'); if (box) box.innerHTML = finderBrowseHtml();
         }
@@ -859,6 +891,7 @@
       apiPost('/funding-finder', { idea: text, active_only: state.finder.activeOnly, min_severity: state.finder.minSev })
         .then(function (res) {
           state.finder.result = res; state.finder.loading = false;
+          if (res.locked && !state.finder.offer) showLocked();
           resetBtn();
           if (state.activeSlug === FINDER_SLUG) $('#finder-results').innerHTML = finderResultsHtml();
         })
@@ -876,6 +909,7 @@
     });
     // Clicking a matched-gap topic link opens it as a wiki tab (hash routing).
     $('#finder-results').addEventListener('click', function (e) {
+      if (e.target.closest('[data-unlock]')) { unlockAsMember(); return; }
       var a = e.target.closest('.finder-gap-topic'); if (!a) return;
       e.preventDefault();
       var m = a.getAttribute('href').match(/#\/topic\/(.+)$/);
@@ -1468,7 +1502,7 @@
     var changed = (sess && sess.user && sess.user.id) !== (session && session.user && session.user.id);
     session = sess;
     if (SALE) SALE.update(sess);
-    if (changed) { offer = null; document.querySelector('.kn-app').classList.remove('kn-guest'); state.finder.result = null; state.finder.instruments = null; }
+    if (changed) { offer = null; document.querySelector('.kn-app').classList.remove('kn-guest'); state.finder.result = null; state.finder.instruments = null; state.finder.locked = false; state.finder.offer = null; }
     if (!sess) {
       state.topics = []; state.topicMap = {}; state.articleCache = {}; state.graphData = null;
       el.tree.innerHTML = ''; el.content.innerHTML = ''; booted = false;
