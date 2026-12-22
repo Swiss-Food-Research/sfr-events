@@ -21,7 +21,6 @@
   var session = null;
   // Sale of the funding schemes to non-members (unlock.js; absent while nothing is on sale)
   var SALE = window.SFRUnlock || null;
-  if (SALE && SALE.framed) return;       // the payment page's way back, inside the pop-up
   var offer = null;                      // set for someone who is not a member: buyer, or signed in without access
 
   /* ---------------- state ---------------- */

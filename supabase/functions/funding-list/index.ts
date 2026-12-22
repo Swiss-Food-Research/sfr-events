@@ -2,26 +2,29 @@
 // knowledge, which asks funding.has_access.
 //
 //   GET  ?path=/offer     price, months and number of open programmes (public); with a sign-in also its access:
-//                         'member', 'buyer' (with access_until) or 'none'
-//   POST ?path=/order     {name, company, terms, price_rappen} -> {link}: Payrexx payment page; needs a sign-in
-//   POST ?path=/webhook   message from Payrexx about a payment, signed: opens or closes the access
+//                         'member', 'buyer' (with access_until) or 'none', and the state of its last order
+//   POST ?path=/order     {name, company, terms, price_rappen, phone} -> {qr, code} for the TWINT app, or on a phone
+//                         {link}: TWINT's payment page; needs a sign-in
 //   GET  ?path=/orders    the orders; staff only
 //   POST ?path=/confirm   {id} opens an access by hand and emails the receipt; staff only
 //   POST ?path=/revoke    {id} closes an access; staff only
 //
-// Access never opens because a buyer returns from the payment page, only through the signed message or staff.
-// Deploy with verify_jwt off: Payrexx sends no Supabase token, and the other routes check the session themselves.
+// Access never opens because a buyer returns from the payment page. The function asks TWINT, confirms an approved payment
+// (only then does money move) and opens the access. It asks in the background after an order, and whenever the buyer's
+// browser asks for /offer, so a payment is settled even if one of the two stops.
+// Deploy with verify_jwt off: /offer is public, and the other routes check the session themselves.
 //
-// Secrets: PAYREXX_INSTANCE, PAYREXX_API_KEY, PAYREXX_WEBHOOK_KEY (signing key of the webhook);
-// PAYREXX_ALLOW_TEST=1 accepts test payments, for a trial before the start only.
-// MS_* as in send-email, for the confirmation email.
+// Secrets: TWINT_STORE_UUID, TWINT_CERT (the .p12 file, base64), TWINT_CERT_PASSWORD; TWINT_ENV=testing uses TWINT's test
+// service, where payments cost nothing. MS_* as in send-email, for the confirmation email.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import postgres from "npm:postgres@3.4.5";
-import {
-  chf, newReference, readOrder, readPayment, signatureValid, vatIncluded,
-} from "./order.ts";
+import { openCertificate } from "./certificate.ts";
+import { chf, newReference, readOrder, vatIncluded } from "./order.ts";
+import { HOSTS, sender, Twint } from "./twint.ts";
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const sql = postgres(env("SUPABASE_DB_URL"), { max: 3, prepare: false });
@@ -35,6 +38,17 @@ const FROM = Deno.env.get("MAIL_FROM") ?? "contact@swissfoodresearch.ch";
 const VAT_NUMBER = "CHE-371.512.462 MWST";
 
 type Row = Record<string, unknown>;
+
+// opened on first use, so that /offer works before the secrets are set
+let shop: { twint: Twint; until: Date } | null = null;
+function twintShop() {
+  if (!shop) {
+    const c = openCertificate(env("TWINT_CERT"), env("TWINT_CERT_PASSWORD"));
+    const host = env("TWINT_ENV") === "testing" ? HOSTS.testing : HOSTS.production;
+    shop = { twint: new Twint(env("TWINT_STORE_UUID"), sender(host, c.cert, c.key)), until: c.until };
+  }
+  return shop;
+}
 
 function json(req: Request, status: number, body: unknown): Response {
   const origin = req.headers.get("origin") ?? "";
@@ -56,8 +70,15 @@ async function offer(req: Request) {
   const [o] = await sql`select enabled, price_rappen, months, vat_percent::float8 vat_percent,
                         (select count(*) from knowledge.instrument where ${OPEN()})::int programmes from funding.offer`;
   const email = await signedInEmail(req);
-  const access = email ? await accessOf(email) : {};
-  return json(req, 200, { ...o, price: chf(o.price_rappen), ...access });
+  if (!email) return json(req, 200, { ...o, price: chf(o.price_rappen) });
+  let access: Row = await accessOf(email), payment = null;
+  if (access.access === "none") {
+    for (const p of await pendingOf(email)) await settle(p);
+    access = await accessOf(email);
+    [{ payment }] = await sql`select (select status from funding.purchase where email = ${email}
+                                      order by created_at desc limit 1) payment`;
+  }
+  return json(req, 200, { ...o, price: chf(o.price_rappen), ...access, payment });
 }
 
 async function accessOf(email: string) {
@@ -86,45 +107,78 @@ async function order(req: Request) {
                         from funding.purchase where created_at > now() - interval '1 hour'`;
   if (n.mine >= 5 || n.total >= 60) return json(req, 429, { detail: "busy" });
 
+  // an earlier order that is still open: settle or cancel it, so that nobody pays twice
+  for (const p of await pendingOf(email)) {
+    let state = await settle(p);
+    if (state === "open") {
+      try {
+        await twintShop().twint.cancel(p.transaction_id as string);
+        await sql`update funding.purchase set status = 'failed' where id = ${p.id as string} and status = 'pending'`;
+        state = "failed";
+      } catch (e) { console.error("cancel failed", p.reference, (e as Error).message); }
+    }
+    if (state === "paid") return json(req, 409, { detail: "open" });
+    if (state !== "failed") return json(req, 409, { detail: "pending" });
+  }
+
   const reference = newReference();
-  await sql`insert into funding.purchase (reference, email, name, company, amount_rappen, vat_percent, months)
-    values (${reference}, ${email}, ${o.name}, ${o.company}, ${f.price_rappen}, ${f.vat_percent}, ${f.months})`;
-  const r = await fetch(`https://api.payrexx.com/v1.19/Gateway/?instance=${encodeURIComponent(env("PAYREXX_INSTANCE"))}`, {
-    method: "POST",
-    headers: { "X-API-KEY": env("PAYREXX_API_KEY"), "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amount: f.price_rappen, currency: "CHF", vatRate: Number(f.vat_percent), pm: ["twint"], referenceId: reference,
-      purpose: `Swiss Food Research funding schemes, ${f.months} months`, buttonText: "Pay",
-      successMessage: "Thank you. Your access to the funding schemes is open.",
-      fields: { email: { value: email }, company: { value: o.company } },
-      successRedirectUrl: `${PAGE}?payment=done`, failedRedirectUrl: `${PAGE}?payment=failed`,
-      cancelRedirectUrl: `${PAGE}?payment=cancelled`, language: "en", validity: 60, skipResultPage: true,
-    }),
-  });
-  const link = (await r.json().catch(() => null))?.data?.[0]?.link;
-  if (!r.ok || !/^https:\/\//.test(link ?? "")) {
-    console.error("payrexx gateway failed", r.status);
+  const [p] = await sql`insert into funding.purchase (reference, email, name, company, amount_rappen, vat_percent, months)
+    values (${reference}, ${email}, ${o.name}, ${o.company}, ${f.price_rappen}, ${f.vat_percent}, ${f.months}) returning *`;
+  const phone = body.phone === true;
+  let started;
+  try {
+    started = await twintShop().twint.start(reference, f.price_rappen, phone);
+    await sql`update funding.purchase set transaction_id = ${started.uuid} where id = ${p.id}`;
+  } catch (e) {
+    console.error("twint start failed", reference, (e as Error).message);
+    await sql`update funding.purchase set status = 'failed' where id = ${p.id}`;
     return json(req, 502, { detail: "provider" });
   }
-  return json(req, 200, { link });
+  EdgeRuntime.waitUntil(follow({ ...p, transaction_id: started.uuid }));
+  if (!phone) return json(req, 200, { qr: started.qr, code: started.code });
+  const link = new URL(started.link);
+  link.searchParams.set("redirectURL", `${PAGE}?payment=done`);
+  link.searchParams.set("cancelOrderCallbackURL", `${PAGE}?payment=cancelled`);
+  return json(req, 200, { link: link.href });
 }
 
-async function webhook(req: Request) {
-  const raw = new Uint8Array(await req.arrayBuffer());
-  if (!await signatureValid(raw, req.headers.get("x-webhook-signature") ?? "", env("PAYREXX_WEBHOOK_KEY"))) {
-    return json(req, 401, { detail: "signature" });
+const pendingOf = (email: string) => sql`select * from funding.purchase
+  where email = ${email} and status = 'pending' and transaction_id is not null and created_at > now() - interval '2 days'
+  order by created_at`;
+
+/** Asks TWINT about a pending order and acts on the answer: confirm an approved payment, open the access of a paid one.
+ *  Safe to run twice at once: TWINT confirms once, and the database opens once. 'unknown' when TWINT did not answer. */
+async function settle(p: Row): Promise<"open" | "paid" | "failed" | "unknown"> {
+  const uuid = p.transaction_id as string, due = p.amount_rappen as number;
+  try {
+    const { twint } = twintShop();
+    let t = await twint.monitor(uuid);
+    if (t.reference !== p.reference || t.rappen !== due) throw new Error("order and payment differ");
+    if (t.state === "approved") t = await twint.confirm(uuid, due);
+    if (t.state === "paid") {
+      await sql`select funding.confirm_payment(${p.reference as string}, ${due}, ${uuid})`;
+      await sendReceipt(p.id as string);
+      return "paid";
+    }
+    if (t.state === "failed") {
+      await sql`update funding.purchase set status = 'failed' where id = ${p.id as string} and status = 'pending'`;
+      return "failed";
+    }
+    return "open";
+  } catch (e) {
+    console.error("settle failed", p.reference, (e as Error).message);
+    return "unknown";
   }
-  let body: unknown;
-  try { body = JSON.parse(new TextDecoder().decode(raw)); } catch { return json(req, 400, { detail: "json" }); }
-  const p = readPayment(body, env("PAYREXX_ALLOW_TEST") === "1");
-  if (p.action === "revoke") await sql`select funding.revoke_payment(${p.reference})`;
-  if (p.action === "confirm") {
-    await sql`select funding.confirm_payment(${p.reference}, ${p.amount}, ${p.transaction})`;
-    const [o] = await sql`select id, status from funding.purchase where reference = ${p.reference}`;
-    if (o?.status === "paid") await sendReceipt(o.id);
-    else console.error("payment without a matching open order", p.reference, p.amount);
+}
+
+/** Follows an order in the background. On a phone nobody else does while the buyer is in the TWINT app. */
+async function follow(p: Row) {
+  for (const stop = Date.now() + 6 * 60000; Date.now() < stop;) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const [now] = await sql`select status from funding.purchase where id = ${p.id as string}`;
+    if (now?.status !== "pending") return;
+    if (["paid", "failed"].includes(await settle(p))) return;
   }
-  return json(req, 200, { ok: true });
 }
 
 async function signedInEmail(req: Request): Promise<string | null> {
@@ -145,7 +199,9 @@ async function staffRoute(req: Request, route: string) {
     const rows = await sql`select id, reference, name, company, email, amount_rappen, status, created_at, paid_at,
         to_char(access_until, 'YYYY-MM-DD') access_until, mailed_at is not null mailed
       from funding.purchase order by (status = 'pending') desc, created_at desc limit 300`;
-    return json(req, 200, rows.map((r: Row) => ({ ...r, price: chf(r.amount_rappen as number) })));
+    let certificate_until = null;
+    try { certificate_until = twintShop().until; } catch (e) { console.error("certificate", (e as Error).message); }
+    return json(req, 200, { certificate_until, orders: rows.map((r: Row) => ({ ...r, price: chf(r.amount_rappen as number) })) });
   }
   const id = String((await req.json().catch(() => null))?.id ?? "");
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return json(req, 422, { detail: "id" });
@@ -159,18 +215,21 @@ async function staffRoute(req: Request, route: string) {
   return json(req, 200, { ok: true, mailed: await sendReceipt(id) });
 }
 
-/** Emails the receipt once. A failure closes nothing: staff see it in the orders table and can send it again. */
+/** Emails the receipt once. A failure closes nothing: staff see it in the orders table and can send it again.
+ *  mailed_at is claimed before sending, because the background and the browser can settle at the same time. */
 async function sendReceipt(id: string): Promise<boolean> {
+  const claimed = await sql`update funding.purchase set mailed_at = now()
+    where id = ${id} and status = 'paid' and mailed_at is null returning id`;
+  if (!claimed.length) return true;
   const [o] = await sql`select *, to_char(access_from at time zone 'Europe/Zurich', 'FMDD FMMonth YYYY') from_text,
                         to_char(access_until at time zone 'Europe/Zurich', 'FMDD FMMonth YYYY') until_text,
                         to_char(paid_at at time zone 'Europe/Zurich', 'FMDD FMMonth YYYY') paid_text
                         from funding.purchase where id = ${id}`;
-  if (o.mailed_at) return true;
   try {
     await confirmation(o);
-    await sql`update funding.purchase set mailed_at = now() where id = ${id}`;
     return true;
   } catch (e) {
+    await sql`update funding.purchase set mailed_at = null where id = ${id}`;
     console.error("confirmation email failed", o.reference, (e as Error).message);
     return false;
   }
@@ -215,11 +274,10 @@ Deno.serve(async (req) => {
   try {
     if (route === "GET /offer") return await offer(req);
     if (route === "POST /order") return await order(req);
-    if (route === "POST /webhook") return await webhook(req);
     if (["GET /orders", "POST /confirm", "POST /revoke"].includes(route)) return await staffRoute(req, route);
     return json(req, 404, { detail: "not_found" });
   } catch (e) {
     console.error("funding-list error", route, (e as Error).message);
-    return json(req, 500, { detail: "server" });      // Payrexx repeats a message that was not accepted
+    return json(req, 500, { detail: "server" });
   }
 });

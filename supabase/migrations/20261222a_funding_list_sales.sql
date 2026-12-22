@@ -1,5 +1,5 @@
--- Sale of access to the list of funding programmes, paid with TWINT through Payrexx, which reports each
--- payment to the function funding-list. Staff can also open or close an access by hand.
+-- Sale of access to the list of funding programmes, paid with TWINT. The function funding-list asks TWINT
+-- about each payment and opens the access. Staff can also open or close an access by hand.
 -- A buyer pays once and reads the programmes in Radicle's Funding Finder for a fixed number of months, with the email address
 -- of the account that bought.
 -- Only the edge function funding-list writes here; the function knowledge asks has_access. No visitor policies: nothing is reachable through the Data API.
@@ -20,18 +20,18 @@ insert into funding.offer (price_rappen, months) values (9000, 12) on conflict d
 
 create table if not exists funding.purchase (
   id             uuid primary key default gen_random_uuid(),
-  reference      text not null unique,                                       -- order number, sent to Payrexx, e.g. FL-7K3QPM
+  reference      text not null unique,                                       -- order number, sent to TWINT, e.g. FL-7K3QPM
   email          text not null check (email = lower(email)),
   name           text not null,
   company        text not null,
   amount_rappen  int not null,
   vat_percent    numeric(4,2) not null,
   months         int not null,
-  status         text not null default 'pending' check (status in ('pending', 'paid', 'revoked')),
-  transaction_id text,                                                       -- Payrexx's id of the payment
+  status         text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'revoked')),
+  transaction_id text,                                                       -- TWINT's id of the order
   created_at     timestamptz not null default now(),                         -- also when the terms were accepted
   paid_at        timestamptz,                                                -- when the payment was confirmed
-  changed_by     text,                                                       -- 'payrexx' or the staff member who opened or closed it
+  changed_by     text,                                                       -- 'twint' or the staff member who opened or closed it
   access_from    timestamptz,
   access_until   timestamptz,
   mailed_at      timestamptz
@@ -75,22 +75,16 @@ begin
     returning p.*;
 end $$;
 
--- Payrexx reported a payment: the order must exist and the amount must match.
+-- TWINT says an order is paid: the order must exist and the amount must match.
 create or replace function funding.confirm_payment(p_reference text, p_amount int, p_transaction text)
 returns void
 language sql security definer set search_path = ''
 as $$
   update funding.purchase set transaction_id = p_transaction
    where reference = p_reference and status = 'pending' and amount_rappen = p_amount;
-  select count(*) from funding.purchase p, funding.open_access(p.id, 'payrexx')
+  select count(*) from funding.purchase p, funding.open_access(p.id, 'twint')
    where p.reference = p_reference and p.status = 'pending' and p.amount_rappen = p_amount;
 $$;
-
--- Payrexx reported a full refund or a chargeback.
-create or replace function funding.revoke_payment(p_reference text)
-returns void
-language sql security definer set search_path = ''
-as $$ update funding.purchase set status = 'revoked', changed_by = 'payrexx' where reference = p_reference; $$;
 
 -- A staff member opens the access by hand.
 create or replace function funding.confirm(p_id uuid, p_staff text)
@@ -135,6 +129,6 @@ as $$
   delete from events.download_log where created_at < now() - interval '13 months';
   delete from knowledge.mcp_log where at < now() - interval '13 months';
   delete from pulse.mcp_log where at < now() - interval '13 months';
-  delete from funding.purchase where status = 'pending' and created_at < now() - interval '30 days';
+  delete from funding.purchase where status in ('pending', 'failed') and created_at < now() - interval '30 days';
 $$;
 revoke all on function events.purge_old_usage() from public, anon, authenticated;

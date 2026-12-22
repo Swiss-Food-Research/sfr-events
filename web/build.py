@@ -1674,9 +1674,8 @@ def connect_page(app: str = "radicle") -> str:
 
 FUNDING_LIST_PRIVACY = f"""<h2 id="funding-list">Buying access to the funding schemes</h2>
 <p>When you buy access to the funding schemes in Radicle, the website stores your name, company and email address, the price, the time of
-the order and of the payment, and how long your access lasts. Your email address, company and the amount go to Payrexx
-(Payrexx AG, Thun), which runs the payment page and passes the payment to TWINT. We learn whether you have paid, not your
-account details. You sign in before you buy, so the website keeps an account with your email address, also if you
+the order and of the payment, and how long your access lasts. The order number and the amount go to TWINT, but not your name, company or
+email address. TWINT tells us whether you have paid. We do not store any details of your TWINT account. You sign in before you buy, so the website keeps an account with your email address, also if you
 do not buy; write to {CONTACT} to have it deleted. The receipt is sent from {CONTACT} through {ORG}'s Microsoft 365. Orders that are not paid are
 deleted after 30 days. Paid orders are accounting records, which Swiss law requires us to keep for ten years.</p>
 
@@ -2676,7 +2675,11 @@ def funding_dialog() -> str:
     <button class="btn btn-primary btn-block" id="fl-pay" type="submit">Pay with TWINT</button>
     <p class="form-message" id="fl-message" role="status"></p>
   </form>
-  <div class="fl-frame" id="fl-frame" hidden></div>
+  <div class="fl-scan" id="fl-scan" hidden>
+    <p>Scan the code with your TWINT app and approve the payment. The funding schemes open by themselves.</p>
+    <img id="fl-qr" alt="QR code for the TWINT app" width="240" height="240">
+    <p class="muted">Or enter this number in the app: <br><span class="fl-code" id="fl-code"></span></p>
+  </div>
   <p id="fl-wait" role="status" hidden></p>
 </dialog>"""
 
@@ -2684,7 +2687,8 @@ def funding_dialog() -> str:
 FUNDING_ORDERS = """
   <section id="fl-staff" class="fl-staff" hidden>
     <h2 class="h4">Orders of the funding schemes</h2>
-    <p class="muted">Paid orders open by themselves. Open one by hand only if a payment arrived but the access did not.</p>
+    <p class="muted">Paid orders open by themselves. Open one by hand only if a payment arrived but the access did not.
+    To refund, pay the money back in the TWINT Business Portal, then close the access here. <span id="fl-certificate"></span></p>
     <p class="form-message" id="fl-staff-message" role="status"></p>
     <div class="fl-scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Price</th><th>Buyer</th><th>Access</th></tr></thead>
     <tbody id="fl-orders"></tbody></table></div>

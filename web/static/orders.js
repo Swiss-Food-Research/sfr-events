@@ -22,14 +22,17 @@
   function button(act, label) { return '<button class="btn btn-secondary btn-sm" type="button" data-act="' + act + '">' + label + "</button>"; }
   function load() {
     var who = session;
-    return call("/orders").then(function (rows) {
+    return call("/orders").then(function (r) {
       if (session !== who) return;
+      var rows = r.orders, until = r.certificate_until && new Date(r.certificate_until);
+      document.getElementById("fl-certificate").textContent = !until ? "The TWINT certificate is missing or cannot be read. Nobody can pay."
+        : until < new Date() ? "The TWINT certificate has expired. Nobody can pay until it is replaced." : "The TWINT certificate is valid until " + date(until) + ".";
       box.hidden = false;
       document.getElementById("fl-noorders").hidden = rows.length > 0;
       body.innerHTML = rows.map(function (o) {
         var act = o.status === "pending" ? "Not paid<br>" + button("confirm", "Open by hand")
           : o.status === "paid" ? "Open until " + date(o.access_until) + "<br>" + (o.mailed ? "" : button("confirm", "Send receipt again") + " ") + button("revoke", "Close")
-          : "Closed";
+          : o.status === "failed" ? "Cancelled or expired" : "Closed";
         return '<tr data-id="' + esc(o.id) + '" data-label="' + esc(o.reference + ", " + o.price + ", " + o.company) + '"><td><strong>' +
           esc(o.reference) + "</strong></td><td>" + date(o.created_at) + "</td><td>" + esc(o.price) + "</td><td>" +
           esc(o.company) + "<br>" + esc(o.name) + "<br>" + esc(o.email) + "</td><td>" + act + "</td></tr>";

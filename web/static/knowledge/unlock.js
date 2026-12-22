@@ -1,24 +1,18 @@
 /* Pop-up in Radicle's Funding Finder: someone who is signed in but is not a member buys access to the funding schemes
    with TWINT. Loaded only when config/funding_list.json says published. Radicle's reader (app.js) asks who may read
-   what (check) and opens the pop-up (open). Access opens on our server when Payrexx reports the payment; this script
-   only asks until it has. */
+   what (check) and opens the pop-up (open). On a computer the pop-up shows TWINT's QR code; a phone goes to TWINT's
+   payment page, which opens the app, and comes back here. Our server settles the payment; this script only asks. */
 (function () {
   'use strict';
   var FN = window.SFR_EVENTS.supabaseUrl + '/functions/v1/funding-list?path=';
   var result = new URLSearchParams(location.search).get('payment');
 
-  // Payrexx sends the buyer back here. Inside the pop-up's own frame, tell the page around it and stop.
-  if (result && window.parent !== window) {
-    window.parent.postMessage({ sfrPayment: result }, location.origin);
-    document.body.textContent = '';
-    window.SFRUnlock = { framed: true };
-    return;
-  }
+  // the way back from TWINT's payment page on a phone
   if (result) history.replaceState(null, '', location.pathname + '#/funding-finder');
 
   var $ = function (id) { return document.getElementById(id); };
   var dialog = $('fl'), form = $('fl-form'), message = $('fl-message'), pay = $('fl-pay');
-  var frame = $('fl-frame'), waiting = $('fl-wait');
+  var scan = $('fl-scan'), waiting = $('fl-wait');
   var offer = null, session = null, opened = null, timer = null, polls = 0;
 
   var ERRORS = {
@@ -26,10 +20,11 @@
     company: 'Please enter your company.',
     terms: 'Please accept the terms.',
     closed: 'The funding schemes are not on sale at the moment.',
+    pending: 'Your last payment is still being processed. Please wait a moment and try again.',
     busy: 'Too many orders in a short time. Please try again in an hour.',
     price: 'The price has changed. Please check it and order again.',
     sign_in: 'Your sign-in has expired. Please sign in again.',
-    other: 'The payment page could not be opened. Nothing was charged. Please try again later.'
+    other: 'TWINT could not be reached. Nothing was charged. Please try again later.'
   };
   function say(text, error) { message.textContent = text || ''; message.classList.toggle('error', !!error); }
   function call(path, body) {
@@ -49,23 +44,24 @@
     });
   }
 
-  function step(name) {       // 'form', 'frame' (the payment page) or 'wait'
+  function step(name) {       // 'form', 'scan' (the QR code) or 'wait'
     form.hidden = name !== 'form';
-    frame.hidden = name !== 'frame';
+    scan.hidden = name !== 'scan';
     waiting.hidden = name !== 'wait';
-    if (name !== 'frame') frame.replaceChildren();
-    dialog.classList.toggle('is-paying', name === 'frame');
+    if (name !== 'scan') $('fl-qr').removeAttribute('src');
   }
   function stop() { clearTimeout(timer); timer = null; }
 
-  // Ask every 1.5 seconds whether the payment has been reported.
+  // Ask every 1.5 seconds what became of the order.
   function poll() {
     stop();
-    check(session).then(function (o) { return o.access; }, function () { return 'none'; }).then(function (access) {
+    check(session).catch(function () { return {}; }).then(function (o) {
       if (!dialog.open) return;
-      if (access === 'buyer' || access === 'member') { stop(); dialog.close(); opened(true); return; }
+      if (o.access === 'buyer' || o.access === 'member') { stop(); dialog.close(); opened(true); return; }
+      if (o.payment === 'failed') { back('failed'); return; }
       if (--polls > 0) { timer = setTimeout(poll, 1500); return; }
-      if (!waiting.hidden) waiting.textContent = 'TWINT has not confirmed the payment yet. We will email you as soon as it does. You can close this window.';
+      if (!scan.hidden) { back('failed'); return; }
+      waiting.textContent = 'TWINT has not confirmed the payment yet. We will email you as soon as it does. You can close this window.';
     });
   }
   function wait() {
@@ -76,7 +72,7 @@
     if (outcome === 'done') { wait(); return; }
     stop(); pay.disabled = false; step('form');
     say(outcome === 'cancelled' ? 'You cancelled the payment. Nothing was charged.'
-      : 'The payment did not go through. Nothing was charged. Please try again.', true);
+      : 'The payment was cancelled or has expired. Nothing was charged. Please try again.', true);
   }
 
   function draw() {
@@ -101,15 +97,14 @@
     var e = form.elements, phone = window.matchMedia('(pointer: coarse)').matches;
     pay.disabled = true;
     say('Opening TWINT ...');
-    call('/order', { name: e.name.value, company: e.company.value, terms: e.terms.checked, price_rappen: offer.price_rappen })
+    call('/order', { name: e.name.value, company: e.company.value, terms: e.terms.checked,
+      price_rappen: offer.price_rappen, phone: phone })
       .then(function (b) {
-        if (/^https:\/\//.test(b.link || '')) {
-          // a phone needs the whole window, so that the payment page can switch to the TWINT app
-          if (phone) { location.href = b.link; return; }
-          var f = document.createElement('iframe');
-          f.src = b.link; f.title = 'Payment with TWINT'; f.allow = 'payment *';
-          step('frame'); frame.appendChild(f);
-          polls = 2400; poll();                                    // as long as the payment page is valid: one hour
+        if (/^https:\/\//.test(b.link || '')) { location.href = b.link; return; }
+        if (/^data:image\/png;base64,/.test(b.qr || '')) {
+          $('fl-qr').src = b.qr;
+          $('fl-code').textContent = b.code;
+          step('scan'); polls = 400; poll();                       // ten minutes; TWINT ends an unpaid order sooner
           return;
         }
         pay.disabled = false;
@@ -118,11 +113,6 @@
         if (b.field && e[b.field]) e[b.field].focus();
         if (b.detail === 'price') check(session).then(draw);
       }).catch(function () { pay.disabled = false; say(ERRORS.other, true); });
-  });
-  window.addEventListener('message', function (ev) {
-    var f = frame.querySelector('iframe');
-    if (ev.origin !== location.origin || !f || ev.source !== f.contentWindow || !ev.data) return;
-    if (ev.data.sfrPayment) back(ev.data.sfrPayment);
   });
   // the Back button of a phone returns to a page kept in memory
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) { pay.disabled = false; say(''); } });

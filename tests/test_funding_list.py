@@ -1,6 +1,4 @@
-"""Sale of the funding list: the order check, Payrexx messages, access rules and the page."""
-import hashlib
-import hmac
+"""Sale of the funding list: the order check, the TWINT connection, access rules and the pop-up."""
 import json
 import os
 import re
@@ -16,12 +14,12 @@ ROOT = Path(__file__).parents[1]
 FN = ROOT / "supabase" / "functions" / "funding-list"
 
 
-def node(script: str):
+def node(script: str, module: str = "order"):
     exe = shutil.which("node")
     if not exe or int(subprocess.check_output([exe, "-p", "process.versions.node.split('.')[0]"])) < 22:
         pytest.skip("needs Node 22 or newer")
     r = subprocess.run([exe, "--experimental-strip-types", "--no-warnings", "--input-type=module", "-e",
-                        f'import * as m from "{(FN / "order.ts").as_uri()}";{script}'], capture_output=True, text=True)
+                        f'import * as m from "{(FN / (module + ".ts")).as_uri()}";{script}'], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -38,25 +36,64 @@ def test_order_numbers():
     assert len(set(refs)) == 500 and all(re.fullmatch(r"FL-[2-9A-HJKMNP-Z]{6}", r) for r in refs)
 
 
-def test_signature():
-    body = '{"transaction":{"status":"confirmed"}}'
-    sig = hmac.new(b"key", body.encode(), hashlib.sha256).hexdigest()
-    out = node(f"""const raw = new TextEncoder().encode({json.dumps(body)});
-      console.log(JSON.stringify([await m.signatureValid(raw, "{sig}", "key"), await m.signatureValid(raw, "{sig}", "other"),
-        await m.signatureValid(raw, "", "key"), await m.signatureValid(raw, "{sig}", ""),
-        await m.signatureValid(new TextEncoder().encode("{{}}"), "{sig}", "key")]))""")
-    assert out == [True, False, False, False, False]
+STORE = "11111111-2222-3333-4444-555555555555"
+ORDER = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 
 
-def test_payment_messages():
-    ref = "FL-ABC234"
-    t = {"status": "confirmed", "mode": "LIVE", "amount": 9000, "uuid": "abc", "referenceId": ref, "invoice": {"currency": "CHF"}}
-    cases = [t, {**t, "mode": "TEST"}, {**t, "status": "waiting"}, {**t, "invoice": {"currency": "EUR"}}, {**t, "referenceId": "x"},
-             {**t, "status": "refunded"}, {**t, "status": "chargeback"}, {**t, "status": "partially-refunded"},
-             {**t, "referenceId": None, "invoice": {"currency": "CHF", "referenceId": ref}}]
-    out = node(f"""console.log(JSON.stringify([...{json.dumps(cases)}.map((t) => m.readPayment({{ transaction: t }}, false).action),
-      m.readPayment({{ transaction: {json.dumps(cases[1])} }}, true).action, m.readPayment(null, false).action]))""")
-    assert out == ["confirm", "ignore", "ignore", "ignore", "ignore", "revoke", "revoke", "ignore", "confirm", "confirm", "ignore"]
+def answer(kind, status, reason, amount="90.00", currency="CHF"):
+    """An answer in the form of the samples in TWINT's kit (nested Status elements, varying prefixes)."""
+    return f"""<e:Envelope xmlns:e="x"><e:Header><v8:ResponseHeaderElement><v8:MessageId>1</v8:MessageId></v8:ResponseHeaderElement></e:Header>
+<e:Body><v81:{kind}ResponseElement><v81:Order type="PAYMENT_IMMEDIATE" confirmationNeeded="true"><v81:PostingType>GOODS</v81:PostingType>
+<v81:RequestedAmount>
+ <v82:Amount>{amount}</v82:Amount><v82:Currency>{currency}</v82:Currency></v81:RequestedAmount>
+<v81:MerchantTransactionReference>FL-ABC234</v81:MerchantTransactionReference><v81:Uuid>{ORDER}</v81:Uuid>
+<v81:Status>\r\n <v81:Status code="1">{status}</v81:Status><v81:Reason code="2">{reason}</v81:Reason></v81:Status>
+<v81:PaymentAmount><v81:Amount><v82:Amount>1</v82:Amount></v81:Amount></v81:PaymentAmount></v81:Order></v81:{kind}ResponseElement></e:Body></e:Envelope>"""
+
+
+def test_payment_states():
+    cases = [("IN_PROGRESS", "ORDER_RECEIVED"), ("IN_PROGRESS", "ORDER_CONFIRMATION_PENDING"), ("SUCCESS", "ORDER_OK"),
+             ("FAILURE", "CLIENT_TIMEOUT")]
+    bodies = [answer("MonitorOrder", *c) for c in cases] + [answer("MonitorOrder", "SUCCESS", "ORDER_OK", "90", "EUR")]
+    out = node(f"console.log(JSON.stringify({json.dumps(bodies)}.map(m.readPayment)))", "twint")
+    assert [o["state"] for o in out] == ["open", "approved", "paid", "failed", "paid"]
+    assert out[0] == {"state": "open", "uuid": ORDER, "reference": "FL-ABC234", "rappen": 9000, "reason": "ORDER_RECEIVED"}
+    assert out[4]["rappen"] is None                                           # another currency never matches a price
+    assert node(f"""let e = 0; for (const b of ["", {json.dumps(answer("MonitorOrder", "NEW", "X"))}])
+      try {{ m.readPayment(b) }} catch {{ e++ }} console.log(e)""", "twint") == 2
+
+
+def test_payment_calls():
+    start = (f"<StartOrderResponseElement><OrderUuid>{ORDER}</OrderUuid><Token>12345</Token>%s</StartOrderResponseElement>")
+    qr, page = start % "<QRCode>data:image/png;base64,iVBOR=</QRCode>", start % "<TwintURL>https://pay.twint.ch/p?a=1&amp;b=2</TwintURL>"
+    evil = start % "<TwintURL>https://twint.ch.example.org/</TwintURL>"
+    out = node(f"""const sent = []; let next;
+      const t = new m.Twint("{STORE}", async (action, body) => {{ sent.push([action, body]);
+        return {{ status: 200, body: action === "EnrollCashRegister" ? "<EnrollCashRegisterResponseElement/>" : next }} }});
+      next = {json.dumps(qr)}; const a = await t.start("FL-ABC234", 9000, false);
+      next = {json.dumps(page)}; const b = await t.start("FL-ABC234", 4950, true);
+      next = {json.dumps(evil)}; const c = await t.start("FL-ABC234", 9000, true).catch(() => "refused");
+      next = {json.dumps(answer("ConfirmOrder", "SUCCESS", "ORDER_OK"))}; const d = await t.confirm("{ORDER}", 9000);
+      next = "<Fault><faultstring>no</faultstring></Fault>"; const e = await t.monitor("{ORDER}").catch((x) => x.message);
+      console.log(JSON.stringify({{ sent, a, b, c, d, e }}))""", "twint")
+    assert [s[0] for s in out["sent"]] == ["EnrollCashRegister", "StartOrder", "StartOrder", "StartOrder", "ConfirmOrder", "MonitorOrder"]
+    first, second = out["sent"][1][1], out["sent"][2][1]
+    assert 'confirmationNeeded="true"' in first and "<b:Amount>90.00</b:Amount>" in first and "QRCodeRendering" in first
+    assert "PAYMENT_PAGE" in second and "<b:Amount>49.50</b:Amount>" in second
+    assert out["a"]["qr"].startswith("data:image/png;base64,") and out["a"]["code"] == "12345"
+    assert out["b"]["link"] == "https://pay.twint.ch/p?a=1&b=2" and out["c"] == "refused"
+    assert out["d"]["state"] == "paid" and out["e"] == "twint MonitorOrder 200 no"
+
+
+def test_http_answers():
+    ok = "HTTP/1.1 200 OK\r\n"
+    cases = [ok + "Content-Length: 5\r\n\r\nZüri", ok + "Content-Length: 9\r\n\r\nZüri",
+             ok + "Transfer-Encoding: chunked\r\n\r\n3\r\nZü\r\n2\r\nri\r\n0\r\n\r\n", ok + "\r\nabc"]
+    out = node(f"""console.log(JSON.stringify({json.dumps(cases)}.map((c) => [false, true].map((end) =>
+      m.readHttp(new TextEncoder().encode(c), end)))))""", "twint")
+    assert out[0] == [{"status": 200, "body": "Züri"}] * 2 and out[1] == [None, None]
+    assert out[2] == out[0]
+    assert out[3] == [None, {"status": 200, "body": "abc"}]
 
 
 def test_amounts():
@@ -71,7 +108,7 @@ def test_popup_only_when_published(tmp_path, monkeypatch):
         return [(tmp_path / name / p / "index.html").read_text() for p in ("knowledge", "stats", "privacy")]
     knowledge, stats, privacy = pages("a")
     assert "unlock.js" not in knowledge and 'id="fl"' not in knowledge
-    assert "orders.js" not in stats and "Payrexx" not in privacy
+    assert "orders.js" not in stats and "TWINT" not in privacy
     monkeypatch.setattr(build, "funding_list_published", lambda: True)
     knowledge, stats, privacy = pages("b")
     assert knowledge.index("knowledge/unlock.js") < knowledge.index("knowledge/app.js")
@@ -179,8 +216,6 @@ def test_reported_payment(cur):
     cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))
     first = one(cur, until, p)
     assert one(cur, has) is True and first is not None
-    cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))       # Payrexx repeats its messages
+    cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))       # asked twice
     assert one(cur, until, p) == first
-    assert cur.execute("select transaction_id, changed_by from funding.purchase where id = %s", (p,)).fetchone() == ("t", "payrexx")
-    cur.execute("select funding.revoke_payment(%s)", (ref,))
-    assert one(cur, has) is False
+    assert cur.execute("select transaction_id, changed_by from funding.purchase where id = %s", (p,)).fetchone() == ("t", "twint")
