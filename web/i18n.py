@@ -75,12 +75,12 @@ UI: dict[str, dict[str, str]] = {
                 "fr": "Sélectionné et résumé par IA. Chaque article renvoie à sa source (en anglais).",
                 "en": "Selected and summarised by AI. Each story links to its original."},
     "members_only": {"de": "Nur für Mitglieder", "fr": "Réservé aux membres", "en": "Members only"},
-    "radicle_text": {"de": "Themenartikel zur Schweizer Agro-Food-Forschung, rund 6'600 geförderte Projekte mit ihren "
+    "radicle_text": {"de": "Themenartikel zur Schweizer Agro-Food-Forschung, mehr als 9'000 geförderte Projekte mit ihren "
                            "Forschungslücken und ein Förderfinder, der Ihre Idee dem passenden Programm zuordnet.",
-                     "fr": "Des articles thématiques sur la recherche agroalimentaire suisse, environ 6'600 projets "
+                     "fr": "Des articles thématiques sur la recherche agroalimentaire suisse, plus de 9'000 projets "
                            "financés avec leurs lacunes de recherche et un outil qui associe votre idée au bon "
                            "programme de financement.",
-                     "en": "Topic articles on Swiss agro-food research, about 6'600 funded projects with their research "
+                     "en": "Topic articles on Swiss agro-food research, more than 9'000 funded projects with their research "
                            "gaps, and a funding finder that matches your idea to the right programme."},
     "open_radicle": {"de": "Radicle öffnen", "fr": "Ouvrir Radicle", "en": "Open Radicle"},
     "become_member": {"de": "Mitglied werden", "fr": "Devenir membre", "en": "Become a member"},

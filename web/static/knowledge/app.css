@@ -720,6 +720,19 @@ a.proj-title:hover { color: var(--primary); }
 
 /* auth gate */
 .auth-gate { position: absolute; align-items: center; padding-top: 0; background: var(--bg); z-index: 50; }
+.auth-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 20px; }
+/* the reader's left column as text: visitors read the topics and the Funding Finder but cannot open them */
+.kn-teaser { flex: 0 0 var(--sidebar-w); align-self: stretch; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--border); }
+.kn-teaser .side-tool, .kn-teaser .tree-folder-head { pointer-events: none; }
+.kn-teaser .side-tree-label, .kn-teaser .topic-tree { display: block; }
+/* phones: the sign-in card first, the topics in two columns below it */
+@media (max-width: 700px) {
+  .auth-gate { flex-direction: column; justify-content: flex-start; overflow-y: auto; }
+  .auth-main { order: -1; flex: 0 0 auto; padding: 16px; }
+  .auth-main .auth-card { padding: 24px 22px; }
+  .kn-teaser { flex: 1 0 auto; overflow: visible; border-right: 0; border-top: 1px solid var(--border); }
+  .kn-teaser .topic-tree { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
+}
 .auth-card {
   background: var(--panel);
   border: 1px solid var(--border);

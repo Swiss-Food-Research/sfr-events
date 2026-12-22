@@ -1329,6 +1329,25 @@ def event_page(e: dict, today: date, attending: "att.Attending | None" = None, w
 
 # --------------------------------------------------------------------------- knowledge tab
 
+# Radicle's topic folders, as the reader's tree shows them. Only these names are public (they are also in
+# static/knowledge/app.js); topics, projects and counts stay behind the sign-in.
+RADICLE_FOLDERS = ("Agri Economics", "Animal Health", "Crop Production", "Environment", "Food Processing", "Food Safety",
+                   "Food Systems", "Genetics", "Livestock", "Nutrition", "Plant Health", "Precision Agriculture",
+                   "Social Rural", "Soil", "Water", "All Topics")
+
+
+def knowledge_teaser(finder_icon: str) -> str:
+    """The reader's left column as plain text beside the sign-in card: visitors read what Radicle holds but
+    cannot open it. This is public, so nothing that is for members may go in."""
+    folders = "".join(f'<span class="tree-folder-head"><span class="tree-chevron" aria-hidden="true">\u25b6</span><span>{esc(name)}</span></span>'
+                      for name in RADICLE_FOLDERS)
+    return f"""<div class="kn-teaser">
+    <span class="side-tools"><span class="side-tool"><span class="side-tool-ic" aria-hidden="true">{finder_icon}</span> Funding Finder</span></span>
+    <span class="side-tree-label">Topics</span>
+    <span class="topic-tree">{folders}</span>
+  </div>"""
+
+
 def knowledge_page() -> str:
     """Radicle's wiki reader (sidebar tree, tabs, Cmd+K, graph) as an empty shell: the content
     loads in the browser after a member signs in (functions/v1/knowledge), so none of it is
@@ -1403,14 +1422,15 @@ def knowledge_page() -> str:
 </div>
 
 <div id="auth-gate" class="modal-overlay auth-gate" hidden>
-  <div class="auth-card">
+  {knowledge_teaser(finder_icon)}
+  <div class="auth-main"><div class="auth-card">
     <div class="auth-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
     </div>
     <h2>Sign in to open {KNOWLEDGE}</h2>
     <p>For members of {ORG}.</p>
     <button class="auth-link" type="button">Sign in</button>
-  </div>
+  </div></div>
 </div>
 <noscript><p class="wrap">This section needs JavaScript and a member sign-in.</p></noscript>
 </div>"""
