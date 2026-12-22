@@ -14,8 +14,8 @@
 //
 // Every call needs a signed-in Supabase session whose email belongs to a member (exact domain)
 // or to staff; event participants are refused. Someone who bought access to the funding schemes
-// (funding.has_access) gets /instruments and /funding-finder, without the gaps. A start-up member without an
-// annual fee gets everything but the funding programmes, until it buys them (funding.may_read). Data: schema knowledge in ig-wiki, copied from
+// (funding.has_access) gets /instruments and /funding-finder, without the gaps. A start-up member with an
+// annual fee of up to CHF 150 gets everything but the funding programmes, until it buys them (funding.may_read). Data: schema knowledge in ig-wiki, copied from
 // radicle and the monday board Funding Schemes by the sync job (sync/knowledge.py).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

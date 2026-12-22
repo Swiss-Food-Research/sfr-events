@@ -6,7 +6,7 @@
 
 Reads the active members of the monday board Mitglieder (1597941591): name, company size, website,
 innovation groups, sector and the file in the Logo column, into events.member_item. The annual fee and the
-contract format are read only to mark start-ups that pay no fee (they buy the funding schemes); neither is stored. A logo is
+contract format are read only to mark start-ups that pay CHF 150 or less (they buy the funding schemes); neither is stored. A logo is
 downloaded only when its file on monday changed (the asset id), shrunk for the web and stored with
 the item, so the build never needs monday for the member list.
 
@@ -27,6 +27,7 @@ STATUS_COL, STATUS_ACTIVE = "status__1", 0
 SIZE_COL, IG_COL, SECTOR_COL, WEB_COL, LOGO_COL = (
     "companysize__1", "drop_down_mkkb7b31", "dropdown_mm47hc35", "link_mm47xh4f", "filejn1oxvcs")
 FEE_COL, CONTRACT_COL = "mitgliedsbeitrag__1", "contractformat__1"
+LOW_FEE = 150   # CHF a year; start-ups up to here buy the funding schemes (Lucas, 22.12.2026)
 MIN_MEMBERS, MAX_CHANGE = 200, 0.15
 
 _FIELDS = (f'id name column_values(ids:["{SIZE_COL}","{IG_COL}","{SECTOR_COL}","{WEB_COL}","{FEE_COL}","{CONTRACT_COL}"]) {{ id text value }} '
@@ -50,13 +51,13 @@ def _website(text: str | None) -> str:
     return m.group(0).rstrip(".,)") if m else ""
 
 
-def _fee_free_startup(cv: dict) -> bool:
-    """A start-up whose annual fee on monday is 0. An empty or unreadable fee counts as paying."""
+def _low_fee_startup(cv: dict) -> bool:
+    """A start-up whose annual fee on monday is CHF 0 to 150. An empty or unreadable fee does not count."""
     try:
-        free = float(cv.get(FEE_COL) or "") == 0
+        low = 0 <= float(cv.get(FEE_COL) or "") <= LOW_FEE
     except ValueError:
         return False
-    return free and "Start-up" in (cv.get(SIZE_COL), cv.get(CONTRACT_COL))
+    return low and "Start-up" in (cv.get(SIZE_COL), cv.get(CONTRACT_COL))
 
 
 def parse(item: dict) -> dict:
@@ -67,7 +68,7 @@ def parse(item: dict) -> dict:
             "size": cv.get(SIZE_COL) or None, "website": _website(cv.get(WEB_COL)) or None,
             "igs": [g.strip() for g in (cv.get(IG_COL) or "").split(",") if g.strip()],
             "sector": cv.get(SECTOR_COL) or None,  # single choice; a label may itself hold a comma
-            "fee_free_startup": _fee_free_startup(cv),
+            "low_fee_startup": _low_fee_startup(cv),
             "asset": a}
 
 
@@ -128,7 +129,7 @@ def logos(rows: list[dict], stored: dict[int, dict], get) -> tuple[list[str], in
 
 
 COLS = ["item_id", "name", "size", "website", "igs", "sector", "logo_asset", "logo_sha", "logo", "logo_ext",
-        "logo_dark", "logo_problem", "fee_free_startup"]
+        "logo_dark", "logo_problem", "low_fee_startup"]
 
 
 def run(conn, mon, force: bool = False, dry_run: bool = False, get=None) -> str:

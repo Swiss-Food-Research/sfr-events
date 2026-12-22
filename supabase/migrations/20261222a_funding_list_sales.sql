@@ -1,7 +1,7 @@
 -- Sale of access to the list of funding programmes, paid with TWINT. The function funding-list asks TWINT
 -- about each payment and opens the access. Staff can also open or close an access by hand.
 -- A buyer pays once and reads the programmes in Radicle's Funding Finder for a fixed number of months, with the email address
--- of the account that bought. Members read them at no extra cost, except start-ups that pay no annual fee: they buy too.
+-- of the account that bought. Members read them at no extra cost, except start-ups with an annual fee of up to CHF 150: they buy too.
 -- Only the edge function funding-list writes here; the function knowledge asks has_access. No visitor policies: nothing is reachable through the Data API.
 
 create schema if not exists funding;
@@ -51,19 +51,19 @@ as $$
                  where p.email = lower(p_email) and p.status = 'paid' and p.access_until > now());
 $$;
 
--- Start-up members without an annual fee, marked by the weekly copy of the member list (sync/members.py). Null: not known.
+-- Start-up members with an annual fee of up to CHF 150, marked by the weekly copy of the member list (sync/members.py). Null: not known.
 -- Only the yes or no is kept here, never the fee.
-alter table events.member_item add column if not exists fee_free_startup boolean;
+alter table events.member_item add column if not exists low_fee_startup boolean;
 
--- A member who has to buy the programmes: while the sale is on, everyone at a start-up member without an annual fee.
--- Someone whose domain also belongs to a paying member, or to one whose fee is not known, does not have to.
+-- A member who has to buy the programmes: while the sale is on, everyone at a start-up member with an annual fee of up to CHF 150.
+-- Someone whose domain also belongs to a member that need not pay, or whose fee is not known, does not have to.
 create or replace function funding.must_buy(p_email text)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select exists (select 1 from funding.offer where enabled)
      and not coalesce(events.is_staff_email(p_email), false)
-     and coalesce((select bool_and(coalesce(i.fee_free_startup, false))
+     and coalesce((select bool_and(coalesce(i.low_fee_startup, false))
                      from public.crm_members m left join events.member_item i on i.item_id::text = m.item_id::text
                     where m.status in ('active', 'foundations - no voting rights')
                       and lower(m.domain) = lower(split_part(p_email, '@', 2))), false);

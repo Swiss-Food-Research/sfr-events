@@ -299,7 +299,7 @@
       p.textContent = 'Topic articles on Swiss agro-food research, about 6,600 funded projects from ARAMIS, SNF and Regiosuisse, and a funding finder for your project idea. Open to everyone at a member organisation of Swiss Food Research.';
       a.textContent = 'Sign in';
       if (SALE) SALE.check(null).then(function (o) {
-        if (o.enabled && !session) p.textContent = 'Topic articles, about 6,600 funded projects and the Funding Finder are open to everyone at a member organisation of Swiss Food Research. ' +
+        if (o.enabled && !session) p.textContent = 'Topic articles and about 6,600 funded projects are open to everyone at a member organisation of Swiss Food Research. ' +
           'Not a member? Sign in with your work address and unlock the ' + o.programmes + ' open funding schemes for ' + o.price + '.';
       }).catch(function () {});
     }
@@ -336,13 +336,13 @@
   }
   function unlock() { SALE.open(session, function () { offer = null; openForGuest(); }); }
 
-  /* A start-up member without an annual fee reads everything but the funding schemes: the server leaves them out and
+  /* A start-up member with an annual fee of up to CHF 150 reads everything but the funding schemes: the server leaves them out and
      says locked. The Funding Finder then shows the purchase in their place. */
   function lockedHtml() {
     var o = state.finder.offer;
     return '<div class="finder-section"><div class="finder-section-t">Funding schemes</div>' +
       '<p class="finder-lead">' + (o ? esc(o.programmes) + ' funding schemes for Swiss food and farming projects are open. ' : '') +
-      'They are not included in a start-up membership without an annual fee.' +
+      'They are not included in a start-up membership with an annual fee of up to CHF 150.' +
       (o && o.enabled ? ' Unlock them for ' + esc(o.price) + '.' : '') + '</p>' +
       (o && o.enabled ? '<button class="finder-go finder-unlock" type="button" data-unlock>Unlock the funding schemes</button>' : '') + '</div>';
   }

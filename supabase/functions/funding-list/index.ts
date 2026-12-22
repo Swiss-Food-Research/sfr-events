@@ -3,7 +3,7 @@
 //
 //   GET  ?path=/offer     price, months and number of open programmes (public); with a sign-in also its access:
 //                         'member' (included), 'buyer' (with access_until) or 'none', and the state of its last order.
-//                         A start-up member without an annual fee has to buy too (funding.must_buy)
+//                         A start-up member with an annual fee of up to CHF 150 has to buy too (funding.must_buy)
 //   POST ?path=/order     {name, company, terms, price_rappen, phone} -> {qr, code} for the TWINT app, or on a phone
 //                         {link}: TWINT's payment page; needs a sign-in
 //   GET  ?path=/orders    the orders; staff only

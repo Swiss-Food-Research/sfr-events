@@ -415,7 +415,7 @@ const TOOLS = [
       active_only: { type: "boolean", description: "Only programmes marked active (yes or likely) for the check year (default true)" }, limit: int("1-100, default 30") } } },
 ];
 
-const NOT_BOUGHT = "The funding programmes are not included in a start-up membership without an annual fee. They can be unlocked with TWINT in Radicle's Funding Finder: https://www.swissfoodresearch.ch/knowledge/#/funding-finder";
+const NOT_BOUGHT = "The funding programmes are not included in a start-up membership with an annual fee of up to CHF 150. They can be unlocked with TWINT in Radicle's Funding Finder: https://www.swissfoodresearch.ch/knowledge/#/funding-finder";
 
 async function runTool(name: string, a: Record<string, unknown>, email: string) {
   switch (name) {

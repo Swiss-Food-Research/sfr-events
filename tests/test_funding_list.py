@@ -221,18 +221,18 @@ def test_reported_payment(cur):
     assert cur.execute("select transaction_id, changed_by from funding.purchase where id = %s", (p,)).fetchone() == ("t", "twint")
 
 
-def test_start_up_members_without_a_fee_buy_too(cur):
-    """Only while the sale is on, never staff, and never when a paying member shares the domain."""
-    members = [(901, "free-startup.ch", True), (902, "paying.ch", False), (903, "unknown.ch", None),
+def test_start_up_members_with_a_low_fee_buy_too(cur):
+    """Only while the sale is on, never staff, and never when another member shares the domain."""
+    members = [(901, "low-fee.ch", True), (902, "paying.ch", False), (903, "unknown.ch", None),
                (904, "shared.ch", True), (905, "shared.ch", False)]
     for i, domain, free in members:
         cur.execute("insert into public.crm_members (domain, status, item_id, name) values (%s, 'active', %s, 'X')", (domain, i))
-        cur.execute("insert into events.member_item (item_id, name, fee_free_startup) values (%s, 'X', %s)", (i, free))
+        cur.execute("insert into events.member_item (item_id, name, low_fee_startup) values (%s, 'X', %s)", (i, free))
     cur.execute("insert into public.crm_members (domain, status, item_id, name) values ('not-copied.ch', 'active', 906, 'X')")
 
     def reads(domain):
         return one(cur, "select funding.may_read(%s)", f"A@{domain}")
-    free, others = "free-startup.ch", ["paying.ch", "unknown.ch", "shared.ch", "not-copied.ch"]
+    free, others = "low-fee.ch", ["paying.ch", "unknown.ch", "shared.ch", "not-copied.ch"]
     assert all(map(reads, [free, *others]))                                  # the sale is off: nothing changes
     cur.execute("update funding.offer set enabled = true")
     assert not reads(free) and all(map(reads, others)) and not reads("stranger.ch")
@@ -244,10 +244,11 @@ def test_start_up_members_without_a_fee_buy_too(cur):
 def test_fee_mark_from_monday():
     from sync.members import parse
 
-    def free(fee, size="Start-up", contract="Start-up"):
+    def low(fee, size="Start-up", contract="Start-up"):
         cols = {"mitgliedsbeitrag__1": fee, "companysize__1": size, "contractformat__1": contract}
         row = parse({"id": "1", "name": "X", "column_values": [{"id": k, "text": v} for k, v in cols.items()]})
         assert not {"fee", "contract"} & set(row)                            # only the yes or no is kept
-        return row["fee_free_startup"]
-    assert free("0") and free("0.0", contract="Association") and free("0", size="Research")
-    assert not any([free("150"), free(""), free(None), free("n/a"), free("0", "Organization", "gegenseitige Mitgliedschaft")])
+        return row["low_fee_startup"]
+    assert low("0") and low("150") and low("150.0", contract="Association") and low("150", size="Research")
+    assert not any([low("151"), low("200"), low(""), low(None), low("n/a"), low("150", "SME", "Wirt: 0.5Mio"),
+                    low("0", "Organization", "gegenseitige Mitgliedschaft")])

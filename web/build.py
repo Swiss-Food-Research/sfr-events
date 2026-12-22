@@ -1676,7 +1676,7 @@ FUNDING_LIST_PRIVACY = f"""<h2 id="funding-list">Buying access to the funding sc
 <p>When you buy access to the funding schemes in Radicle, the website stores your name, company and email address, the price, the time of
 the order and of the payment, and how long your access lasts. The order number and the amount go to TWINT, but not your name, company or
 email address. TWINT tells us whether you have paid. We do not store any details of your TWINT account. You sign in before you buy, so the website keeps an account with your email address, also if you
-do not buy; write to {CONTACT} to have it deleted. For start-up members the website also notes whether their membership is free of charge, because the
+do not buy; write to {CONTACT} to have it deleted. For start-up members the website also notes whether their annual fee is CHF 150 or less, because the
 schemes are then not included. The receipt is sent from {CONTACT} through {ORG}'s Microsoft 365. Orders that are not paid are
 deleted after 30 days. Paid orders are accounting records, which Swiss law requires us to keep for ten years.</p>
 
@@ -2647,7 +2647,7 @@ def funding_list_published() -> bool:
 
 def funding_dialog() -> str:
     """Pop-up in Radicle's Funding Finder that sells the funding schemes to someone signed in who is not a member,
-    and to start-up members without an annual fee. Price, length and number of programmes come from functions/v1/funding-list, so it never shows a price other than
+    and to start-up members with an annual fee of up to CHF 150. Price, length and number of programmes come from functions/v1/funding-list, so it never shows a price other than
     the one charged."""
     return f"""
 <dialog id="fl" class="dialog fl-dialog" aria-labelledby="fl-title">
@@ -2657,7 +2657,7 @@ def funding_dialog() -> str:
     <p><span id="fl-count"></span> grants, loans and prizes open to Swiss food and farming projects, with amounts, deadlines
     and links, each checked against its source. <span class="fl-price"><span id="fl-price"></span> for
     <span id="fl-months"></span></span>, paid once.</p>
-    <p class="muted">Members of {ORG} who pay an annual fee read the schemes at no extra cost. <a href="../en/membership/">Compare membership</a>.</p>
+    <p class="muted">Members of {ORG} read the schemes at no extra cost, except start-ups with an annual fee of up to CHF 150. <a href="../en/membership/">Compare membership</a>.</p>
     <div class="nl-grid">
       <div class="nl-field"><label for="fl-name">Your name</label><input id="fl-name" name="name" type="text" required minlength="2" maxlength="100" autocomplete="name"></div>
       <div class="nl-field"><label for="fl-company">Company</label><input id="fl-company" name="company" type="text" required minlength="2" maxlength="100" autocomplete="organization"></div>

@@ -1,5 +1,5 @@
-/* Pop-up in Radicle's Funding Finder: someone signed in who is not a member, or whose start-up membership is free of
-   charge, buys access to the funding schemes with TWINT. Loaded only when config/funding_list.json says published. Radicle's reader (app.js) asks who may read
+/* Pop-up in Radicle's Funding Finder: someone signed in who is not a member, or whose start-up pays an annual
+   fee of up to CHF 150, buys access to the funding schemes with TWINT. Loaded only when config/funding_list.json says published. Radicle's reader (app.js) asks who may read
    what (check) and opens the pop-up (open). On a computer the pop-up shows TWINT's QR code; a phone goes to TWINT's
    payment page, which opens the app, and comes back here. Our server settles the payment; this script only asks. */
 (function () {
