@@ -1671,6 +1671,16 @@ def connect_page(app: str = "radicle") -> str:
                  tab=c["tab"], scripts=("connect.js",)).replace("<head>", head, 1)
 
 
+FUNDING_LIST_PRIVACY = f"""<h2 id="funding-list">Buying the funding list</h2>
+<p>When you buy access to the funding list, the website stores your name, company and email address, the price, the time of
+the order and of the payment, and how long your access lasts. You pay in TWINT (TWINT Acquiring AG, Zürich) through a
+link that carries your order number and the amount, not your name. {ORG} sees the payment in its TWINT account and
+matches it by the order number. The receipt is sent from {CONTACT} through {ORG}'s Microsoft 365. Orders that are not paid are
+deleted after 30 days. Paid orders are accounting records, which Swiss law requires us to keep for ten years.</p>
+
+"""
+
+
 def privacy_page() -> str:
     body = f"""
 <section class="hero hero-compact"><div class="wrap">
@@ -1824,7 +1834,7 @@ from the federal ARAMIS database, the Swiss National Science Foundation, regiosu
 pages of ZHAW, BFH and FiBL and the Federal Office for Agriculture's resource programme; where these name a project lead or partner organisations, Radicle shows them as
 published there.</p>
 
-<h2>Pulse</h2>
+{FUNDING_LIST_PRIVACY if funding_list_published() else ""}<h2>Pulse</h2>
 <p>Pulse shows short summaries of public news articles, written by AI, with a link to each original. When a
 member marks a story as useful, the website stores the member's email address with the story, so that each
 member counts once and can withdraw the vote. Others see only the number of votes. Votes are deleted on request.</p>
@@ -2624,6 +2634,94 @@ def llms_txt() -> str:
     return "\n".join(lines)
 
 
+# --------------------------------------------------------------------------- funding list (paid access)
+
+FUNDING_LIST_FILE = ROOT.parent / "config" / "funding_list.json"
+
+
+def funding_list_published() -> bool:
+    return json.loads(FUNDING_LIST_FILE.read_text(encoding="utf-8"))["published"] is True
+
+
+def funding_list_page() -> str:
+    """/funding-list/: non-members buy access to the funding programmes with TWINT; buyers and members read them
+    here. An empty shell: price, length and number of programmes come from functions/v1/funding-list, so the
+    page never shows a price other than the one charged. Built only when config/funding_list.json says so."""
+    def field(name: str, label: str, kind: str, auto: str) -> str:
+        return (f'<div class="nl-field"><label for="fl-{name}">{label}</label><input id="fl-{name}" name="{name}" '
+                f'type="{kind}" required maxlength="200" autocomplete="{auto}"></div>')
+    body = f"""
+<section class="hero hero-compact"><div class="wrap">
+  <p class="sfr-sub01 eyebrow">{ORG}</p>
+  <h1>Funding list for agro-food innovation</h1>
+  <p class="lead">The grants, loans and prizes open to Swiss food and farming projects, with amounts, deadlines and links.</p>
+</div></section>
+<div class="wrap block" id="fl">
+  <p class="fl-notice" id="fl-notice" role="status" hidden></p>
+  <div id="fl-shop">
+    <div class="fl-facts" id="fl-facts" hidden>
+      <p><strong><span id="fl-count"></span> open programmes.</strong> We check them against the source and note the date.
+      Access costs <strong id="fl-price"></strong> for <span id="fl-months"></span>. It does not renew itself.</p>
+    </div>
+    <p>Members read the list at no extra cost, and start-ups join free in their first year of business.
+    <a href="../en/membership/">Compare membership</a>. Members and buyers:
+    <button class="btn btn-secondary btn-sm" id="fl-signin" type="button">Sign in</button></p>
+    <p id="fl-closed" hidden>The list is not on sale at the moment. Write to <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
+    <div id="fl-order">
+      <form id="fl-form" class="pl-card nl-form" hidden>
+        <div class="nl-grid">
+          {field("name", "Your name", "text", "name")}
+          {field("company", "Company", "text", "organization")}
+          {field("email", "Email", "email", "email")}
+          {field("email_repeat", "Repeat email", "email", "off")}
+        </div>
+        <div class="nl-hp" aria-hidden="true"><label for="fl-website">Website</label><input id="fl-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <p class="muted nl-small">You sign in with this address later, so please check it.</p>
+        <p><label class="nl-check"><input type="checkbox" name="terms" required><span>I accept the terms below and have read the <a href="../privacy/#funding-list">privacy notice</a>.</span></label></p>
+        <button class="btn btn-primary" id="fl-pay" type="submit">Order</button>
+        <p class="form-message" id="fl-message" role="status"></p>
+      </form>
+      <div class="fl-terms">
+        <h2 class="h4">Terms</h2>
+        <ul>
+          <li>The seller is {ORG}, Technoparkstrasse 1, 8005 Zürich, CHE-371.512.462 MWST.</li>
+          <li>The price is <span id="fl-terms-price">shown above</span>, paid once with TWINT. We open your access within one working day of the payment. It lasts <span id="fl-terms-months">for the period shown above</span>.</li>
+          <li>Access is for one person and that person's company. Please do not publish the list or pass it on.</li>
+          <li>Funders change their rules. We check the list with care but cannot guarantee it is complete or correct. The funder's own page decides.</li>
+          <li>Once access is open the payment is not refundable, unless the list was not available to you.</li>
+          <li>Swiss law applies. The place of jurisdiction is Zürich.</li>
+        </ul>
+      </div>
+    </div>
+    <section class="pl-card nl-done" id="fl-next" tabindex="-1" hidden>
+      <h2>Now pay with TWINT</h2>
+      <p>Your order number is <strong id="fl-ref"></strong>. The button opens TWINT with the order number and
+      <strong id="fl-amount" class="fl-nowrap"></strong> filled in. Please leave both as they are, so that we can match your payment.</p>
+      <p><a class="btn btn-primary" id="fl-twint" target="_blank" rel="noopener noreferrer">Pay with TWINT</a></p>
+      <p>We check payments by hand. Within one working day you receive an email at <strong id="fl-address"></strong>
+      with your receipt and the way in. Without a payment, the order lapses.</p>
+    </section>
+  </div>
+  <section id="fl-staff" class="fl-staff" hidden>
+    <h2 class="h4">Orders (staff only)</h2>
+    <p class="muted">Find the order number in the TWINT Business Portal, check the amount, then open the access here.</p>
+    <p class="form-message" id="fl-staff-message" role="status"></p>
+    <div class="fl-scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Price</th><th>Buyer</th><th>Access</th></tr></thead>
+    <tbody id="fl-orders"></tbody></table></div>
+    <p id="fl-noorders" hidden>No orders yet.</p>
+  </section>
+  <div id="fl-list" hidden>
+    <div class="fl-tools"><input id="fl-search" type="search" aria-label="Search the programmes" placeholder="Search by topic, funder or type">
+      <span id="fl-hits" role="status"></span><span class="muted" id="fl-until"></span></div>
+    <ul class="fl-items" id="fl-items"></ul>
+  </div>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+</div>"""
+    return shell(f"Funding list | {ORG}", body, 1, "Grants, loans and prizes for Swiss agro-food innovation, checked by "
+                 f"{ORG}. Access for start-ups and companies, paid with TWINT.", tab="", path="funding-list/",
+                 scripts=("funding-list.js",))
+
+
 # --------------------------------------------------------------------------- Content-Security-Policy
 # GitHub Pages cannot send headers, so every page carries the policy as a meta tag (security review of
 # 21 December 2026). Scripts run only from this site, from the inline blocks the build itself writes (allowed
@@ -2728,6 +2826,9 @@ def build(out: Path, events: list[dict], today: date, attending: dict | None = N
     (out / "connect" / "pulse" / "index.html").write_text(connect_page("pulse"))
     (out / "stats").mkdir()
     (out / "stats" / "index.html").write_text(stats_page())
+    if funding_list_published():
+        (out / "funding-list").mkdir()
+        (out / "funding-list" / "index.html").write_text(funding_list_page())
     (out / "privacy").mkdir()
     (out / "privacy" / "index.html").write_text(privacy_page())
     # Visitors arriving from addresses of the former website may read German, French or English, so the
