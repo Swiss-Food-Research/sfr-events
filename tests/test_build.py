@@ -76,6 +76,18 @@ def test_knowledge_page_is_an_empty_members_shell():
     assert "—" not in html
 
 
+def test_knowledge_teaser_shows_folder_names_only():
+    html = b.knowledge_page()
+    teaser = html[html.index('class="kn-teaser"'):html.index('class="auth-main"')]
+    assert 'aria-hidden="true"' in teaser and "Funding Finder" in teaser
+    # a blur hides nothing in the source: no controls, no counts, and only names app.js already publishes
+    assert "<button" not in teaser and "<a " not in teaser and "tree-count" not in teaser
+    js = (b.ROOT / "static" / "knowledge" / "app.js").read_text(encoding="utf-8")
+    for name in b.RADICLE_FOLDERS:
+        assert name in teaser
+        assert name == "All Topics" or f"{name.lower().replace(' ', '_')}:" in js, name
+
+
 def _ev(**kw):
     from datetime import date
     e = dict(id=1, kind="ig", title="15th Meeting of the Innovation Group Bioconversion", date=date(2026, 12, 3),

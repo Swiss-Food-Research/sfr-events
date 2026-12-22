@@ -1388,9 +1388,10 @@
      the hub header shows who is signed in and offers sign-out.
      ============================================================ */
   var gateBtn = el.authGate.querySelector('.auth-link');
-  if (gateBtn) gateBtn.addEventListener('click', function () {
-    if (window.SFR && window.SFR.openDialog) window.SFR.openDialog();
-  });
+  function openSignIn() { if (window.SFR && window.SFR.openDialog) window.SFR.openDialog(); }
+  if (gateBtn) gateBtn.addEventListener('click', openSignIn);
+  var teaser = el.authGate.querySelector('.kn-teaser');   // the blurred topics and Funding Finder
+  if (teaser) teaser.addEventListener('click', openSignIn);
 
   /* ============================================================
      BOOT

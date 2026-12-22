@@ -720,6 +720,17 @@ a.proj-title:hover { color: var(--primary); }
 
 /* auth gate */
 .auth-gate { position: absolute; align-items: center; padding-top: 0; background: var(--bg); z-index: 50; }
+.auth-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 20px; }
+/* the reader's left column, blurred: shows visitors that the topics and the Funding Finder are there */
+.kn-teaser { flex: 0 0 var(--sidebar-w); align-self: stretch; overflow: hidden; background: var(--panel); border-right: 1px solid var(--border); cursor: pointer; }
+.kn-teaser-blur { filter: blur(3px); pointer-events: none; user-select: none; }
+.kn-teaser .side-tree-label, .kn-teaser .topic-tree { display: block; }
+/* phones: the teaser fills the screen and the sign-in card lies over it */
+@media (max-width: 700px) {
+  .kn-teaser { position: absolute; inset: 0; border-right: 0; }
+  .auth-main { position: relative; pointer-events: none; }
+  .auth-main .auth-card { pointer-events: auto; padding: 32px 26px; }
+}
 .auth-card {
   background: var(--panel);
   border: 1px solid var(--border);
