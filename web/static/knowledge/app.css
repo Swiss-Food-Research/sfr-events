@@ -721,15 +721,17 @@ a.proj-title:hover { color: var(--primary); }
 /* auth gate */
 .auth-gate { position: absolute; align-items: center; padding-top: 0; background: var(--bg); z-index: 50; }
 .auth-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 20px; }
-/* the reader's left column, blurred: shows visitors that the topics and the Funding Finder are there */
-.kn-teaser { flex: 0 0 var(--sidebar-w); align-self: stretch; overflow: hidden; background: var(--panel); border-right: 1px solid var(--border); cursor: pointer; }
-.kn-teaser-blur { filter: blur(3px); pointer-events: none; user-select: none; }
+/* the reader's left column as text: visitors read the topics and the Funding Finder but cannot open them */
+.kn-teaser { flex: 0 0 var(--sidebar-w); align-self: stretch; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--border); }
+.kn-teaser .side-tool, .kn-teaser .tree-folder-head { pointer-events: none; }
 .kn-teaser .side-tree-label, .kn-teaser .topic-tree { display: block; }
-/* phones: the teaser fills the screen and the sign-in card lies over it */
+/* phones: the sign-in card first, the topics in two columns below it */
 @media (max-width: 700px) {
-  .kn-teaser { position: absolute; inset: 0; border-right: 0; }
-  .auth-main { position: relative; pointer-events: none; }
-  .auth-main .auth-card { pointer-events: auto; padding: 32px 26px; }
+  .auth-gate { flex-direction: column; justify-content: flex-start; overflow-y: auto; }
+  .auth-main { order: -1; flex: 0 0 auto; padding: 16px; }
+  .auth-main .auth-card { padding: 24px 22px; }
+  .kn-teaser { flex: 1 0 auto; overflow: visible; border-right: 0; border-top: 1px solid var(--border); }
+  .kn-teaser .topic-tree { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
 }
 .auth-card {
   background: var(--panel);

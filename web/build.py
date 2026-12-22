@@ -1337,15 +1337,15 @@ RADICLE_FOLDERS = ("Agri Economics", "Animal Health", "Crop Production", "Enviro
 
 
 def knowledge_teaser(finder_icon: str) -> str:
-    """The reader's left column as a blurred picture beside the sign-in card. The blur is only a look: whatever
-    is written here can be read in the page source, so nothing that is for members may go in."""
-    folders = "".join(f'<span class="tree-folder-head"><span class="tree-chevron">\u25b6</span><span>{esc(name)}</span></span>'
+    """The reader's left column as plain text beside the sign-in card: visitors read what Radicle holds but
+    cannot open it. This is public, so nothing that is for members may go in."""
+    folders = "".join(f'<span class="tree-folder-head"><span class="tree-chevron" aria-hidden="true">\u25b6</span><span>{esc(name)}</span></span>'
                       for name in RADICLE_FOLDERS)
-    return f"""<div class="kn-teaser" aria-hidden="true"><div class="kn-teaser-blur">
-    <span class="side-tools"><span class="side-tool"><span class="side-tool-ic">{finder_icon}</span> Funding Finder</span></span>
+    return f"""<div class="kn-teaser">
+    <span class="side-tools"><span class="side-tool"><span class="side-tool-ic" aria-hidden="true">{finder_icon}</span> Funding Finder</span></span>
     <span class="side-tree-label">Topics</span>
     <span class="topic-tree">{folders}</span>
-  </div></div>"""
+  </div>"""
 
 
 def knowledge_page() -> str:
