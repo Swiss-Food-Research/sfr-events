@@ -1,4 +1,6 @@
-"""Sale of the funding list: the order check, the TWINT link, access rules and the page."""
+"""Sale of the funding list: the order check, Payrexx messages, access rules and the page."""
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -25,37 +27,56 @@ def node(script: str):
 
 
 def test_order_check():
-    good = {"email": " Anna@Startup.ch", "email_repeat": "anna@startup.ch ", "name": "Anna", "company": "Startup AG", "terms": True}
-    cases = [good, {**good, "email": "anna"}, {**good, "email_repeat": "ana@startup.ch"}, {**good, "terms": "yes"},
-             {**good, "company": ""}, {**good, "name": None}]
+    good = {"name": " Anna ", "company": "Startup AG", "terms": True}
+    cases = [good, {**good, "terms": "yes"}, {**good, "company": ""}, {**good, "name": None}]
     out = node(f"console.log(JSON.stringify({json.dumps(cases)}.map(m.readOrder)))")
-    assert out == [{"email": "anna@startup.ch", "name": "Anna", "company": "Startup AG"},
-                   "email", "email_repeat", "terms", "company", "name"]
+    assert out == [{"name": "Anna", "company": "Startup AG"}, "terms", "company", "name"]
 
 
-def test_order_number_and_link():
+def test_order_numbers():
     refs = node("console.log(JSON.stringify(Array.from({ length: 500 }, m.newReference)))")
     assert len(set(refs)) == 500 and all(re.fullmatch(r"FL-[2-9A-HJKMNP-Z]{6}", r) for r in refs)
-    out = node("""console.log(JSON.stringify([m.payLink("https://go.twint.ch/1/e/tw?tw=acq.x", "FL-ABC234", 9000),
-      m.payLink("https://pay.twint.ch/x", "FL-ABC234", 4950)]))""")
-    assert out == ["https://go.twint.ch/1/e/tw?tw=acq.x&trxInfo=FL-ABC234&amount=90",
-                   "https://pay.twint.ch/x?trxInfo=FL-ABC234&amount=49.50"]
+
+
+def test_signature():
+    body = '{"transaction":{"status":"confirmed"}}'
+    sig = hmac.new(b"key", body.encode(), hashlib.sha256).hexdigest()
+    out = node(f"""const raw = new TextEncoder().encode({json.dumps(body)});
+      console.log(JSON.stringify([await m.signatureValid(raw, "{sig}", "key"), await m.signatureValid(raw, "{sig}", "other"),
+        await m.signatureValid(raw, "", "key"), await m.signatureValid(raw, "{sig}", ""),
+        await m.signatureValid(new TextEncoder().encode("{{}}"), "{sig}", "key")]))""")
+    assert out == [True, False, False, False, False]
+
+
+def test_payment_messages():
+    ref = "FL-ABC234"
+    t = {"status": "confirmed", "mode": "LIVE", "amount": 9000, "uuid": "abc", "referenceId": ref, "invoice": {"currency": "CHF"}}
+    cases = [t, {**t, "mode": "TEST"}, {**t, "status": "waiting"}, {**t, "invoice": {"currency": "EUR"}}, {**t, "referenceId": "x"},
+             {**t, "status": "refunded"}, {**t, "status": "chargeback"}, {**t, "status": "partially-refunded"},
+             {**t, "referenceId": None, "invoice": {"currency": "CHF", "referenceId": ref}}]
+    out = node(f"""console.log(JSON.stringify([...{json.dumps(cases)}.map((t) => m.readPayment({{ transaction: t }}, false).action),
+      m.readPayment({{ transaction: {json.dumps(cases[1])} }}, true).action, m.readPayment(null, false).action]))""")
+    assert out == ["confirm", "ignore", "ignore", "ignore", "ignore", "revoke", "revoke", "ignore", "confirm", "confirm", "ignore"]
 
 
 def test_amounts():
     assert node('console.log(JSON.stringify([m.chf(9000), m.chf(4950), m.vatIncluded(9000, 8.1)]))') == ["CHF 90", "CHF 49.50", 674]
 
 
-def test_page_only_when_published(tmp_path, monkeypatch):
+def test_popup_only_when_published(tmp_path, monkeypatch):
     from datetime import date
-    build.build(tmp_path / "a", [], date(2026, 12, 22))
-    assert not (tmp_path / "a" / "funding-list").exists()
-    assert "TWINT" not in (tmp_path / "a" / "privacy" / "index.html").read_text()
+
+    def pages(name):
+        build.build(tmp_path / name, [], date(2026, 12, 22))
+        return [(tmp_path / name / p / "index.html").read_text() for p in ("knowledge", "stats", "privacy")]
+    knowledge, stats, privacy = pages("a")
+    assert "unlock.js" not in knowledge and 'id="fl"' not in knowledge
+    assert "orders.js" not in stats and "Payrexx" not in privacy
     monkeypatch.setattr(build, "funding_list_published", lambda: True)
-    build.build(tmp_path / "b", [], date(2026, 12, 22))
-    page = (tmp_path / "b" / "funding-list" / "index.html").read_text()
-    assert "Content-Security-Policy" in page and "CHF 90" not in page      # the price comes from the function
-    assert 'id="funding-list"' in (tmp_path / "b" / "privacy" / "index.html").read_text()
+    knowledge, stats, privacy = pages("b")
+    assert knowledge.index("knowledge/unlock.js") < knowledge.index("knowledge/app.js")
+    assert 'id="fl"' in knowledge and "CHF 90" not in knowledge          # the price comes from the function
+    assert "orders.js" in stats and 'id="funding-list"' in privacy
 
 
 # ------------------------------------------------------------------ database (see test_sync_db.py)
@@ -133,15 +154,33 @@ def test_only_unpaid_orders_are_purged(cur):
     assert [r[0] for r in cur.execute("select id from funding.purchase where id in (%s, %s)", (old, paid))] == [paid]
 
 
+def test_anyone_may_sign_up_only_while_the_sale_is_on(cur):
+    may = "select events.may_sign_up('new@startup.ch')"
+    assert one(cur, may) is False
+    cur.execute("update funding.offer set enabled = true")
+    assert one(cur, may) is True and one(cur, "select knowledge.can_read('new@startup.ch')") is False
+    cur.execute("update funding.offer set enabled = false")
+    assert one(cur, may) is False
+
+
 def test_visitors_cannot_read_purchases(cur):
     for role in ("anon", "authenticated"):
         assert one(cur, "select has_schema_privilege(%s, 'funding', 'usage')", role) is False
         assert one(cur, "select has_function_privilege(%s, 'funding.confirm(uuid, text)', 'execute')", role) is False
 
 
-def test_no_sale_without_a_twint_link(cur):
-    import psycopg
-    for change in ("enabled = true", "enabled = true, paylink = 'https://twint.ch.evil.example/x'"):
-        with pytest.raises(psycopg.errors.CheckViolation):
-            cur.execute(f"update funding.offer set {change}")
-    cur.execute("update funding.offer set enabled = true, paylink = 'https://go.twint.ch/1/e/tw?tw=acq.x'")
+def test_reported_payment(cur):
+    p = buy(cur, "fritz@startup.ch")
+    ref = one(cur, "select reference from funding.purchase where id = %s", p)
+    has = "select funding.has_access('fritz@startup.ch')"
+    until = "select access_until from funding.purchase where id = %s"
+    cur.execute("select funding.confirm_payment(%s, 100, 't')", (ref,))        # wrong amount
+    assert one(cur, has) is False
+    cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))
+    first = one(cur, until, p)
+    assert one(cur, has) is True and first is not None
+    cur.execute("select funding.confirm_payment(%s, 9000, 't')", (ref,))       # Payrexx repeats its messages
+    assert one(cur, until, p) == first
+    assert cur.execute("select transaction_id, changed_by from funding.purchase where id = %s", (p,)).fetchone() == ("t", "payrexx")
+    cur.execute("select funding.revoke_payment(%s)", (ref,))
+    assert one(cur, has) is False

@@ -1,7 +1,8 @@
--- Sale of access to the list of funding programmes through a TWINT payment link.
--- TWINT does not tell the website about a payment, so a staff member confirms each one by hand.
--- A buyer pays once and reads the list for a fixed number of months with the email address given at purchase.
--- Only the edge function funding-list writes here. No visitor policies: nothing is reachable through the Data API.
+-- Sale of access to the list of funding programmes, paid with TWINT through Payrexx, which reports each
+-- payment to the function funding-list. Staff can also open or close an access by hand.
+-- A buyer pays once and reads the programmes in Radicle's Funding Finder for a fixed number of months, with the email address
+-- of the account that bought.
+-- Only the edge function funding-list writes here; the function knowledge asks has_access. No visitor policies: nothing is reachable through the Data API.
 
 create schema if not exists funding;
 revoke all on schema funding from public;
@@ -13,15 +14,13 @@ create table if not exists funding.offer (
   enabled       boolean not null default false,
   price_rappen  int not null check (price_rappen between 100 and 500000),   -- TWINT's limit is CHF 5,000
   months        int not null check (months between 1 and 36),
-  vat_percent   numeric(4,2) not null default 8.1,                           -- included in the price
-  paylink       text check (paylink ~ '^https://([a-z0-9-]+\.)*twint\.ch/'), -- from the TWINT Business Portal
-  check (not enabled or paylink is not null)
+  vat_percent   numeric(4,2) not null default 8.1                            -- included in the price
 );
 insert into funding.offer (price_rappen, months) values (9000, 12) on conflict do nothing;
 
 create table if not exists funding.purchase (
   id             uuid primary key default gen_random_uuid(),
-  reference      text not null unique,                                       -- payment purpose in TWINT, e.g. FL-7K3QPM
+  reference      text not null unique,                                       -- order number, sent to Payrexx, e.g. FL-7K3QPM
   email          text not null check (email = lower(email)),
   name           text not null,
   company        text not null,
@@ -29,9 +28,10 @@ create table if not exists funding.purchase (
   vat_percent    numeric(4,2) not null,
   months         int not null,
   status         text not null default 'pending' check (status in ('pending', 'paid', 'revoked')),
+  transaction_id text,                                                       -- Payrexx's id of the payment
   created_at     timestamptz not null default now(),                         -- also when the terms were accepted
-  paid_at        timestamptz,                                                -- when staff confirmed the payment
-  changed_by     text,                                                       -- staff member who confirmed or revoked
+  paid_at        timestamptz,                                                -- when the payment was confirmed
+  changed_by     text,                                                       -- 'payrexx' or the staff member who opened or closed it
   access_from    timestamptz,
   access_until   timestamptz,
   mailed_at      timestamptz
@@ -51,9 +51,9 @@ as $$
                  where p.email = lower(p_email) and p.status = 'paid' and p.access_until > now());
 $$;
 
--- A staff member found the payment in TWINT. Safe to call twice. A second purchase starts when the first
--- one ends. Returns the row only when this call opened the access.
-create or replace function funding.confirm(p_id uuid, p_staff text)
+-- Opens the access of a pending order. Safe to call twice. A second purchase starts when the first one ends.
+-- Returns the row only when this call opened the access. Called by confirm and confirm_payment only.
+create or replace function funding.open_access(p_id uuid, p_by text)
 returns setof funding.purchase
 language plpgsql security definer set search_path = ''
 as $$
@@ -68,14 +68,38 @@ begin
     from funding.purchase where email = v_email and status = 'paid';
   return query
     update funding.purchase p
-       set status = 'paid', paid_at = now(), changed_by = lower(p_staff),
+       set status = 'paid', paid_at = now(), changed_by = lower(p_by),
            access_from = coalesce(v_from, now()),
            access_until = coalesce(v_from, now()) + make_interval(months => p.months)
-     where p.id = p_id and p.status = 'pending' and events.is_staff_email(p_staff)
+     where p.id = p_id and p.status = 'pending'
     returning p.*;
 end $$;
 
--- Refund: the access closes.
+-- Payrexx reported a payment: the order must exist and the amount must match.
+create or replace function funding.confirm_payment(p_reference text, p_amount int, p_transaction text)
+returns void
+language sql security definer set search_path = ''
+as $$
+  update funding.purchase set transaction_id = p_transaction
+   where reference = p_reference and status = 'pending' and amount_rappen = p_amount;
+  select count(*) from funding.purchase p, funding.open_access(p.id, 'payrexx')
+   where p.reference = p_reference and p.status = 'pending' and p.amount_rappen = p_amount;
+$$;
+
+-- Payrexx reported a full refund or a chargeback.
+create or replace function funding.revoke_payment(p_reference text)
+returns void
+language sql security definer set search_path = ''
+as $$ update funding.purchase set status = 'revoked', changed_by = 'payrexx' where reference = p_reference; $$;
+
+-- A staff member opens the access by hand.
+create or replace function funding.confirm(p_id uuid, p_staff text)
+returns setof funding.purchase
+language sql security definer set search_path = ''
+as $$ select o.* from funding.purchase p, funding.open_access(p.id, p_staff) o
+       where p.id = p_id and events.is_staff_email(p_staff); $$;
+
+-- A staff member closes the access.
 create or replace function funding.revoke(p_id uuid, p_staff text)
 returns void
 language sql security definer set search_path = ''
@@ -84,7 +108,9 @@ as $$ update funding.purchase set status = 'revoked', changed_by = lower(p_staff
 
 revoke all on all functions in schema funding from public, anon, authenticated;
 
--- Buyers may create an account (sign-up gate), like members, the board and registered participants.
+-- Sign-up gate. A buyer signs in before paying, so while the sale is on (funding.offer.enabled) anyone may create an
+-- account. An account alone opens nothing: every function checks the email address on each call, and all tables have
+-- row level security. With the sale off, only buyers with access join members, the board and registered participants.
 create or replace function events.may_sign_up(p_email text)
 returns boolean
 language sql stable security definer set search_path = ''
@@ -93,6 +119,7 @@ as $$
       or events.is_member_email(p_email)
       or events.is_board_email(p_email)
       or funding.has_access(p_email)
+      or exists (select 1 from funding.offer where enabled)
       or exists (select 1 from events.attendee a where lower(a.email) = lower(p_email) and a.has_access);
 $$;
 revoke all on function events.may_sign_up(text) from public, anon, authenticated;

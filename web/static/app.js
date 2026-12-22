@@ -307,7 +307,7 @@
       return;
     }
     var label = { staff: T("role_staff", "Staff"), member: T("role_member", "Member"),
-      participant: T("role_participant", "Participant"), none: T("role_none", "No access") }[access && access.access] || "";
+      participant: T("role_participant", "Participant"), none: T("role_none", "Guest") }[access && access.access] || "";
     box.innerHTML = '<span class="who"></span><button class="btn btn-ghost btn-sm" id="signout" type="button"></button>';
     $("#signout").textContent = T("sign_out", "Sign out");
     $(".who", box).innerHTML = (label ? "<strong></strong> &middot; " : "") + "<span></span>";

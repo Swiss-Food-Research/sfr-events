@@ -250,7 +250,7 @@ JS: dict[str, dict[str, str]] = {
     "role_staff": {"de": "Team", "fr": "Équipe", "en": "Staff"},
     "role_member": {"de": "Mitglied", "fr": "Membre", "en": "Member"},
     "role_participant": {"de": "Teilnehmende", "fr": "Participant", "en": "Participant"},
-    "role_none": {"de": "Kein Zugang", "fr": "Pas d'accès", "en": "No access"},
+    "role_none": {"de": "Gast", "fr": "Accès invité", "en": "Guest"},
     "added_today": {"de": "Heute hinzugefügt", "fr": "Ajouté aujourd'hui", "en": "Added today"},
     "added_yesterday": {"de": "Gestern hinzugefügt", "fr": "Ajouté hier", "en": "Added yesterday"},
     "added_days": {"de": "Vor {n} Tagen hinzugefügt", "fr": "Ajouté il y a {n} jours", "en": "Added {n} days ago"},

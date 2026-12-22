@@ -1,23 +1,20 @@
 // The parts of the sale that need no database or network, so that tests can run them.
 
-export type Order = { email: string; name: string; company: string };
+export type Order = { name: string; company: string };
 
 const text = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "";
 
 /** The order form, checked. Returns the name of the first wrong field instead of an order. */
 export function readOrder(body: Record<string, unknown>): Order | string {
-  const email = text(body.email, 200).toLowerCase();
-  if (!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(email)) return "email";
-  if (text(body.email_repeat, 200).toLowerCase() !== email) return "email_repeat";
   const name = text(body.name, 100), company = text(body.company, 100);
   if (name.length < 2) return "name";
   if (company.length < 2) return "company";
   if (body.terms !== true) return "terms";
-  return { email, name, company };
+  return { name, company };
 }
 
-/** Order number the buyer sends along in TWINT. No letters or digits that look alike (0/O, 1/I/L). */
+/** Order number, sent to Payrexx and printed on the receipt. No letters or digits that look alike (0/O, 1/I/L). */
 export function newReference(): string {
   const set = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";       // 31 characters; bytes from 248 up are drawn again
   let out = "";
@@ -28,10 +25,29 @@ export function newReference(): string {
   return "FL-" + out;
 }
 
-/** The TWINT payment link with purpose and amount filled in (TWINT, "Instructions on how to personalise a paylink"). */
-export function payLink(link: string, reference: string, rappen: number): string {
-  const amount = rappen % 100 ? (rappen / 100).toFixed(2) : String(rappen / 100);
-  return `${link}${link.includes("?") ? "&" : "?"}trxInfo=${encodeURIComponent(reference)}&amount=${amount}`;
+/** Payrexx signs the raw body: X-Webhook-Signature is the hex HMAC-SHA256 with the webhook's signing key. */
+export async function signatureValid(raw: Uint8Array, signature: string, key: string): Promise<boolean> {
+  if (!key || !/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key),
+    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const sent = Uint8Array.from(signature.match(/../g)!, (h) => parseInt(h, 16));
+  return await crypto.subtle.verify("HMAC", k, sent, raw as BufferSource);
+}
+
+export type Payment = { action: "confirm" | "revoke" | "ignore"; reference: string; amount: number; transaction: string };
+
+/** What a (signed) Payrexx message means for an order. A test payment counts only when allowTest is set. */
+export function readPayment(body: unknown, allowTest: boolean): Payment {
+  const t = ((body as Record<string, unknown>)?.transaction ?? {}) as Record<string, unknown>;
+  const invoice = (t.invoice ?? {}) as Record<string, unknown>;
+  const p: Payment = { action: "ignore", reference: String(t.referenceId || invoice.referenceId || ""),
+    amount: Number(t.amount), transaction: String(t.uuid ?? t.id ?? "") };
+  if (!/^FL-[0-9A-Z]{6}$/.test(p.reference) || !Number.isInteger(p.amount)) return p;
+  if (String(t.mode ?? "").toUpperCase() !== "LIVE" && !allowTest) return p;
+  const currency = invoice.currency ?? t.currency;
+  if (t.status === "confirmed" && (!currency || currency === "CHF")) p.action = "confirm";
+  if (t.status === "refunded" || t.status === "chargeback") p.action = "revoke";
+  return p;
 }
 
 /** 9000 -> "CHF 90", 4950 -> "CHF 49.50" */

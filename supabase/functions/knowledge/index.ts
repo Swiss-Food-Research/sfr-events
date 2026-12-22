@@ -13,7 +13,8 @@
 //   POST /funding-finder         {idea, active_only, min_severity} -> gaps, instruments, contacts
 //
 // Every call needs a signed-in Supabase session whose email belongs to a member (exact domain)
-// or to staff; event participants are refused. Data: schema knowledge in ig-wiki, copied from
+// or to staff; event participants are refused. Someone who bought access to the funding schemes
+// (funding.has_access) gets /instruments and /funding-finder, without the gaps. Data: schema knowledge in ig-wiki, copied from
 // radicle and the monday board Funding Schemes by the sync job (sync/knowledge.py).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -257,7 +258,7 @@ async function instruments(req: Request) {
   return json(req, 200, rows);
 }
 
-async function finder(req: Request) {
+async function finder(req: Request, withGaps: boolean) {
   const body = await req.json().catch(() => ({}));
   const idea = String(body?.idea ?? "").trim();
   if (idea.length < 10 || idea.length > 4000) return json(req, 422, { detail: "idea must be 10 to 4000 characters" });
@@ -266,7 +267,7 @@ async function finder(req: Request) {
   const q = orQuery(idea);
   const qe = orQuery(idea, false);
 
-  const gaps = q ? await sql`
+  const gaps = q && withGaps ? await sql`
     select g.spot_id, g.topic_slug, coalesce(a.topic_label, g.topic_slug) topic_label, g.description, g.severity,
            g.cost_range_chf, g.evidence_block
     from knowledge.gap g left join knowledge.article a on a.topic_slug = g.topic_slug
@@ -330,12 +331,15 @@ Deno.serve(async (req) => {
     const email = await signedInEmail(req);
     if (!email) return json(req, 401, { detail: "sign_in" });
     const [r] = await sql`select knowledge.can_read(${email}) ok`;
-    if (!r.ok) return json(req, 403, { detail: "members_only" });
-
     const p = new URL(url.searchParams.get("path") ?? "/", "https://x");
     const path = p.pathname.replace(/\/+$/, "") || "/";
+    if (!r.ok) {
+      const buyers = (req.method === "GET" && path === "/instruments") || (req.method === "POST" && path === "/funding-finder");
+      const [b] = buyers ? await sql`select funding.has_access(${email}) ok` : [];
+      if (!b?.ok) return json(req, 403, { detail: "members_only" });
+    }
     if (req.method === "POST") {
-      if (path === "/funding-finder") return await finder(req);
+      if (path === "/funding-finder") return await finder(req, r.ok);
       return json(req, 405, { detail: "method" });
     }
     if (req.method !== "GET") return json(req, 405, { detail: "method" });
