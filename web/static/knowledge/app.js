@@ -299,7 +299,7 @@
       p.textContent = 'Topic articles on Swiss agro-food research, about 6,600 funded projects from ARAMIS, SNF and Regiosuisse, and a funding finder for your project idea. Open to everyone at a member organisation of Swiss Food Research.';
       a.textContent = 'Sign in';
       if (SALE) SALE.check(null).then(function (o) {
-        if (o.enabled && !session) p.textContent = 'Topic articles and about 6,600 funded projects are open to everyone at a member organisation of Swiss Food Research. ' +
+        if (o.enabled && !session) p.textContent = 'Topic articles and more than 9\'000 funded projects are open to everyone at a member organisation of Swiss Food Research. ' +
           'Not a member? Sign in with your work address and unlock the ' + o.programmes + ' open funding schemes for ' + o.price + '.';
       }).catch(function () {});
     }
