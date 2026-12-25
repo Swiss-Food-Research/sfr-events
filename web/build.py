@@ -1433,13 +1433,14 @@ def knowledge_page() -> str:
   </div></div>
 </div>
 <noscript><p class="wrap">This section needs JavaScript and a member sign-in.</p></noscript>
-</div>"""
+</div>{funding_dialog() if funding_list_published() else ""}"""
     return shell(f"{KNOWLEDGE} | {ORG}", body, 1, path="knowledge/", description=
                  "Radicle: Swiss agro-food research topics, funded projects and a funding finder for members "
                  f"of {ORG}.", tab="knowledge", body_class="kn-page",
                  styles=("knowledge/app.css",),
                  scripts=("knowledge/vendor/marked.min.js", "knowledge/vendor/purify.min.js",
-                          "knowledge/vendor/force-graph.min.js", "knowledge/app.js"))
+                          "knowledge/vendor/force-graph.min.js",
+                          *(("knowledge/unlock.js",) if funding_list_published() else ()), "knowledge/app.js"))
 
 
 # --------------------------------------------------------------------------- pulse tab
@@ -1559,10 +1560,10 @@ def stats_page() -> str:
     </span>
   </form>
   <p class="muted" id="stats-note" role="status">Sign in with your Swiss Food Research address to see the statistics.</p>
-  <div id="stats-out"></div>
+  <div id="stats-out"></div>{FUNDING_ORDERS if funding_list_published() else ""}
 </div>"""
     return shell(f"Statistics | {ORG}", body, 1, "Usage statistics of the Swiss Food Research website, for staff.", tab="stats",
-                 scripts=("stats.js",)).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
+                 scripts=("stats.js", *(("orders.js",) if funding_list_published() else ()))).replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1)
 
 
 # --------------------------------------------------------------------------- privacy
@@ -1689,6 +1690,17 @@ def connect_page(app: str = "radicle") -> str:
     return shell(f"Connect your AI to our Knowledge | {ORG}", body, depth,
                  f"Connect {both} to Claude, ChatGPT or another AI app.",
                  tab=c["tab"], scripts=("connect.js",)).replace("<head>", head, 1)
+
+
+FUNDING_LIST_PRIVACY = f"""<h2 id="funding-list">Buying access to the funding schemes</h2>
+<p>When you buy access to the funding schemes in Radicle, the website stores your name, company and email address, the price, the time of
+the order and of the payment, and how long your access lasts. The order number and the amount go to TWINT, but not your name, company or
+email address. TWINT tells us whether you have paid. We do not store any details of your TWINT account. You sign in before you buy, so the website keeps an account with your email address, also if you
+do not buy; write to {CONTACT} to have it deleted. For start-up members the website also notes whether their annual fee is CHF 150 or less, because the
+schemes are then not included. The receipt is sent from {CONTACT} through {ORG}'s Microsoft 365. Orders that are not paid are
+deleted after 30 days. Paid orders are accounting records, which Swiss law requires us to keep for ten years.</p>
+
+"""
 
 
 def privacy_page() -> str:
@@ -1844,7 +1856,7 @@ from the federal ARAMIS database, the Swiss National Science Foundation, regiosu
 pages of ZHAW, BFH and FiBL and the Federal Office for Agriculture's resource programme; where these name a project lead or partner organisations, Radicle shows them as
 published there.</p>
 
-<h2>Pulse</h2>
+{FUNDING_LIST_PRIVACY if funding_list_published() else ""}<h2>Pulse</h2>
 <p>Pulse shows short summaries of public news articles, written by AI, with a link to each original. When a
 member marks a story as useful, the website stores the member's email address with the story, so that each
 member counts once and can withdraw the vote. Others see only the number of votes. Votes are deleted on request.</p>
@@ -2642,6 +2654,66 @@ def llms_txt() -> str:
               f"- [Team]({base}en/team/): the office, the board and the Innovation Groups",
               f"- [Contact](mailto:{CONTACT})", ""]
     return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- funding schemes (paid access)
+
+FUNDING_LIST_FILE = ROOT.parent / "config" / "funding_list.json"
+
+
+def funding_list_published() -> bool:
+    return json.loads(FUNDING_LIST_FILE.read_text(encoding="utf-8"))["published"] is True
+
+
+def funding_dialog() -> str:
+    """Pop-up in Radicle's Funding Finder that sells the funding schemes to someone signed in who is not a member,
+    and to start-up members with an annual fee of up to CHF 150. Price, length and number of programmes come from functions/v1/funding-list, so it never shows a price other than
+    the one charged."""
+    return f"""
+<dialog id="fl" class="dialog fl-dialog" aria-labelledby="fl-title">
+  <form method="dialog" class="dialog-close"><button aria-label="Close">&times;</button></form>
+  <h2 id="fl-title" class="h4">Unlock the funding schemes</h2>
+  <form id="fl-form" class="nl-form">
+    <p><span id="fl-count"></span> grants, loans and prizes open to Swiss food and farming projects, with amounts, deadlines
+    and links, each checked against its source. <span class="fl-price"><span id="fl-price"></span> for
+    <span id="fl-months"></span></span>, paid once.</p>
+    <p class="muted">Members of {ORG} read the schemes at no extra cost, except start-ups with an annual fee of up to CHF 150. <a href="../en/membership/">Compare membership</a>.</p>
+    <div class="nl-grid">
+      <div class="nl-field"><label for="fl-name">Your name</label><input id="fl-name" name="name" type="text" required minlength="2" maxlength="100" autocomplete="name"></div>
+      <div class="nl-field"><label for="fl-company">Company</label><input id="fl-company" name="company" type="text" required minlength="2" maxlength="100" autocomplete="organization"></div>
+    </div>
+    <p class="muted nl-small">Access is for <strong id="fl-email"></strong>, the address you signed in with.</p>
+    <details class="fl-terms"><summary>Terms</summary><ul>
+      <li>The seller is {ORG}, Technoparkstrasse 1, 8005 Zürich, CHE-371.512.462 MWST.</li>
+      <li>The price is <span id="fl-terms-price"></span>, paid once with TWINT. Access opens as soon as TWINT confirms the payment, lasts <span id="fl-terms-months"></span> and does not renew itself.</li>
+      <li>Access is for you and your company. Please do not publish the schemes or pass them on.</li>
+      <li>Funders change their rules. We check the schemes with care but cannot guarantee that they are complete or correct. The funder's own page decides.</li>
+      <li>Once access is open the payment is not refundable, unless the schemes were not available to you.</li>
+      <li>Swiss law applies. The place of jurisdiction is Zürich.</li>
+    </ul></details>
+    <p><label class="nl-check"><input type="checkbox" name="terms" required><span>I accept the terms and have read the <a href="../privacy/#funding-list" target="_blank">privacy notice</a>.</span></label></p>
+    <button class="btn btn-primary btn-block" id="fl-pay" type="submit">Pay with TWINT</button>
+    <p class="form-message" id="fl-message" role="status"></p>
+  </form>
+  <div class="fl-scan" id="fl-scan" hidden>
+    <p>Scan the code with your TWINT app and approve the payment. The funding schemes open by themselves.</p>
+    <img id="fl-qr" alt="QR code for the TWINT app" width="240" height="240">
+    <p class="muted">Or enter this number in the app: <br><span class="fl-code" id="fl-code"></span></p>
+  </div>
+  <p id="fl-wait" role="status" hidden></p>
+</dialog>"""
+
+
+FUNDING_ORDERS = """
+  <section id="fl-staff" class="fl-staff" hidden>
+    <h2 class="h4">Orders of the funding schemes</h2>
+    <p class="muted">Paid orders open by themselves. Open one by hand only if a payment arrived but the access did not.
+    To refund, pay the money back in the TWINT Business Portal, then close the access here. <span id="fl-certificate"></span></p>
+    <p class="form-message" id="fl-staff-message" role="status"></p>
+    <div class="fl-scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Price</th><th>Buyer</th><th>Access</th></tr></thead>
+    <tbody id="fl-orders"></tbody></table></div>
+    <p id="fl-noorders" hidden>No orders yet.</p>
+  </section>"""
 
 
 # --------------------------------------------------------------------------- Content-Security-Policy

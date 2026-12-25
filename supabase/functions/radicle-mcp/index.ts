@@ -415,13 +415,16 @@ const TOOLS = [
       active_only: { type: "boolean", description: "Only programmes marked active (yes or likely) for the check year (default true)" }, limit: int("1-100, default 30") } } },
 ];
 
-async function runTool(name: string, a: Record<string, unknown>) {
+const NOT_BOUGHT = "The funding programmes are not included in a start-up membership with an annual fee of up to CHF 150. They can be unlocked with TWINT in Radicle's Funding Finder: https://www.swissfoodresearch.ch/knowledge/#/funding-finder";
+
+async function runTool(name: string, a: Record<string, unknown>, email: string) {
   switch (name) {
     case "radicle_topics": return await toolTopics();
     case "radicle_topic": return await toolTopic(clip(a.slug, 80));
     case "radicle_search": return await toolSearch(a);
     case "radicle_project": return await toolProject(clip(a.id, 80));
     case "radicle_funding_programmes":
+      if (!(await sql`select funding.may_read(${email}) ok`)[0].ok) return { error: NOT_BOUGHT };
       return await toolProgrammes(clip(a.query, 200), a.active_only !== false, intArg(a.limit, 30, 1, 100));
   }
   throw new Error(`Unknown tool ${name}`);
@@ -435,7 +438,7 @@ async function handleRpc(msg: any, email: string) {
   switch (msg.method) {
     case "initialize":
       return ok({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.1.1" }, instructions: INSTRUCTIONS });
+        serverInfo: { name: "radicle", title: "Radicle (Swiss Food Research)", version: "1.1.2" }, instructions: INSTRUCTIONS });
     case "ping": return ok({});
     case "tools/list": return ok({ tools: TOOLS });
     case "tools/call": {
@@ -445,7 +448,7 @@ async function handleRpc(msg: any, email: string) {
       if (t === "no_access") return text(`No access: ${email} is not (or no longer) a Swiss Food Research member address. Reconnect with your work address.`, true);
       if (t === "limit") return text(`Daily limit reached: ${CAP} Radicle calls per person per day. It resets at midnight, Zurich time.`, true);
       try {
-        return text(JSON.stringify(await runTool(name, typeof args === "object" && args ? args : {})));
+        return text(JSON.stringify(await runTool(name, typeof args === "object" && args ? args : {}, email)));
       } catch (e) {
         console.error("radicle tool failed", name, (e as Error).message);
         await sql`update knowledge.mcp_log set ok = false, error = ${clip((e as Error).message, 200)}

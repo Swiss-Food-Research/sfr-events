@@ -903,3 +903,7 @@ a.proj-title:hover { color: var(--primary); }
   transition: background var(--trans), color var(--trans);
 }
 .side-signout:hover { background: var(--hover); color: var(--primary-dark); }
+
+/* signed in without a membership: only the Funding Finder */
+.kn-guest .sidebar-search, .kn-guest #graph-toggle, .kn-guest #graphpane, .kn-guest .tab-close { display: none; }
+.finder-unlock { margin: 0; }

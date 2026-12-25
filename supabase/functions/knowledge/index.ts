@@ -13,7 +13,9 @@
 //   POST /funding-finder         {idea, active_only, min_severity} -> gaps, instruments, contacts
 //
 // Every call needs a signed-in Supabase session whose email belongs to a member (exact domain)
-// or to staff; event participants are refused. Data: schema knowledge in ig-wiki, copied from
+// or to staff; event participants are refused. Someone who bought access to the funding schemes
+// (funding.has_access) gets /instruments and /funding-finder, without the gaps. A start-up member with an
+// annual fee of up to CHF 150 gets everything but the funding programmes, until it buys them (funding.may_read). Data: schema knowledge in ig-wiki, copied from
 // radicle and the monday board Funding Schemes by the sync job (sync/knowledge.py).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -257,7 +259,7 @@ async function instruments(req: Request) {
   return json(req, 200, rows);
 }
 
-async function finder(req: Request) {
+async function finder(req: Request, withGaps: boolean, withProgrammes: boolean) {
   const body = await req.json().catch(() => ({}));
   const idea = String(body?.idea ?? "").trim();
   if (idea.length < 10 || idea.length > 4000) return json(req, 422, { detail: "idea must be 10 to 4000 characters" });
@@ -266,18 +268,18 @@ async function finder(req: Request) {
   const q = orQuery(idea);
   const qe = orQuery(idea, false);
 
-  const gaps = q ? await sql`
+  const gaps = q && withGaps ? await sql`
     select g.spot_id, g.topic_slug, coalesce(a.topic_label, g.topic_slug) topic_label, g.description, g.severity,
            g.cost_range_chf, g.evidence_block
     from knowledge.gap g left join knowledge.article a on a.topic_slug = g.topic_slug
     where g.fts @@ to_tsquery('english', ${qe}) and coalesce(g.severity, 0) >= ${minSev}
     order by ts_rank_cd(g.fts, to_tsquery('english', ${qe})) desc, g.severity desc limit 10` : [];
 
-  const all = await INSTRUMENT();
+  const all = withProgrammes ? await INSTRUMENT() : [];
   const ok = (i: Row) => (!activeOnly || i.active === true) && applicable(i.location);
   const picked: Row[] = [];
   const pickedIds = new Set<string>();
-  if (q) {
+  if (q && withProgrammes) {
     const hits = await sql`select id from knowledge.instrument where fts @@ to_tsquery('simple', ${q})
                            order by ts_rank_cd(fts, to_tsquery('simple', ${q})) desc limit 40`;
     const byId = new Map<string, Row>(all.map((i: Row) => [i.id as string, i]));
@@ -318,7 +320,7 @@ async function finder(req: Request) {
   if (!matched.length) matched = contacts.filter((c: Row) => c.fallback);
   return json(req, 200, {
     gaps: gaps.map((g: Row) => ({ ...g, severity: Number(g.severity ?? 0) })),
-    instruments: picked.map(({ location: _l, ...i }) => i),
+    instruments: picked.map(({ location: _l, ...i }) => i), locked: !withProgrammes,
     contacts: matched.slice(0, 3).map((c: Row) => ({ key: c.key, name: c.name, role: c.role, email: null })),
   });
 }
@@ -330,12 +332,13 @@ Deno.serve(async (req) => {
     const email = await signedInEmail(req);
     if (!email) return json(req, 401, { detail: "sign_in" });
     const [r] = await sql`select knowledge.can_read(${email}) ok`;
-    if (!r.ok) return json(req, 403, { detail: "members_only" });
-
     const p = new URL(url.searchParams.get("path") ?? "/", "https://x");
     const path = p.pathname.replace(/\/+$/, "") || "/";
+    const funding = (req.method === "GET" && path === "/instruments") || (req.method === "POST" && path === "/funding-finder");
+    const programmes = funding && (await sql`select funding.may_read(${email}) ok`)[0].ok === true;
+    if (!r.ok && !programmes) return json(req, 403, { detail: "members_only" });
     if (req.method === "POST") {
-      if (path === "/funding-finder") return await finder(req);
+      if (path === "/funding-finder") return await finder(req, r.ok, programmes);
       return json(req, 405, { detail: "method" });
     }
     if (req.method !== "GET") return json(req, 405, { detail: "method" });
@@ -347,7 +350,7 @@ Deno.serve(async (req) => {
       const limit = Math.min(20, Math.max(1, Number(p.searchParams.get("limit") ?? 8) || 8));
       return await recent(req, limit);
     }
-    if (path === "/instruments") return await instruments(req);
+    if (path === "/instruments") return programmes ? await instruments(req) : json(req, 200, { locked: true });
     if (path === "/search") {
       const limit = Math.min(50, Math.max(1, Number(p.searchParams.get("limit") ?? 20) || 20));
       return await search(req, p.searchParams.get("q") ?? "", limit);

@@ -17,7 +17,11 @@
   window.addEventListener('resize', fitHeader);
   var FN = CFG.supabaseUrl + '/functions/v1/knowledge';
   var COACHING = '/en/services/coach/';
+  var MEMBERSHIP = '/en/membership/';
   var session = null;
+  // Sale of the funding schemes to non-members (unlock.js; absent while nothing is on sale)
+  var SALE = window.SFRUnlock || null;
+  var offer = null;                      // set for someone who is not a member: buyer, or signed in without access
 
   /* ---------------- state ---------------- */
   var state = {
@@ -294,6 +298,10 @@
       t.textContent = 'Sign in to open Radicle \u2013 Knowledge';
       p.textContent = 'Topic articles on Swiss agro-food research, more than 9\'000 funded projects from public sources such as ARAMIS, SNF and Regiosuisse, and a funding finder for your project idea. Open to everyone at a member organisation of Swiss Food Research.';
       a.textContent = 'Sign in';
+      if (SALE) SALE.check(null).then(function (o) {
+        if (o.enabled && !session) p.textContent = 'Topic articles and more than 9\'000 funded projects are open to everyone at a member organisation of Swiss Food Research. ' +
+          'Not a member? Sign in with your work address and unlock the ' + o.programmes + ' open funding schemes for ' + o.price + '.';
+      }).catch(function () {});
     }
     g.hidden = false;
   }
@@ -303,11 +311,58 @@
       throw new Error('unauthorized');
     }
     if (res.status === 403) {
-      showGate('member');
+      if (SALE && !offer) openForGuest(); else showGate('member');
       throw new Error('unauthorized');
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
+  }
+
+  /* Someone signed in who is not a member sees the Funding Finder only: open for a buyer, locked with the
+     purchase pop-up for everyone else. The function on the server decides; this is only the display. */
+  function openForGuest() {
+    var who = session;
+    SALE.check(session).then(function (o) {
+      if (session !== who) return;
+      if (o.access !== 'buyer' && !o.enabled) { showGate('member'); return; }
+      offer = o;
+      document.querySelector('.kn-app').classList.add('kn-guest');
+      el.tree.innerHTML = '<div class="tree-empty">The topics are for members of Swiss Food Research. ' +
+        '<a href="' + MEMBERSHIP + '">Compare membership</a></div>';
+      state.tabs = []; state.finder.result = null; state.finder.instruments = null;
+      openFinder();
+      if (o.access !== 'buyer') unlock();
+    }).catch(function () { if (session === who) showGate('member'); });
+  }
+  function unlock() { SALE.open(session, function () { offer = null; openForGuest(); }); }
+
+  /* A start-up member with an annual fee of up to CHF 150 reads everything but the funding schemes: the server leaves them out and
+     says locked. The Funding Finder then shows the purchase in their place. */
+  function lockedHtml() {
+    var o = state.finder.offer;
+    return '<div class="finder-section"><div class="finder-section-t">Funding schemes</div>' +
+      '<p class="finder-lead">' + (o ? esc(o.programmes) + ' funding schemes for Swiss food and farming projects are open. ' : '') +
+      'They are not included in a start-up membership with an annual fee of up to CHF 150.' +
+      (o && o.enabled ? ' Unlock them for ' + esc(o.price) + '.' : '') + '</p>' +
+      (o && o.enabled ? '<button class="finder-go finder-unlock" type="button" data-unlock>Unlock the funding schemes</button>' : '') + '</div>';
+  }
+  function unlockAsMember() { SALE.open(session, showUnlocked); }
+  function showUnlocked() {
+    state.finder.locked = false; state.finder.result = null; state.finder.instruments = null;
+    if (state.activeSlug === FINDER_SLUG) renderFinder();
+  }
+  function showLocked() {
+    var who = session;
+    state.finder.locked = true;
+    if (!SALE) return;
+    SALE.check(session).then(function (o) {
+      if (session !== who || !state.finder.locked) return;
+      state.finder.offer = o;
+      if (o.access !== 'none') { showUnlocked(); return; }      // paid on a phone; asking for the offer settled it
+      if (state.activeSlug !== FINDER_SLUG) return;
+      var box = $('#finder-results'); if (box && !state.finder.loading) box.innerHTML = finderResultsHtml();
+      if (SALE.returned && o.enabled) { SALE.returned = false; unlockAsMember(); }
+    }).catch(function () {});
   }
 
   // The Funding Finder is a non-topic view that lives in its own tab, keyed by
@@ -458,6 +513,7 @@
 
   function openTopic(slug, opts) {
     if (!slug) return;
+    if (offer) { openFinder(); return; }
     opts = opts || {};
     if (slug !== state.activeSlug) count('kn_topic', slug);
     var existing = state.tabs.find(function (t) { return t.slug === slug; });
@@ -554,6 +610,7 @@
      RENDER (dispatch)
      ============================================================ */
   function render() {
+    if (offer) state.activeSlug = FINDER_SLUG;       // nothing else is open to a guest
     renderTabs();
     markActiveInTree();
     saveTabs();
@@ -662,17 +719,25 @@
   function renderFinder() {
     el.status.textContent = '';
     var f = state.finder;
+    if (offer && offer.access !== 'buyer') {
+      el.content.innerHTML = '<div class="content-inner finder"><h1 class="finder-h1">Funding Finder</h1>' +
+        '<p class="finder-lead">' + esc(offer.programmes) + ' funding schemes for Swiss food and farming projects are open, with amounts, deadlines and links.</p>' +
+        '<button id="finder-unlock" class="finder-go finder-unlock" type="button">Unlock the funding schemes</button></div>';
+      $('#finder-unlock').addEventListener('click', unlock);
+      return;
+    }
     var h = '<div class="content-inner finder">' +
       '<h1 class="finder-h1">Funding Finder</h1>' +
-      '<p class="finder-lead">Describe your project idea to find matching research gaps, funding instruments, and the right contact at Swiss Food Research.</p>' +
+      (offer ? '<p class="finder-lead">Describe your project idea to find matching funding schemes and the right contact at Swiss Food Research. Your access runs until ' + fmtDate(offer.access_until) + '.</p>'
+        : '<p class="finder-lead">Describe your project idea to find matching research gaps, funding instruments, and the right contact at Swiss Food Research.</p>') +
       '<div class="finder-form">' +
         '<textarea id="finder-idea" class="finder-idea" rows="4" placeholder="e.g. We are developing a precision fermentation platform to produce animal-free whey proteins at scale for the Swiss food industry…">' + esc(f.idea) + '</textarea>' +
         '<div class="finder-controls">' +
-          '<label class="finder-sev">Min. gap severity ' +
+          (offer ? '' : '<label class="finder-sev">Min. gap severity ' +
             '<select id="finder-sev">' +
               [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (n === f.minSev ? ' selected' : '') + '>Level ' + n + '+</option>'; }).join('') +
             '</select>' +
-          '</label>' +
+          '</label>') +
           '<button id="finder-go" class="finder-go" type="button"' + (f.loading ? ' disabled' : '') + '>' + (f.loading ? 'Matching…' : 'Find matches') + '</button>' +
         '</div>' +
       '</div>' +
@@ -704,9 +769,10 @@
       h += '</div></div>';
     }
 
-    h += '<div class="finder-cols">';
+    h += offer ? '<div>' : '<div class="finder-cols">';
 
-    // Gaps
+    // Gaps (members only)
+    if (!offer) {
     h += '<div class="finder-section"><div class="finder-section-t">Research gaps you could address (' + r.gaps.length + ')</div>';
     if (!r.gaps.length) h += '<div class="finder-empty">No closely matching gaps. Try different wording.</div>';
     r.gaps.forEach(function (g) {
@@ -721,6 +787,9 @@
         '</div>';
     });
     h += '</div>';
+    }
+
+    if (r.locked) return h + lockedHtml() + '</div>';
 
     // Instruments — split into tailored (topic match) vs general (fallback),
     // so a weak/absent match is never presented as tailored to the idea.
@@ -747,6 +816,7 @@
 
   function finderBrowseHtml() {
     var f = state.finder;
+    if (f.locked) return lockedHtml();
     if (!f.instruments) return '<div class="state-block"><div class="spinner"></div>Loading instruments…</div>';
     var list = f.instruments.filter(function (i) { return i.active; });
     var h = '<div class="finder-section"><div class="finder-section-t">Funding instruments (' + list.length + ' active)</div>' +
@@ -798,9 +868,9 @@
     if (!go) return;
 
     // Load the browse list once, if we have no search result yet.
-    if (!state.finder.result && !state.finder.instruments) {
+    if (!state.finder.result && !state.finder.instruments && !state.finder.locked) {
       api('/instruments').then(function (list) {
-        state.finder.instruments = arr(list);
+        if (list && list.locked) showLocked(); else state.finder.instruments = arr(list);
         if (state.activeSlug === FINDER_SLUG && !state.finder.result) {
           var box = $('#finder-results'); if (box) box.innerHTML = finderBrowseHtml();
         }
@@ -812,7 +882,7 @@
       if (text.length < 10) { idea.focus(); idea.classList.add('shake'); setTimeout(function () { idea.classList.remove('shake'); }, 500); return; }
       state.finder.idea = text;
       state.finder.activeOnly = true;   // only programmes open in the check year (toggle removed 9 Dec 2026)
-      state.finder.minSev = num(sev.value) || 2;
+      if (sev) state.finder.minSev = num(sev.value) || 2;
       state.finder.loading = true;
       $('#finder-results').innerHTML = finderResultsHtml();
       go.disabled = true; go.textContent = 'Matching…';
@@ -821,6 +891,7 @@
       apiPost('/funding-finder', { idea: text, active_only: state.finder.activeOnly, min_severity: state.finder.minSev })
         .then(function (res) {
           state.finder.result = res; state.finder.loading = false;
+          if (res.locked && !state.finder.offer) showLocked();
           resetBtn();
           if (state.activeSlug === FINDER_SLUG) $('#finder-results').innerHTML = finderResultsHtml();
         })
@@ -838,6 +909,7 @@
     });
     // Clicking a matched-gap topic link opens it as a wiki tab (hash routing).
     $('#finder-results').addEventListener('click', function (e) {
+      if (e.target.closest('[data-unlock]')) { unlockAsMember(); return; }
       var a = e.target.closest('.finder-gap-topic'); if (!a) return;
       e.preventDefault();
       var m = a.getAttribute('href').match(/#\/topic\/(.+)$/);
@@ -984,7 +1056,7 @@
     if (show) ensureGraph();
   }
 
-  el.graphToggle.addEventListener('click', function () { toggleGraph(); });
+  el.graphToggle.addEventListener('click', function () { if (!offer) toggleGraph(); });
   el.graphClose.addEventListener('click', function () { toggleGraph(false); });
   function syncHopsControl() {
     // The hops control only makes sense in local mode.
@@ -1200,6 +1272,7 @@
      QUICK SWITCHER (⌘K)
      ============================================================ */
   function openSwitcher() {
+    if (offer) return;
     state.switcherOpen = true;
     state.swCounted = false;
     el.switcher.hidden = false;
@@ -1428,6 +1501,8 @@
   function onSession(sess) {
     var changed = (sess && sess.user && sess.user.id) !== (session && session.user && session.user.id);
     session = sess;
+    if (SALE) SALE.update(sess);
+    if (changed) { offer = null; document.querySelector('.kn-app').classList.remove('kn-guest'); state.finder.result = null; state.finder.instruments = null; state.finder.locked = false; state.finder.offer = null; }
     if (!sess) {
       state.topics = []; state.topicMap = {}; state.articleCache = {}; state.graphData = null;
       el.tree.innerHTML = ''; el.content.innerHTML = ''; booted = false;
